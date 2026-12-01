@@ -1,0 +1,7 @@
+pieces/
+*.mp4
+__pycache__/
+# never commit Google keys or tokens; they live in GitHub secrets
+*.json.key
+client_secret*.json
+token*.json

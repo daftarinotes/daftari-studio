@@ -1,0 +1,55 @@
+name: Build a study-with-me video
+
+on:
+  workflow_dispatch:
+    inputs:
+      look:
+        description: "Look (folder name in studio/looks)"
+        required: true
+        default: pastel-plaid
+      focus:
+        description: "Focus minutes"
+        required: true
+        default: "25"
+      break:
+        description: "Break minutes"
+        required: true
+        default: "5"
+      rounds:
+        description: "How many focus rounds"
+        required: true
+        default: "2"
+      last_break:
+        description: "Keep the break after the last focus"
+        type: boolean
+        default: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          pip install -q -r studio/requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Render the pieces
+        run: python studio/render_pieces.py --look "${{ inputs.look }}" --focus "${{ inputs.focus }}" --break "${{ inputs.break }}" --out pieces
+      - name: Join them into one video
+        run: |
+          NAME="${{ inputs.look }}-${{ inputs.focus }}-${{ inputs.break }}-x${{ inputs.rounds }}"
+          EXTRA=""
+          if [ "${{ inputs.last_break }}" != "true" ]; then EXTRA="--no-last-break"; fi
+          python studio/join.py --pieces pieces --rounds "${{ inputs.rounds }}" $EXTRA --out "$NAME.mp4"
+          echo "NAME=$NAME" >> "$GITHUB_ENV"
+      # Until the Drive connection is set up, the video is kept here as a
+      # download on the run's page (for 7 days).
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: ${{ env.NAME }}.mp4
+          retention-days: 7
+          compression-level: 0
