@@ -1,0 +1,11 @@
+{
+  "name": "Green plaid",
+  "background": "background.jpg",
+  "crop": 0.413,
+  "papers": ["#f4ecdc", "#e8d6b8", "#c9b28d", "#2b2a27", "#8e2f2a", "#c8442f", "#3f5a7a", "#5d6b4e", "#efe3c4", "#d9c3a5", "#f7f1e4", "#6e4a3a"],
+  "ink_on_light": ["#2b2a27", "#8e2f2a", "#c8442f", "#3f5a7a"],
+  "ink_on_dark": ["#f7f1e4", "#f4ecdc", "#efe3c4"],
+  "strip_ink": "#2b2a27",
+  "dot_colors": ["#f6f0e2", "#f6f0e2", "#f6f0e2", "#f6f0e2", "#f6f0e2", "#f6f0e2"],
+  "hog_speed": 0.8
+}
