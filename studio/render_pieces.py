@@ -63,17 +63,46 @@ def make_background(look, path):
     bg.save(path)
 
 
-def hog_loop(look, bg, out):
-    """50 seconds of the hedgehog studying on the background (it loops)."""
+def hog_clip(kind):
+    """The hedgehog clip for focus or break. A break clip (hedgehog resting
+    with tea) is used if studio/assets/hog/break.webm exists; otherwise the
+    break shows the studying hedgehog too."""
+    d = HERE / 'assets/hog'
+    if kind == 'break' and (d / 'break.webm').exists():
+        return d / 'break.webm'
+    return d / 'hedgehog-transparent.webm'
+
+
+def clip_seconds(path):
+    out = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(path)],
+                         capture_output=True, text=True, check=True).stdout
+    return float(out.strip())
+
+
+def hog_loop(look, bg, out, kind='focus'):
+    """One pass of the hedgehog clip on the background (it loops)."""
     speed = float(look.get('hog_speed', 0.8))
+    clip = hog_clip(kind)
+    n = round(clip_seconds(clip) / speed, 2)
     run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-framerate', str(FPS), '-i', bg,
-         '-c:v', 'libvpx-vp9', '-i', str(HERE / 'assets/hog/hedgehog-transparent.webm'),
+         '-c:v', 'libvpx-vp9', '-i', str(clip),
          '-filter_complex',
          f'[1:v]setpts=(PTS-STARTPTS)/{speed},fps={FPS},scale={HOG_SIZE}:{HOG_SIZE}:flags=lanczos,'
-         f'trim=duration=50,setpts=PTS-STARTPTS[h];[0:v]trim=duration=50[b];'
+         f'trim=duration={n},setpts=PTS-STARTPTS[h];[0:v]trim=duration={n}[b];'
          f'[b][h]overlay={HOG_AT[0]}:{HOG_AT[1]}:format=auto,format=yuv420p',
-         '-t', '50', '-r', str(FPS), '-c:v', 'libx264', '-preset', 'slow', '-crf', '15',
+         '-t', str(n), '-r', str(FPS), '-c:v', 'libx264', '-preset', 'slow', '-crf', '15',
          '-g', '1200', '-keyint_min', '1200', out])
+
+
+def hog_still(look, bg, kind, at=3.0):
+    """Background + one frame of the hedgehog, as a picture."""
+    tmp = Path(tempfile.mkdtemp()) / 'h.png'
+    run(['ffmpeg', '-v', 'error', '-y', '-c:v', 'libvpx-vp9', '-ss', str(at), '-i', str(hog_clip(kind)),
+         '-frames:v', '1', str(tmp)])
+    im = Image.open(bg).convert('RGBA')
+    h = Image.open(tmp).convert('RGBA').resize((HOG_SIZE, HOG_SIZE), Image.LANCZOS)
+    im.alpha_composite(h, HOG_AT)
+    return im
 
 
 class Browser:
@@ -108,9 +137,9 @@ def timer_layers(br, out_dir, minutes, top, seed):
     p.close()
 
 
-def end_layer(br, path):
+def end_layer(br, path, top="that's the session"):
     p = br.page('timer.html')
-    p.evaluate("()=>layer(\"that's the hour\",'you did it!','see you next session',4242,90)")
+    p.evaluate("t=>layer(t,'you did it!','see you next session',4242,90)", top)
     p.screenshot(path=str(path), omit_background=True)
     p.close()
 
@@ -208,6 +237,38 @@ def cutout_piece(br, mode, bg, seconds, frames_dir, out, json_out):
          '-t', str(seconds), *ENC, out])
 
 
+def stills(look, a, out, tmp, br, bg):
+    """Quick preview: one picture of each piece, to approve before the
+    full-length build."""
+    def paste_layer(im, layer):
+        c = layer.crop((CROP[2], CROP[3], CROP[2] + CROP[0], CROP[3] + CROP[1]))
+        im.alpha_composite(c, PASTE)
+        return im
+
+    def cut(mode, t, name):
+        p = br.page('introoutro.html', f'?m={mode}')
+        p.evaluate('t=>draw(t)', t)
+        p.screenshot(path=str(tmp / 'c.png'), omit_background=True)
+        p.close()
+        im = Image.open(bg).convert('RGBA')
+        im.alpha_composite(Image.open(tmp / 'c.png').convert('RGBA'))
+        im.convert('RGB').save(out / name, quality=88)
+
+    cut('intro', 3.5, 'intro.jpg')
+    for kind, mins, label, seed, sticker in (
+            ('focus', a.focus, look.get('focus_label', 'focus time'), 7000, 'star'),
+            ('break', a.brk, look.get('break_label', 'break time'), 9000, 'tea')):
+        d = tmp / kind; d.mkdir()
+        timer_layers(br, d, mins, label, seed)
+        frames = timer_frames(look, d, mins, sticker)
+        for _ in range(20):
+            fr = next(frames)
+        paste_layer(hog_still(look, bg, kind), fr).convert('RGB').save(out / f'{kind}.jpg', quality=88)
+    end_layer(br, tmp / 'end.png', a.end_top)
+    paste_layer(hog_still(look, bg, 'focus'), Image.open(tmp / 'end.png').convert('RGBA')).convert('RGB').save(out / 'end.jpg', quality=88)
+    cut('outro', 15, 'outro.jpg')
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--look', required=True)
@@ -215,9 +276,16 @@ def main():
     ap.add_argument('--break', dest='brk', type=int, default=5)
     ap.add_argument('--out', required=True)
     ap.add_argument('--only', default='', help='comma list: intro,focus,break,end,outro')
+    ap.add_argument('--stills', action='store_true', help='only one picture per piece (quick preview)')
+    ap.add_argument('--rounds', type=int, default=0, help='used only for the wording (1 hour, 2 hours)')
+    ap.add_argument('--no-last-break', action='store_true')
     a = ap.parse_args()
     look = load_look(a.look)
-    look.setdefault('intro_line', f'pomodoro {a.focus} / {a.brk}  ·  no music')
+    total = a.rounds * (a.focus + a.brk) - (a.brk if a.no_last_break else 0)
+    hours = {60: ('1 hour', "that's the hour"), 120: ('2 hours', "that's two hours"),
+             180: ('3 hours', "that's three hours"), 240: ('4 hours', "that's four hours")}
+    length, a.end_top = hours.get(total, ('', "that's the session"))
+    look.setdefault('intro_line', (length + '  ·  ' if length else '') + f'pomodoro {a.focus} / {a.brk}  ·  no music')
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     want = set(a.only.split(',')) if a.only else {'intro', 'focus', 'break', 'end', 'outro'}
@@ -226,14 +294,26 @@ def main():
     make_background(look, bg)
     shutil.copy(bg, out / 'background.png')
     br = Browser(look)
+    if a.stills:
+        try:
+            stills(look, a, out, tmp, br, bg)
+        finally:
+            br.close()
+        (out / 'background.png').unlink()
+        print('done:', out)
+        return
     try:
         if 'intro' in want:
             cutout_piece(br, 'intro', bg, 6.5, tmp / 'intro', str(out / 'intro.mp4'), out / 'intro.json')
         if 'outro' in want:
             cutout_piece(br, 'outro', bg, 22, tmp / 'outro', str(out / 'outro.mp4'), out / 'outro.json')
         if want & {'focus', 'break', 'end'}:
-            loop = str(tmp / 'loop50.mp4')
+            loop = str(tmp / 'loop.mp4')
             hog_loop(look, bg, loop)
+            bloop = loop
+            if 'break' in want and hog_clip('break') != hog_clip('focus'):
+                bloop = str(tmp / 'loop_break.mp4')
+                hog_loop(look, bg, bloop, 'break')
             if 'focus' in want:
                 d = tmp / 'focus'; d.mkdir()
                 timer_layers(br, d, a.focus, look.get('focus_label', 'focus time'), 7000)
@@ -241,9 +321,9 @@ def main():
             if 'break' in want:
                 d = tmp / 'break'; d.mkdir()
                 timer_layers(br, d, a.brk, look.get('break_label', 'break time'), 9000)
-                timer_piece(loop, timer_frames(look, d, a.brk, 'tea'), a.brk * 60, str(out / 'break.mp4'))
+                timer_piece(bloop, timer_frames(look, d, a.brk, 'tea'), a.brk * 60, str(out / 'break.mp4'))
             if 'end' in want:
-                end_layer(br, tmp / 'end.png')
+                end_layer(br, tmp / 'end.png', a.end_top)
                 still_piece(loop, tmp / 'end.png', 5, str(out / 'end.mp4'))
     finally:
         br.close()

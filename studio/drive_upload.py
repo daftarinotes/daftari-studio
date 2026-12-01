@@ -72,7 +72,13 @@ def upload(path):
             print(f'  {start * 100 // size}%', flush=True)
     info = r.json()
     print(f'saved to Drive: {FOLDER}/{path.name}\n{info.get("webViewLink", "")}')
+    return {'state': 'done', 'where': 'drive', 'folder': FOLDER, 'file': path.name,
+            'link': info.get('webViewLink', ''), 'size': size}
 
 
 if __name__ == '__main__':
-    upload(sys.argv[1])
+    res = upload(sys.argv[1])
+    if '--json' in sys.argv:
+        out = Path(sys.argv[sys.argv.index('--json') + 1])
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(res))

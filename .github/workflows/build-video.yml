@@ -1,5 +1,7 @@
 name: Build a study-with-me video
 
+run-name: "Build ${{ inputs.look }} ${{ inputs.focus }}/${{ inputs.break }} x${{ inputs.rounds }} #${{ inputs.request_id }}"
+
 on:
   workflow_dispatch:
     inputs:
@@ -23,6 +25,17 @@ on:
         description: "Keep the break after the last focus"
         type: boolean
         default: true
+      title:
+        description: "File name (optional)"
+        required: false
+        default: ""
+      request_id:
+        description: "Set by the studio page"
+        required: false
+        default: "manual"
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -39,17 +52,22 @@ jobs:
           pip install -q -r studio/requirements.txt
           python -m playwright install --with-deps chromium
       - name: Render the pieces
-        run: python studio/render_pieces.py --look "${{ inputs.look }}" --focus "${{ inputs.focus }}" --break "${{ inputs.break }}" --out pieces
+        run: |
+          EXTRA=""; if [ "${{ inputs.last_break }}" != "true" ]; then EXTRA="--no-last-break"; fi
+          python studio/render_pieces.py --look "${{ inputs.look }}" --focus "${{ inputs.focus }}" --break "${{ inputs.break }}" --rounds "${{ inputs.rounds }}" $EXTRA --out pieces
       - name: Join them into one video
         run: |
           NAME="${{ inputs.look }}-${{ inputs.focus }}-${{ inputs.break }}-x${{ inputs.rounds }}"
+          if [ -n "$TITLE" ]; then NAME=$(echo "$TITLE" | tr -c 'A-Za-z0-9 ._-' '_' | sed 's/_*$//'); fi
           EXTRA=""
           if [ "${{ inputs.last_break }}" != "true" ]; then EXTRA="--no-last-break"; fi
           python studio/join.py --pieces pieces --rounds "${{ inputs.rounds }}" $EXTRA --out "$NAME.mp4"
           echo "NAME=$NAME" >> "$GITHUB_ENV"
+        env:
+          TITLE: ${{ inputs.title }}
       - name: Save to Google Drive
         if: env.HAS_DRIVE == 'yes'
-        run: python studio/drive_upload.py "$NAME.mp4"
+        run: python studio/drive_upload.py "$NAME.mp4" --json result/done.json
         env:
           GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
           GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
@@ -62,3 +80,12 @@ jobs:
           path: ${{ env.NAME }}.mp4
           retention-days: 7
           compression-level: 0
+      - name: Tell the studio page
+        if: always()
+        run: |
+          mkdir -p result
+          if [ ! -f result/done.json ]; then
+            if [ "${{ job.status }}" = "success" ]; then echo '{"state":"done","where":"run download"}' > result/done.json
+            else echo '{"state":"failed"}' > result/done.json; fi
+          fi
+          studio/save_to_previews.sh result "builds/${{ inputs.request_id }}"
