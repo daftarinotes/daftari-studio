@@ -58,7 +58,7 @@ jobs:
       - name: Join them into one video
         run: |
           NAME="${{ inputs.look }}-${{ inputs.focus }}-${{ inputs.break }}-x${{ inputs.rounds }}"
-          if [ -n "$TITLE" ]; then NAME=$(echo "$TITLE" | tr -c 'A-Za-z0-9 ._-' '_' | sed 's/_*$//'); fi
+          if [ -n "$TITLE" ]; then NAME=$(echo "$TITLE" | tr -c 'A-Za-z0-9 ._()-' '_' | sed 's/_*$//'); fi
           EXTRA=""
           if [ "${{ inputs.last_break }}" != "true" ]; then EXTRA="--no-last-break"; fi
           python studio/join.py --pieces pieces --rounds "${{ inputs.rounds }}" $EXTRA --out "$NAME.mp4"

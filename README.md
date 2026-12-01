@@ -16,7 +16,12 @@ A **look** is a background plus the colours that match it (timer papers, ink, do
 
 Then it joins them: intro, (focus, break) x rounds, end, outro. The sound is made fresh for the whole video: quiet room ambience, a 2-note bell when focus starts, a 3-note bell when a break starts and at the end, soft pops for the paper pieces.
 
-## How to make a video
+## The studio page
+
+https://daftari-notes.pages.dev/studio.html (needs my GitHub key once, kept only in my browser).
+Pick a look, set the minutes and rounds, press **Make preview pictures** to see one picture of each part (about 2 minutes), then **Approve and build**. **New look** uploads a background and picks matching colours.
+
+## How to make a video without the page
 
 1. Open the repo on GitHub, go to **Actions**, pick **Build a study-with-me video**.
 2. Press **Run workflow**, choose the look, minutes and rounds, and run it.
@@ -33,9 +38,7 @@ Each look is a folder in `studio/looks/` with `look.json` and `background.jpg`.
 
 ## Coming next
 
-1. Save finished videos to Google Drive
-2. An interface page (pick a look, minutes, rounds, press Build)
-3. "New look": upload a background, it matches the colours and makes the pieces
-4. YouTube uploads on a schedule, once Google approves the API audit
+1. A break clip of the hedgehog resting with tea (drop it in as `studio/assets/hog/break.webm`, transparent; the break uses it automatically)
+2. YouTube uploads on a schedule, once Google approves the API audit
 
 The hedgehog, drawings and stickers are my original work. Built with help from Claude (AI).
