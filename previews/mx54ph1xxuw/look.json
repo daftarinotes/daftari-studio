@@ -1,0 +1,11 @@
+{
+  "name": "Pastel plaid",
+  "background": "background.jpg",
+  "crop": 1.0,
+  "papers": ["#fbf3ea", "#f6c6d8", "#c9c3f0", "#a9c6f2", "#f8c9a4", "#bfe3c8", "#f7e3a3", "#fffaf3", "#5b4a86", "#b8466a", "#3f6bc4", "#e9824f"],
+  "ink_on_light": ["#4a3a6e", "#b8466a", "#3f6bc4", "#4a3a6e", "#c2553a"],
+  "ink_on_dark": ["#fffaf3", "#fbf3ea", "#fff3d6"],
+  "strip_ink": "#4a3a6e",
+  "dot_colors": ["#f6c6d8", "#c9c3f0", "#a9c6f2", "#f8c9a4", "#bfe3c8", "#f7e3a3"],
+  "hog_speed": 0.8
+}
