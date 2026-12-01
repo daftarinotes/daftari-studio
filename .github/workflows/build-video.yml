@@ -27,6 +27,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      HAS_DRIVE: ${{ secrets.GDRIVE_REFRESH_TOKEN != '' && 'yes' || 'no' }}
     timeout-minutes: 340
     steps:
       - uses: actions/checkout@v4
@@ -45,9 +47,16 @@ jobs:
           if [ "${{ inputs.last_break }}" != "true" ]; then EXTRA="--no-last-break"; fi
           python studio/join.py --pieces pieces --rounds "${{ inputs.rounds }}" $EXTRA --out "$NAME.mp4"
           echo "NAME=$NAME" >> "$GITHUB_ENV"
-      # Until the Drive connection is set up, the video is kept here as a
-      # download on the run's page (for 7 days).
-      - uses: actions/upload-artifact@v4
+      - name: Save to Google Drive
+        if: env.HAS_DRIVE == 'yes'
+        run: python studio/drive_upload.py "$NAME.mp4"
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+      # No Drive key yet: keep the video as a download on the run's page (7 days).
+      - if: env.HAS_DRIVE != 'yes'
+        uses: actions/upload-artifact@v4
         with:
           name: ${{ env.NAME }}
           path: ${{ env.NAME }}.mp4

@@ -20,7 +20,7 @@ Then it joins them: intro, (focus, break) x rounds, end, outro. The sound is mad
 
 1. Open the repo on GitHub, go to **Actions**, pick **Build a study-with-me video**.
 2. Press **Run workflow**, choose the look, minutes and rounds, and run it.
-3. When it finishes, the video is at the bottom of the run's page under **Artifacts** (kept 7 days). Later it will go straight to Google Drive.
+3. When it finishes, the video is in the **Daftari Studio** folder in Google Drive. (Before the Drive key is added, it is at the bottom of the run's page under **Artifacts**, kept 7 days.)
 
 Rough times: a 1-hour video takes about 25 to 35 minutes to build.
 
