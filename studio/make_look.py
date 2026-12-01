@@ -85,13 +85,18 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--look', required=True)
     ap.add_argument('--name', default='')
-    ap.add_argument('--crop', type=float, default=1.0)
+    ap.add_argument('--crop', type=float, default=None)
     a = ap.parse_args()
     d = HERE / 'looks' / a.look
     bg = next((d / n for n in ('background.jpg', 'background.png', 'background.jpeg', 'background.webp')
                if (d / n).exists()), None)
     if not bg:
         raise SystemExit(f'no background picture in {d}')
+    crop = a.crop
+    if crop is None:
+        f = d / 'crop.txt'
+        crop = float(f.read_text().strip()) if f.exists() else 1.0
+    a.crop = crop
     look = {'name': a.name or a.look.replace('-', ' ').capitalize(), 'background': bg.name,
             'crop': a.crop, **palette(Image.open(bg)), 'hog_speed': 0.8}
     (d / 'look.json').write_text(json.dumps(look, indent=2))
