@@ -32,7 +32,7 @@ jobs:
           pip install -q -r studio/requirements.txt
           python -m playwright install --with-deps chromium
       - name: Make the look's colours (new looks only)
-        if: hashFiles(format('studio/looks/{0}/look.json', inputs.look)) == ''
+        if: ${{ !startsWith(inputs.look, 'simple-') && hashFiles(format('studio/looks/{0}/look.json', inputs.look)) == '' }}
         run: |
           python studio/make_look.py --look "${{ inputs.look }}" --name "${{ inputs.look_name }}"
           git config user.name "daftari-studio"; git config user.email "actions@users.noreply.github.com"
@@ -43,7 +43,7 @@ jobs:
         run: |
           EXTRA=""; if [ "${{ inputs.last_break }}" != "true" ]; then EXTRA="--no-last-break"; fi
           python studio/render_pieces.py --look "${{ inputs.look }}" --focus "${{ inputs.focus }}" --break "${{ inputs.break }}" --rounds "${{ inputs.rounds }}" $EXTRA --stills --out out
-          cp "studio/looks/${{ inputs.look }}/look.json" out/look.json
+          if [ -f "studio/looks/${{ inputs.look }}/look.json" ]; then cp "studio/looks/${{ inputs.look }}/look.json" out/look.json; fi
           echo '{"state":"done","look":"${{ inputs.look }}","focus":${{ inputs.focus }},"break":${{ inputs.break }},"rounds":${{ inputs.rounds }}}' > out/done.json
       - name: Save for the studio page
         run: studio/save_to_previews.sh out "previews/${{ inputs.request_id }}"

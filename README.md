@@ -29,6 +29,11 @@ Pick a look, set the minutes and rounds, press **Make preview pictures** to see 
 
 Rough times: a 1-hour video takes about 25 to 35 minutes to build.
 
+## Styles
+
+- **Paper plaid**: the cutout letters and the big hedgehog on a plaid background (the looks below).
+- **Simple**: a plain colour, a small hedgehog inside a ring that empties as time passes, and the time counting down. Pick a layout (corner, center, side, bottom bar) and a colour (sage, rose, night, cream, lavender, butter, sky, clay). The look name is `simple-<layout>-<colour>`, e.g. `simple-center-sage`. More colours go in `studio/simple/palettes.json`.
+
 ## Looks
 
 - `pastel-plaid`: my pastel plaid, lavender and pink papers

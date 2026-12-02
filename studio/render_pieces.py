@@ -213,6 +213,23 @@ def timer_piece(loop, frames, seconds, out):
         raise SystemExit(f'ffmpeg failed for {out}')
 
 
+def timer_piece_full(loop, frames, seconds, out):
+    """Like timer_piece, but the per-second pictures cover the whole frame."""
+    proc = subprocess.Popen(
+        ['ffmpeg', '-v', 'error', '-y', '-stream_loop', '-1', '-i', loop,
+         '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', f'{W}x{H}', '-r', '1', '-i', '-',
+         '-filter_complex', f'[1:v]fps={FPS}[c];[0:v][c]overlay=0:0:format=auto:eof_action=pass,format=yuv420p',
+         '-t', str(seconds), *ENC, out], stdin=subprocess.PIPE)
+    try:
+        for fr in frames:
+            proc.stdin.write(fr.tobytes())
+    except BrokenPipeError:
+        pass
+    proc.stdin.close()
+    if proc.wait():
+        raise SystemExit(f'ffmpeg failed for {out}')
+
+
 def still_piece(loop, layer, seconds, out):
     run(['ffmpeg', '-v', 'error', '-y', '-stream_loop', '-1', '-i', loop, '-loop', '1', '-i', str(layer),
          '-filter_complex',
@@ -280,6 +297,16 @@ def main():
     ap.add_argument('--rounds', type=int, default=0, help='used only for the wording (1 hour, 2 hours)')
     ap.add_argument('--no-last-break', action='store_true')
     a = ap.parse_args()
+    if a.look.startswith('simple-'):
+        import simple
+        out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+        lens = simple.render(a, out) or {}
+        if not a.stills:
+            (out / 'pieces.json').write_text(json.dumps(
+                {'look': a.look, 'focus': a.focus, 'break': a.brk,
+                 'durations': {'intro': 6.5, 'focus': a.focus * 60, 'break': a.brk * 60, 'end': 5, 'outro': 15}}, indent=2))
+        print('done:', out)
+        return
     look = load_look(a.look)
     total = a.rounds * (a.focus + a.brk) - (a.brk if a.no_last_break else 0)
     hours = {60: ('1 hour', "that's the hour"), 120: ('2 hours', "that's two hours"),

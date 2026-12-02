@@ -1,0 +1,10 @@
+{
+  "sage":     {"name": "Sage",     "bg": "#B8C8B4", "disc": "#CBD8C7", "track": ["#FFFFFF", 0.35], "acc": "#FFFDF6", "ink": "#FFFDF6", "soft": ["#FFFDF6", 0.85]},
+  "rose":     {"name": "Rose",     "bg": "#EBCFCB", "disc": "#F3DDD9", "track": ["#8E3F4E", 0.15], "acc": "#9A4A5A", "ink": "#5A2E36", "soft": ["#8E5F66", 1]},
+  "night":    {"name": "Night",    "bg": "#1F2A44", "disc": "#2A3757", "track": ["#F3D9A4", 0.18], "acc": "#F3D9A4", "ink": "#F3EBDD", "soft": ["#B9BED0", 1]},
+  "cream":    {"name": "Cream",    "bg": "#F3ECDF", "disc": "#FAF5EC", "track": ["#C8442F", 0.14], "acc": "#C8442F", "ink": "#2B2A27", "soft": ["#7A7368", 1]},
+  "lavender": {"name": "Lavender", "bg": "#D3CCEC", "disc": "#E0DBF3", "track": ["#4A3A6E", 0.15], "acc": "#4A3A6E", "ink": "#3A2D58", "soft": ["#6B5F8A", 1]},
+  "butter":   {"name": "Butter",   "bg": "#F2E3AE", "disc": "#F8EDC8", "track": ["#5D6B4E", 0.18], "acc": "#5D6B4E", "ink": "#3F4A34", "soft": ["#6E7660", 1]},
+  "sky":      {"name": "Sky",      "bg": "#C3D8EA", "disc": "#D6E5F2", "track": ["#2E4A7D", 0.15], "acc": "#2E4A7D", "ink": "#24395F", "soft": ["#5A6E8E", 1]},
+  "clay":     {"name": "Clay",     "bg": "#C9846A", "disc": "#D59A82", "track": ["#FFF4E6", 0.30], "acc": "#FFF4E6", "ink": "#FFF4E6", "soft": ["#FFF4E6", 0.85]}
+}
