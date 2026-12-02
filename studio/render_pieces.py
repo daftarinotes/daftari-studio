@@ -63,11 +63,15 @@ def make_background(look, path):
     bg.save(path)
 
 
-def hog_clip(kind):
+def hog_clip(kind, night=False):
     """The hedgehog clip for focus or break. A break clip (hedgehog resting
     with tea) is used if studio/assets/hog/break.webm exists; otherwise the
     break shows the studying hedgehog too."""
     d = HERE / 'assets/hog'
+    if night:
+        n = d / ('break-night.webm' if kind == 'break' else 'hedgehog-night.webm')
+        if n.exists():
+            return n
     if kind == 'break' and (d / 'break.webm').exists():
         return d / 'break.webm'
     return d / 'hedgehog-transparent.webm'
@@ -82,7 +86,7 @@ def clip_seconds(path):
 def hog_loop(look, bg, out, kind='focus'):
     """One pass of the hedgehog clip on the background (it loops)."""
     speed = float(look.get('hog_speed', 0.8))
-    clip = hog_clip(kind)
+    clip = hog_clip(kind, look.get('night'))
     n = round(clip_seconds(clip) / speed, 2)
     run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-framerate', str(FPS), '-i', bg,
          '-c:v', 'libvpx-vp9', '-i', str(clip),
@@ -97,7 +101,7 @@ def hog_loop(look, bg, out, kind='focus'):
 def hog_still(look, bg, kind, at=3.0):
     """Background + one frame of the hedgehog, as a picture."""
     tmp = Path(tempfile.mkdtemp()) / 'h.png'
-    run(['ffmpeg', '-v', 'error', '-y', '-c:v', 'libvpx-vp9', '-ss', str(at), '-i', str(hog_clip(kind)),
+    run(['ffmpeg', '-v', 'error', '-y', '-c:v', 'libvpx-vp9', '-ss', str(at), '-i', str(hog_clip(kind, look.get('night'))),
          '-frames:v', '1', str(tmp)])
     im = Image.open(bg).convert('RGBA')
     h = Image.open(tmp).convert('RGBA').resize((HOG_SIZE, HOG_SIZE), Image.LANCZOS)
@@ -297,6 +301,10 @@ def main():
     ap.add_argument('--rounds', type=int, default=0, help='used only for the wording (1 hour, 2 hours)')
     ap.add_argument('--no-last-break', action='store_true')
     a = ap.parse_args()
+    # "-night" at the end of a look name: the hedgehog with the lamp on
+    a.night = a.look.endswith('-night')
+    if a.night:
+        a.look = a.look[:-len('-night')]
     if a.look.startswith('simple-'):
         import simple
         out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
@@ -308,6 +316,7 @@ def main():
         print('done:', out)
         return
     look = load_look(a.look)
+    look['night'] = a.night
     total = a.rounds * (a.focus + a.brk) - (a.brk if a.no_last_break else 0)
     hours = {60: ('1 hour', "that's the hour"), 120: ('2 hours', "that's two hours"),
              180: ('3 hours', "that's three hours"), 240: ('4 hours', "that's four hours")}
@@ -338,7 +347,7 @@ def main():
             loop = str(tmp / 'loop.mp4')
             hog_loop(look, bg, loop)
             bloop = loop
-            if 'break' in want and hog_clip('break') != hog_clip('focus'):
+            if 'break' in want and hog_clip('break', look.get('night')) != hog_clip('focus', look.get('night')):
                 bloop = str(tmp / 'loop_break.mp4')
                 hog_loop(look, bg, bloop, 'break')
             if 'focus' in want:

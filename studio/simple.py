@@ -108,7 +108,7 @@ def hog_geom(L, kind):
 def hog_loop(look, L, bg, kind, out):
     crop, (w, h), (x, y) = hog_geom(L, kind)
     speed = float(look.get('hog_speed', 0.8))
-    clip = rp.hog_clip(kind)
+    clip = rp.hog_clip(kind, look.get('night'))
     n = round(rp.clip_seconds(clip) / speed, 2)
     rp.run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-framerate', str(rp.FPS), '-i', bg,
             '-c:v', 'libvpx-vp9', '-i', str(clip), '-filter_complex',
@@ -119,10 +119,10 @@ def hog_loop(look, L, bg, kind, out):
             '-g', '1200', '-keyint_min', '1200', out])
 
 
-def hog_still(L, bg, kind):
+def hog_still(L, bg, kind, night=False):
     crop, (w, h), (x, y) = hog_geom(L, kind)
     tmp = Path(tempfile.mkdtemp()) / 'h.png'
-    rp.run(['ffmpeg', '-v', 'error', '-y', '-c:v', 'libvpx-vp9', '-ss', '3', '-i', str(rp.hog_clip(kind)),
+    rp.run(['ffmpeg', '-v', 'error', '-y', '-c:v', 'libvpx-vp9', '-ss', '3', '-i', str(rp.hog_clip(kind, night)),
             '-frames:v', '1', str(tmp)])
     im = Image.open(bg).convert('RGBA')
     hog = Image.open(tmp).convert('RGBA').crop((crop[0], crop[1], crop[0] + crop[2], crop[1] + crop[3]))
@@ -186,7 +186,8 @@ def fade_piece(bg_video_or_png, overlay, seconds, out, loop=False):
 
 def render(a, out):
     L, layout, P = parse(a.look)
-    look = {'hog_speed': 0.8}
+    look = {'hog_speed': 0.8, 'night': a.night}
+    N = a.night
     tmp = Path(tempfile.mkdtemp())
     bg = str(tmp / 'bg.png'); base_png(L, P, bg)
     plain = str(tmp / 'plain.png'); base_png(L, P, plain, disc=False)
@@ -200,10 +201,10 @@ def render(a, out):
     if a.stills:
         def save(im, n): im.convert('RGB').save(out / n, quality=88)
         p = Image.open(plain).convert('RGBA'); card(P, intro_lines, tmp / 'i.png'); p.alpha_composite(Image.open(tmp / 'i.png')); save(p, 'intro.jpg')
-        f = hog_still(L, bg, 'focus'); f.alpha_composite(layer(L, P, .75, mmss(a.focus * 45), 'focus', sub)); save(f, 'focus.jpg')
-        b = hog_still(L, bg, 'break'); b.alpha_composite(layer(L, P, .6, mmss(round(a.brk * 36)), 'break', sub)); save(b, 'break.jpg')
-        e = hog_still(L, bg, 'focus'); e.alpha_composite(layer(L, P, 1, 'done!', 'you did it', sub, done=True)); save(e, 'end.jpg')
-        o = outro_still(L, P, tmp); save(o, 'outro.jpg')
+        f = hog_still(L, bg, 'focus', N); f.alpha_composite(layer(L, P, .75, mmss(a.focus * 45), 'focus', sub)); save(f, 'focus.jpg')
+        b = hog_still(L, bg, 'break', N); b.alpha_composite(layer(L, P, .6, mmss(round(a.brk * 36)), 'break', sub)); save(b, 'break.jpg')
+        e = hog_still(L, bg, 'focus', N); e.alpha_composite(layer(L, P, 1, 'done!', 'you did it', sub, done=True)); save(e, 'end.jpg')
+        o = outro_still(L, P, tmp, N); save(o, 'outro.jpg')
         return
 
     loops = {}
@@ -242,10 +243,10 @@ def outro_card(P, OL, path):
     im.save(path)
 
 
-def outro_still(L, P, tmp):
+def outro_still(L, P, tmp, night=False):
     OL = dict(ring=(960, 380, 380))
     obg = str(tmp / 'obg.png'); base_png(OL, P, obg)
-    im = hog_still(OL, obg, 'break')
+    im = hog_still(OL, obg, 'break', night)
     outro_card(P, OL, tmp / 'o.png')
     im.alpha_composite(Image.open(tmp / 'o.png'))
     return im
