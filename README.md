@@ -10,7 +10,7 @@ A **look** is a background plus the colours that match it (timer papers, ink, do
 |---|---|---|
 | intro | 6.5 s | "study with me" paper cutouts |
 | focus | N min | the hedgehog studying + a paper timer counting down, a star stepping each second |
-| break | M min | the same with "break time" and a hopping tea mug |
+| break | M min | the hedgehog resting on a sofa, sipping tea from a cup and saucer, with "break time" and a hopping tea mug |
 | end | 5 s | "that's the hour, you did it!" |
 | outro | 22 s | "thanks for studying with me" + the app message |
 
@@ -38,7 +38,6 @@ Each look is a folder in `studio/looks/` with `look.json` and `background.jpg`.
 
 ## Coming next
 
-1. A break clip of the hedgehog resting with tea (drop it in as `studio/assets/hog/break.webm`, transparent; the break uses it automatically)
-2. YouTube uploads on a schedule, once Google approves the API audit
+1. YouTube uploads on a schedule, once Google approves the API audit
 
 The hedgehog, drawings and stickers are my original work. Built with help from Claude (AI).
