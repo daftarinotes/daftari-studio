@@ -1,0 +1,41 @@
+{
+  "name": "Colorful pink",
+  "background": "background.jpg",
+  "crop": 1.0,
+  "papers": [
+    "#eef3f9",
+    "#b0ccf2",
+    "#f4afcc",
+    "#b6cdec",
+    "#e8bbd9",
+    "#eae4b9",
+    "#e5ebf3",
+    "#f4f7fb",
+    "#1d57a5",
+    "#a51d57",
+    "#22599f",
+    "#952d73"
+  ],
+  "ink_on_light": [
+    "#1c304a",
+    "#1d57a5",
+    "#a51d57",
+    "#1c304a",
+    "#22599f"
+  ],
+  "ink_on_dark": [
+    "#eef3f9",
+    "#e5ebf3",
+    "#f9f1dc"
+  ],
+  "strip_ink": "#1c304a",
+  "dot_colors": [
+    "#b0ccf2",
+    "#f4afcc",
+    "#b6cdec",
+    "#e8bbd9",
+    "#eae4b9",
+    "#e5ebf3"
+  ],
+  "hog_speed": 0.8
+}
