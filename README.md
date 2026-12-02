@@ -34,6 +34,9 @@ Rough times: a 1-hour video takes about 25 to 35 minutes to build.
 - **Paper plaid**: the cutout letters and the big hedgehog on a plaid background (the looks below).
 - **Simple**: a plain colour, a small hedgehog inside a ring that empties as time passes, and the time counting down. Pick a layout (corner, center, side, bottom bar) and a colour (sage, rose, night, cream, lavender, butter, sky, clay). The look name is `simple-<layout>-<colour>`, e.g. `simple-center-sage`. More colours go in `studio/simple/palettes.json`.
 
+- **Fireplace**: a brick fireplace with a fire on its logs, sparks, candles and steam, coloured to match the chosen colour (each colour in `studio/simple/palettes.json` has a `fire` set: bricks, mortar, hearth stone, flames). The small hedgehog ring and the countdown sit in the corner or along the bottom. Look name `fire-<corner|bottom>-<colour>`. The 3D scene is `studio/web/hearth3d.html`.
+- **Sound** (build option): `room` (ambience, bells, pops), `bells` (bells and pops only, for adding your own sounds such as fire crackling), `none` (silent).
+
 ## Looks
 
 - `pastel-plaid`: my pastel plaid, lavender and pink papers

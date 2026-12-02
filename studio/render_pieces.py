@@ -305,7 +305,7 @@ def main():
     a.night = a.look.endswith('-night')
     if a.night:
         a.look = a.look[:-len('-night')]
-    if a.look.startswith('simple-'):
+    if a.look.startswith(('simple-', 'fire-')):
         import simple
         out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
         lens = simple.render(a, out) or {}

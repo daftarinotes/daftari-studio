@@ -12,7 +12,20 @@
   "soft": [
    "#FFFDF6",
    0.85
-  ]
+  ],
+  "fire": {
+   "brick": [
+    "#8FA88A",
+    "#7E987A"
+   ],
+   "mortar": "#E6EDE2",
+   "stone": "#DCE5D7",
+   "flame": [
+    "#E07A4F",
+    "#F2B66B",
+    "#FFE29A"
+   ]
+  }
  },
  "rose": {
   "name": "Rose",
@@ -27,7 +40,20 @@
   "soft": [
    "#8E5F66",
    1
-  ]
+  ],
+  "fire": {
+   "brick": [
+    "#C98B8A",
+    "#B87878"
+   ],
+   "mortar": "#F6E4E1",
+   "stone": "#F3DDD9",
+   "flame": [
+    "#D9506F",
+    "#F28FA0",
+    "#FFD8A8"
+   ]
+  }
  },
  "night": {
   "name": "Night",
@@ -43,7 +69,20 @@
    "#B9BED0",
    1
   ],
-  "night": true
+  "night": true,
+  "fire": {
+   "brick": [
+    "#3A4A73",
+    "#334268"
+   ],
+   "mortar": "#56658C",
+   "stone": "#4A5A80",
+   "flame": [
+    "#E2552B",
+    "#F59A2E",
+    "#FFD166"
+   ]
+  }
  },
  "cream": {
   "name": "Cream",
@@ -58,7 +97,20 @@
   "soft": [
    "#7A7368",
    1
-  ]
+  ],
+  "fire": {
+   "brick": [
+    "#B5523F",
+    "#9E4535"
+   ],
+   "mortar": "#F3E6D3",
+   "stone": "#E8DCCB",
+   "flame": [
+    "#E2552B",
+    "#F59A2E",
+    "#FFD166"
+   ]
+  }
  },
  "lavender": {
   "name": "Lavender",
@@ -73,7 +125,20 @@
   "soft": [
    "#6B5F8A",
    1
-  ]
+  ],
+  "fire": {
+   "brick": [
+    "#9C8FD8",
+    "#8B7FC8"
+   ],
+   "mortar": "#EAE6F8",
+   "stone": "#E0DBF3",
+   "flame": [
+    "#E9708F",
+    "#F7A8B8",
+    "#FFE7A3"
+   ]
+  }
  },
  "butter": {
   "name": "Butter",
@@ -88,7 +153,20 @@
   "soft": [
    "#6E7660",
    1
-  ]
+  ],
+  "fire": {
+   "brick": [
+    "#C9A24E",
+    "#B8913F"
+   ],
+   "mortar": "#FBF1D2",
+   "stone": "#F8EDC8",
+   "flame": [
+    "#E2552B",
+    "#F59A2E",
+    "#FFF3C4"
+   ]
+  }
  },
  "sky": {
   "name": "Sky",
@@ -103,7 +181,20 @@
   "soft": [
    "#5A6E8E",
    1
-  ]
+  ],
+  "fire": {
+   "brick": [
+    "#6F95C2",
+    "#6185B2"
+   ],
+   "mortar": "#E3EEF8",
+   "stone": "#D6E5F2",
+   "flame": [
+    "#F2845C",
+    "#F7B267",
+    "#FFE8A8"
+   ]
+  }
  },
  "clay": {
   "name": "Clay",
@@ -118,7 +209,20 @@
   "soft": [
    "#FFF4E6",
    0.85
-  ]
+  ],
+  "fire": {
+   "brick": [
+    "#A65F47",
+    "#94523C"
+   ],
+   "mortar": "#E8BFAE",
+   "stone": "#D59A82",
+   "flame": [
+    "#F3C04A",
+    "#FFE08A",
+    "#FFF7D6"
+   ]
+  }
  },
  "forest": {
   "name": "Forest",
@@ -134,7 +238,20 @@
    "#C9D3C2",
    1
   ],
-  "night": true
+  "night": true,
+  "fire": {
+   "brick": [
+    "#3F5E49",
+    "#36523F"
+   ],
+   "mortar": "#5E7A63",
+   "stone": "#4B6650",
+   "flame": [
+    "#C8442F",
+    "#E9A23B",
+    "#F3D9A4"
+   ]
+  }
  },
  "pine": {
   "name": "Pine",
@@ -150,7 +267,20 @@
    "#B7C7BF",
    1
   ],
-  "night": true
+  "night": true,
+  "fire": {
+   "brick": [
+    "#2F4A43",
+    "#294039"
+   ],
+   "mortar": "#4C6A61",
+   "stone": "#3E5A52",
+   "flame": [
+    "#E8735A",
+    "#F2B8A0",
+    "#FFE3C2"
+   ]
+  }
  },
  "wine": {
   "name": "Wine",
@@ -166,7 +296,20 @@
    "#D9B8B4",
    1
   ],
-  "night": true
+  "night": true,
+  "fire": {
+   "brick": [
+    "#7A3440",
+    "#6A2C36"
+   ],
+   "mortar": "#93505A",
+   "stone": "#7E3B45",
+   "flame": [
+    "#E9A23B",
+    "#F3D9A4",
+    "#FFF6E0"
+   ]
+  }
  },
  "tartan": {
   "name": "Tartan red",
@@ -182,7 +325,20 @@
    "#FFF6EA",
    0.8
   ],
-  "night": true
+  "night": true,
+  "fire": {
+   "brick": [
+    "#A9443C",
+    "#963A33"
+   ],
+   "mortar": "#C86A60",
+   "stone": "#B65048",
+   "flame": [
+    "#F3C04A",
+    "#FFE08A",
+    "#FFF7D6"
+   ]
+  }
  },
  "cocoa": {
   "name": "Cocoa",
@@ -198,7 +354,20 @@
    "#CDBBAA",
    1
   ],
-  "night": true
+  "night": true,
+  "fire": {
+   "brick": [
+    "#6B4A38",
+    "#5E4031"
+   ],
+   "mortar": "#8A6A56",
+   "stone": "#755645",
+   "flame": [
+    "#E2552B",
+    "#F59A2E",
+    "#FFD166"
+   ]
+  }
  },
  "plum": {
   "name": "Plum",
@@ -214,6 +383,19 @@
    "#C7B3C9",
    1
   ],
-  "night": true
+  "night": true,
+  "fire": {
+   "brick": [
+    "#5A3E66",
+    "#4E3559"
+   ],
+   "mortar": "#7A5E86",
+   "stone": "#644870",
+   "flame": [
+    "#E7709C",
+    "#F2A9C6",
+    "#FFE3EF"
+   ]
+  }
  }
 }

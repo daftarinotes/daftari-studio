@@ -8,7 +8,7 @@ Colours: studio/simple/palettes.json (add more there).
 render_pieces.py hands simple looks to this file, so the workflows, the
 joiner and the studio page work the same way as for the plaid looks.
 """
-import json, subprocess, tempfile
+import json, subprocess, sys, tempfile
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
@@ -43,7 +43,9 @@ def rgba(c):
 
 
 def parse(look):
-    _, layout, colour = look.split('-', 2)
+    style, layout, colour = look.split('-', 2)
+    if style == 'fire' and layout not in ('corner', 'bottom'):
+        raise SystemExit('the fireplace style uses the corner or bottom layout')
     pals = json.loads((HERE / 'simple/palettes.json').read_text())
     if layout not in LAYOUTS or colour not in pals:
         raise SystemExit(f'unknown simple look {look}: layouts {list(LAYOUTS)}, colours {list(pals)}')
@@ -188,6 +190,9 @@ def render(a, out):
     L, layout, P = parse(a.look)
     look = {'hog_speed': 0.8, 'night': a.night}
     N = a.night
+    FIRE = a.look.startswith('fire-')
+    if FIRE:
+        import fireplace as fp
     tmp = Path(tempfile.mkdtemp())
     bg = str(tmp / 'bg.png'); base_png(L, P, bg)
     plain = str(tmp / 'plain.png'); base_png(L, P, plain, disc=False)
@@ -201,16 +206,27 @@ def render(a, out):
     if a.stills:
         def save(im, n): im.convert('RGB').save(out / n, quality=88)
         p = Image.open(plain).convert('RGBA'); card(P, intro_lines, tmp / 'i.png'); p.alpha_composite(Image.open(tmp / 'i.png')); save(p, 'intro.jpg')
-        f = hog_still(L, bg, 'focus', N); f.alpha_composite(layer(L, P, .75, mmss(a.focus * 45), 'focus', sub)); save(f, 'focus.jpg')
-        b = hog_still(L, bg, 'break', N); b.alpha_composite(layer(L, P, .6, mmss(round(a.brk * 36)), 'break', sub)); save(b, 'break.jpg')
-        e = hog_still(L, bg, 'focus', N); e.alpha_composite(layer(L, P, 1, 'done!', 'you did it', sub, done=True)); save(e, 'end.jpg')
+        if FIRE:
+            fr = fp.render_frames(P, tmp / 'ff', still_at=1.3) / 'f00000.png'
+            hs = lambda kind: fp.still(look, L, layout, bg, fr, kind, sys.modules[__name__])
+        else:
+            hs = lambda kind: hog_still(L, bg, kind, N)
+        f = hs('focus'); f.alpha_composite(layer(L, P, .75, mmss(a.focus * 45), 'focus', sub)); save(f, 'focus.jpg')
+        b = hs('break'); b.alpha_composite(layer(L, P, .6, mmss(round(a.brk * 36)), 'break', sub)); save(b, 'break.jpg')
+        e = hs('focus'); e.alpha_composite(layer(L, P, 1, 'done!', 'you did it', sub, done=True)); save(e, 'end.jpg')
         o = outro_still(L, P, tmp, N); save(o, 'outro.jpg')
         return
 
     loops = {}
+    if FIRE and want & {'focus', 'break', 'end'}:
+        ffr = fp.render_frames(P, tmp / 'ff')
     def loop(kind):
         if kind not in loops:
-            loops[kind] = str(tmp / f'loop_{kind}.mp4'); hog_loop(look, L, bg, kind, loops[kind])
+            loops[kind] = str(tmp / f'loop_{kind}.mp4')
+            if FIRE:
+                fp.base_loop(look, L, layout, bg, ffr, kind, loops[kind], sys.modules[__name__])
+            else:
+                hog_loop(look, L, bg, kind, loops[kind])
         return loops[kind]
     if 'intro' in want:
         card(P, intro_lines, tmp / 'i.png'); fade_piece(plain, tmp / 'i.png', 6.5, str(out / 'intro.mp4'))

@@ -43,6 +43,8 @@ def main():
     ap.add_argument('--rounds', type=int, default=2)
     ap.add_argument('--no-last-break', action='store_true')
     ap.add_argument('--out', required=True)
+    ap.add_argument('--sound', default='room', choices=['room', 'bells', 'none'],
+                    help='room: ambience + bells + pops; bells: bells and pops only (add your own sounds); none: silent')
     a = ap.parse_args()
     pdir = Path(a.pieces).resolve()
     dur = json.loads((pdir / 'pieces.json').read_text())['durations']
@@ -94,6 +96,8 @@ def main():
             pops('outro', at)
         at += dur[s]
     fx = fx[:int(total * SR)]
+    if a.sound == 'none':
+        fx[:] = 0
     wf.write(tmp / 'fx.wav', SR, (np.clip(fx, -.98, .98) * 32767).astype(np.int16))
 
     amb = HERE / 'assets/sound/ambience-10min.mp3'
@@ -101,7 +105,7 @@ def main():
         ['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(tmp / 'list.txt'),
          '-stream_loop', '-1', '-i', str(amb), '-i', str(tmp / 'fx.wav'),
          '-filter_complex',
-         f'[1:a]aresample={SR},atrim=0:{total},afade=t=in:d=2,afade=t=out:st={total - 3}:d=3[bed];'
+         f'[1:a]aresample={SR},atrim=0:{total},afade=t=in:d=2,afade=t=out:st={total - 3}:d=3,volume={1 if a.sound == "room" else 0}[bed];'
          f'[bed][2:a]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.95[a]',
          '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k',
          '-t', str(total), '-movflags', '+faststart', a.out], check=True)

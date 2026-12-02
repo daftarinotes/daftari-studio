@@ -25,6 +25,10 @@ on:
         description: "Keep the break after the last focus"
         type: boolean
         default: true
+      sound:
+        description: "room (ambience + bells), bells (bells only, add your own sounds), none (silent)"
+        required: false
+        default: "room"
       title:
         description: "File name (optional)"
         required: false
@@ -61,7 +65,7 @@ jobs:
           if [ -n "$TITLE" ]; then NAME=$(echo "$TITLE" | tr -c 'A-Za-z0-9 ._()-' '_' | sed 's/_*$//'); fi
           EXTRA=""
           if [ "${{ inputs.last_break }}" != "true" ]; then EXTRA="--no-last-break"; fi
-          python studio/join.py --pieces pieces --rounds "${{ inputs.rounds }}" $EXTRA --out "$NAME.mp4"
+          python studio/join.py --pieces pieces --rounds "${{ inputs.rounds }}" $EXTRA --sound "${{ inputs.sound || 'room' }}" --out "$NAME.mp4"
           echo "NAME=$NAME" >> "$GITHUB_ENV"
         env:
           TITLE: ${{ inputs.title }}

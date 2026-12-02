@@ -1,0 +1,166 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent}canvas{display:block}</style></head><body>
+<canvas id="view" width="1920" height="1080" style="width:1920px;height:1080px"></canvas>
+<script src="three.min.js"></script>
+<script>
+/* Cozy fire scenes in the study buddy's style. ?brick | ?stove | ?cottage, colours in the hash.
+   draw(t) loops every 8 s. */
+const T=THREE, V=T.Vector3, SCENE=(location.search.slice(1)||'brick');
+const PAL=Object.assign({outer:'#E2552B',mid:'#F59A2E',inner:'#FFD166',core:'#FFF3C4',glow:'#FFB347',bark:'#6B4226',bark2:'#8A5A36',ring:'#D9A86C',
+  brick:'#B5523F',brick2:'#9E4535',mortar:'#E9D8C4',wood:'#7A4E2E',wood2:'#5E3B22',stone:'#C9C0B2',metal:'#3A3633',body:'#7FB3A8',accent:'#D8635C',
+  plaster:'#F1E4CF',rug:'#E9D2B8',books:['#3F6BC4','#D8635C','#E9C46A','#5D8A6B'],sparks:['#FFD166','#F59A2E','#FFF3C4']},
+  JSON.parse(decodeURIComponent(location.hash.slice(1)||'{}')));
+const INK='#2A1F1B', LOOP=8, W=k=>2*Math.PI*k/LOOP;
+const canvas=document.getElementById('view');
+const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(1); renderer.setSize(1920,1080,false); renderer.setClearColor(0,0);
+const scene=new T.Scene();
+const mat=(c,o)=>new T.MeshToonMaterial(Object.assign({color:c},o||{}));
+const basic=c=>new T.MeshBasicMaterial({color:c});
+const hull=new T.MeshBasicMaterial({color:INK,side:T.BackSide});
+const ol=(m,k=1.03)=>{const o=new T.Mesh(m.geometry,hull);o.scale.setScalar(k);m.add(o);return m};
+function tex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;if(rep)t.repeat.set(...rep);return t}
+let sd=11; const rr=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+const box=(w,h,d,m,x,y,z,k)=>{const b=new T.Mesh(new T.BoxGeometry(w,h,d),m);b.position.set(x,y,z);if(k!==0)ol(b,k||1.02);scene.add(b);return b};
+const cyl=(r1,r2,h,m,x,y,z,seg=20)=>{const c=new T.Mesh(new T.CylinderGeometry(r1,r2,h,seg),m);c.position.set(x,y,z);scene.add(c);return c};
+
+const hemi=new T.HemisphereLight('#ffffff','#d9cfbd',.62), sun=new T.DirectionalLight('#fff6e6',.28); sun.position.set(3,6,6);
+const fireLight=new T.PointLight(PAL.glow,1.1,7,1.7); scene.add(hemi,sun,fireLight);
+
+/* ---- fire pieces shared by every scene ---- */
+const barkTex=tex(64,256,(g,w,h)=>{g.fillStyle=PAL.bark;g.fillRect(0,0,w,h);g.strokeStyle=PAL.bark2;g.lineWidth=5;for(let x=4;x<w;x+=13){g.beginPath();g.moveTo(x,0);for(let y=0;y<=h;y+=16)g.lineTo(x+Math.sin(y*.09+x)*3,y);g.stroke()}});
+const ringTex=tex(128,128,(g)=>{g.fillStyle=PAL.ring;g.beginPath();g.arc(64,64,64,0,7);g.fill();g.strokeStyle=PAL.bark2;g.lineWidth=4;for(const r of [16,32,48]){g.beginPath();g.arc(64,64,r,0,7);g.stroke()}g.lineWidth=8;g.strokeStyle=PAL.bark;g.beginPath();g.arc(64,64,60,0,7);g.stroke()});
+const logMats=[mat('#fff',{map:barkTex}),mat('#fff',{map:ringTex}),mat('#fff',{map:ringTex})];
+function log(len,r,x,y,z,ry,rz=0){const m=ol(new T.Mesh(new T.CylinderGeometry(r,r*1.04,len,16),logMats),1.05);m.rotation.set(0,ry,Math.PI/2+rz);m.position.set(x,y,z);scene.add(m);return m}
+const prof=[[0,0],[.3,.03],[.46,.14],[.52,.3],[.5,.48],[.42,.66],[.3,.84],[.17,1.0],[.07,1.13],[0,1.22]].map(([r,y])=>new T.Vector2(r,y));
+const fg=new T.LatheGeometry(prof,24); const flames=[];
+function fire(cx,cy,cz,s){
+  const add=(col,x,z,w,h,ph,k,line)=>{const g=new T.Group();const m=new T.Mesh(fg,basic(col));g.add(m);
+    if(line){const o=new T.Mesh(fg,hull);o.scale.set(1.07,1.04,1.07);o.position.y=-.02;m.add(o)}
+    g.position.set(cx+x*s,cy,cz+z*s);g.userData={w:w*s,h:h*s,ph,k};scene.add(g);flames.push(g)};
+  [[-.55,-.1,.85,1.25,0,1],[.55,-.1,.85,1.35,2,2],[0,-.3,1.1,1.85,4,1],[-.25,.05,.8,1.15,1,3],[.3,0,.75,1.05,3,2]].forEach(a=>add(PAL.outer,...a,true));
+  [[-.28,.3,.62,1.0,.5,2],[.28,.3,.6,1.05,2.5,1],[0,.25,.75,1.35,1.5,3]].forEach(a=>add(PAL.mid,...a,false));
+  [[-.1,.5,.48,.8,1,2],[.14,.5,.44,.7,3,3]].forEach(a=>add(PAL.inner,...a,false));
+  add(PAL.core,0,.7,.3,.45,2,1,false);
+  fireLight.position.set(cx,cy+.9*s,cz+1.2);
+}
+const sparks=[]; function addSparks(cx,cy,cz,spread,rise,n){for(let i=0;i<n;i++){const s=new T.Mesh(new T.OctahedronGeometry(.045,0),new T.MeshBasicMaterial({color:PAL.sparks[i%PAL.sparks.length],transparent:true}));
+  s.userData={ph:i/n,x:(rr()-.5)*spread,cx,cy,cz,rise,sp:[1,2][i%2]};scene.add(s);sparks.push(s)}}
+const puffs=[]; function steam(x,y,z,n=3,size=.12){for(let i=0;i<n;i++){const p=new T.Mesh(new T.SphereGeometry(size,12,10),new T.MeshBasicMaterial({color:'#fff',transparent:true,opacity:0}));p.userData={x,y,z,ph:i/n};scene.add(p);puffs.push(p)}}
+const candles=[]; function candle(x,y,z,h=.32,c='#FBF3E6'){const b=ol(cyl(.07,.07,h,mat(c),x,y+h/2,z,14),1.08);
+  const f=new T.Mesh(fg,basic(PAL.inner));f.scale.set(.11,.16,.11);f.position.set(x,y+h+.02,z);scene.add(f);candles.push(f);
+  const w=cyl(.008,.008,.05,basic(INK),x,y+h+.02,z,6);}
+
+/* ---- the scenes ---- */
+let target=new V(0,1.6,0), R=13.5, yaw=.18, pitch=.12;
+if(SCENE==='brick'){
+  const brickTex=tex(256,256,(g,w,h)=>{g.fillStyle=PAL.mortar;g.fillRect(0,0,w,h);const bh=32,bw=64;for(let r=0;r<h/bh;r++)for(let c=-1;c<w/bw+1;c++){
+    const x=c*bw+(r%2?bw/2:0);g.fillStyle=rr()<.5?PAL.brick:PAL.brick2;g.fillRect(x+3,r*bh+3,bw-6,bh-6)}},[1,1]);
+  const bm=new T.MeshToonMaterial({color:'#fff',map:brickTex});
+  const tl=(w,h)=>{const m=bm.clone();m.map=brickTex.clone();m.map.needsUpdate=true;m.map.repeat.set(w/1.2,h/1.2);return m};
+  box(1.3,3.0,1.0,tl(1.3,3),-1.75,1.5,0); box(1.3,3.0,1.0,tl(1.3,3),1.75,1.5,0); box(2.2,1.0,1.0,tl(2.2,1),0,2.5,0);
+  // dark inside, with a row of upright bricks over the opening
+  box(2.2,2.0,.1,basic('#2B2220'),0,1.0,-.45,0);
+  for(let i=0;i<8;i++) box(.25,.42,1.04,mat(i%2?PAL.brick:PAL.brick2),-.96+i*.275,2.2,0,1.04);
+  for(const x of [-1.1,1.1]) box(.22,2.0,1.0,basic('#2B2220'),x*.999,1.0,0,0);
+  box(2.2,.06,1.0,basic('#2B2220'),0,.03,0,0);
+  // hearth slab, mantel beam
+  box(4.8,.28,1.6,mat(PAL.stone),0,-.14,.25); box(5.0,.32,1.3,mat(PAL.wood),0,3.16,.1);
+  // fire on its logs, with a little iron grate in front
+  log(1.5,.16,0,.2,-.05,.25); log(1.5,.16,0,.2,.1,-.25); log(1.3,.14,0,.45,.0,Math.PI/2,.1);
+  fire(0,.25,0,.62); addSparks(0,1.0,.1,1.0,1.3,10);
+  for(let i=0;i<7;i++){const b=cyl(.03,.03,.5,mat(PAL.metal),-.75+i*.25,.25,.42,8)} cyl(.035,.035,1.6,mat(PAL.metal),0,.5,.42,8).rotation.z=Math.PI/2;
+  // mantel: books, the red-band cup on its saucer, a plant, candles
+  PAL.books.forEach((c,i)=>{const b=box(.16,.62+((i*7)%3)*.08,.5,mat(c),-1.9+i*.19,3.32+.31+((i*7)%3)*.04,.1)});
+  const cup=new T.Group();scene.add(cup);cup.position.set(-.6,3.46,.25);
+  const cb=ol(new T.Mesh(new T.CylinderGeometry(.13,.11,.24,18),mat('#FFFDF8')),1.06);cup.add(cb);const bd=new T.Mesh(new T.CylinderGeometry(.132,.12,.07,18),mat(PAL.accent));cup.add(bd);
+  const hd=new T.Mesh(new T.TorusGeometry(.07,.02,8,14,Math.PI),mat('#FFFDF8'));hd.position.x=.14;hd.rotation.z=-Math.PI/2;cup.add(hd);
+  const sc=cyl(.24,.16,.04,mat('#FFFDF8'),-.6,3.33,.25,22); steam(-.6,3.62,.25);
+  const pot=ol(cyl(.22,.17,.36,mat('#D9A27A'),1.75,3.5,.05),1.05);
+  for(let i=0;i<7;i++){const l=ol(new T.Mesh(new T.ConeGeometry(.07,.6,8),mat(i%2?'#5D8A6B':'#79A87F')),1.06);l.position.set(1.75,3.9,.05);l.rotation.set((rr()-.5)*.9,0,(i-3)*.22);l.translateY(.12);scene.add(l)}
+  candle(.55,3.32,.25,.42); candle(.8,3.32,.3,.3,PAL.accent); candle(1.05,3.32,.2,.22);
+  // log pile beside the fireplace
+  [[0,0],[0,1],[0,2],[1,.5],[1,1.5],[2,1]].forEach(([r,c])=>log(1.1,.14,2.95+(c-1)*.3-.0,.14+r*.26,.4,Math.PI/2));
+}
+if(SCENE==='stove'){
+  target=new V(0,1.9,0); R=14;
+  const bm=mat(PAL.body);
+  const legs=[[-.95,.55],[.95,.55],[-.95,-.45],[.95,-.45]].map(([x,z])=>{const l=ol(cyl(.09,.13,.55,bm,x,.28,z,12),1.08);});
+  box(2.4,1.9,1.3,bm,0,1.5,0); box(2.6,.16,1.45,bm,0,2.52,0); box(2.6,.16,1.45,bm,0,.56,0);
+  // the window: a round-top opening on the front, the fire inside it
+  const dark=new T.Mesh(new T.PlaneGeometry(1.4,.95),basic('#2B2220'));dark.position.set(0,1.27,.66);scene.add(dark);
+  const top=new T.Mesh(new T.CircleGeometry(.7,30,0,Math.PI),basic('#2B2220'));top.position.set(0,1.74,.66);scene.add(top);
+  const fr=ol(new T.Mesh(new T.TorusGeometry(.74,.08,10,30,Math.PI),mat(PAL.metal)),1.06);fr.position.set(0,1.74,.98);scene.add(fr);
+  for(const x of [-.74,.74]) box(.16,.96,.12,mat(PAL.metal),x,1.27,.98);
+  box(1.64,.14,.12,mat(PAL.metal),0,.8,.98);
+  for(const x of [-.36,0,.36]) box(.035,.4,.03,mat(PAL.metal),x,1.0,1.0,0);
+  const kn=cyl(.06,.06,.3,mat(PAL.metal),.98,1.35,.82,10);kn.rotation.x=Math.PI/2;
+  log(1.15,.12,0,.95,.78,.15); log(1.15,.12,0,.95,.9,-.15);
+  fire(0,.98,.82,.55); addSparks(0,1.7,.85,.7,.5,6); fireLight.intensity=.8;
+  // decorative lines on the body
+  for(const x of [-1.03,1.03]) box(.06,1.5,.04,mat(PAL.accent),x,1.5,.66,0);
+  // a straight pipe with bands
+  ol(cyl(.24,.24,2.4,mat(PAL.metal),.55,3.8,-.15,18),1.05);
+  for(const y of [3.0,3.6,4.2,4.8]) cyl(.255,.255,.05,mat('#8C8A86'),.55,y,-.15);
+  // kettle on top, steam puffing
+  const k=new T.Group();scene.add(k);k.position.set(-.6,2.95,.1);
+  const kb=ol(new T.Mesh(new T.SphereGeometry(.42,22,16),mat(PAL.accent)),1.04);kb.scale.set(1,.8,1);k.add(kb);
+  const sp=ol(new T.Mesh(new T.CylinderGeometry(.05,.09,.5,10),mat(PAL.accent)),1.08);sp.position.set(.42,.12,0);sp.rotation.z=-.9;k.add(sp);
+  const kh=ol(new T.Mesh(new T.TorusGeometry(.26,.035,8,20,Math.PI),mat(PAL.metal)),1.1);kh.position.y=.32;k.add(kh);
+  const kl=ol(new T.Mesh(new T.SphereGeometry(.09,12,10),mat(PAL.metal)),1.1);kl.position.y=.34;k.add(kl);
+  steam(-.6+.62,2.95+.42,.1,4,.11);
+  // basket of logs, round rug, mug and book
+  const bt=tex(128,128,(g,w,h)=>{g.fillStyle='#D9A55C';g.fillRect(0,0,w,h);g.strokeStyle='#B07E3A';g.lineWidth=6;for(let y=8;y<h;y+=16){g.beginPath();for(let x=0;x<=w;x+=8)g.lineTo(x,y+Math.sin(x*.2+y)*4);g.stroke()}},[3,1]);
+  ol(cyl(.55,.45,.85,mat('#fff',{map:bt}),-2.25,.43,.2),1.04);
+  [[-2.4,-.1],[-2.1,.1],[-2.3,.25],[-2.05,-.15]].forEach(([x,z],i)=>{const l=ol(new T.Mesh(new T.CylinderGeometry(.12,.12,1.3,12),logMats),1.06);l.position.set(x,1.0,z);l.rotation.set(.15*(i%2?1:-1),0,.12*(i-1.5));scene.add(l)});
+  const rug=new T.Mesh(new T.CircleGeometry(2.0,40),mat(PAL.rug));rug.rotation.x=-Math.PI/2;rug.scale.set(1,.55,1);rug.position.set(0,.01,1.6);scene.add(rug);
+  const mug=ol(cyl(.14,.12,.26,mat('#FFFDF8'),1.6,.14,1.7,16),1.07);const mb=cyl(.142,.13,.07,mat(PAL.accent),1.6,.14,1.7,16);steam(1.6,.4,1.7,2,.08);
+  box(.9,.08,.62,mat(PAL.books[0]),1.0,.05,1.9); box(.84,.07,.58,mat('#FBF7EE'),1.0,.12,1.9,0);
+}
+if(SCENE==='cottage'){
+  target=new V(0,1.75,0); R=13.8;
+  const pm=mat(PAL.plaster);
+  box(1.2,3.0,1.0,pm,-1.8,1.5,0); box(1.2,3.0,1.0,pm,1.8,1.5,0); box(2.4,.9,1.0,pm,0,2.55,0);
+  box(2.4,2.1,.1,basic('#2E2522'),0,1.05,-.45,0);
+  const arch=new T.Mesh(new T.CircleGeometry(1.2,32,0,Math.PI),basic('#2E2522'));arch.position.set(0,2.1,.51);scene.add(arch);
+  const ring=ol(new T.Mesh(new T.TorusGeometry(1.2,.09,10,32,Math.PI),mat(PAL.wood)),1.04);ring.position.set(0,2.1,.5);scene.add(ring);
+  for(const x of [-1.2,1.2]) box(.18,2.1,.95,basic('#2E2522'),x,1.05,0,0);
+  box(2.4,.06,1.0,basic('#2E2522'),0,.03,0,0);
+  for(const x of [-1.2,1.2]) box(.18,2.1,.18,mat(PAL.wood),x,1.05,.5);
+  // chunky wooden beam with knots, stone hearth
+  const bt=tex(256,64,(g,w,h)=>{g.fillStyle=PAL.wood;g.fillRect(0,0,w,h);g.strokeStyle=PAL.wood2;g.lineWidth=3;for(let y=8;y<h;y+=12){g.beginPath();for(let x=0;x<=w;x+=8)g.lineTo(x,y+Math.sin(x*.05+y)*2);g.stroke()}g.fillStyle=PAL.wood2;g.beginPath();g.ellipse(70,32,9,6,0,0,7);g.fill();g.beginPath();g.ellipse(190,24,7,5,0,0,7);g.fill()});
+  box(5.2,.42,1.35,mat('#fff',{map:bt}),0,3.2,.12);
+  for(let i=0;i<9;i++){const s=ol(new T.Mesh(new T.SphereGeometry(.32,14,10),mat(new T.Color(PAL.stone).offsetHSL(0,0,(rr()-.5)*.08))),1.05);s.scale.set(1.3,.42,1.0);s.position.set(-2.4+i*.6,0,.6);scene.add(s)}
+  // fire, a teapot and plants on the beam, paper stars hanging from it
+  log(1.6,.17,0,.2,-.05,.3); log(1.6,.17,0,.2,.12,-.3); log(1.4,.15,0,.47,.02,Math.PI/2,-.08);
+  fire(0,.25,0,.7); addSparks(0,1.1,.15,1.2,1.4,12);
+  const tp=new T.Group();scene.add(tp);tp.position.set(-1.6,3.75,.15);
+  const tb=ol(new T.Mesh(new T.SphereGeometry(.36,20,14),mat(PAL.books[0])),1.05);tb.scale.set(1,.85,1);tp.add(tb);
+  const ts=ol(new T.Mesh(new T.CylinderGeometry(.04,.08,.4,10),mat(PAL.books[0])),1.1);ts.position.set(.38,.08,0);ts.rotation.z=-1;tp.add(ts);
+  const tlid=ol(new T.Mesh(new T.SphereGeometry(.08,10,8),mat(PAL.accent)),1.1);tlid.position.y=.33;tp.add(tlid);
+  steam(-1.6+.55,3.75+.32,.15,3,.09);
+  for(const [x,c] of [[1.55,'#5D8A6B'],[2.15,'#79A87F']]){ol(cyl(.18,.14,.3,mat('#E9B98F'),x,3.56,.1),1.06);
+    for(let i=0;i<5;i++){const l=ol(new T.Mesh(new T.SphereGeometry(.12,10,8),mat(c)),1.08);l.scale.set(.6,1,.35);l.position.set(x+(i-2)*.08,3.66-(i%2)*.18-(Math.abs(i-2))*.12,.32);scene.add(l)}}
+  candle(.9,3.41,.25,.38); candle(1.12,3.41,.3,.26,PAL.accent);
+  const star=new T.Shape();for(let i=0;i<10;i++){const a=i/10*Math.PI*2-Math.PI/2,r=i%2?.07:.16;i?star.lineTo(Math.cos(a)*r,Math.sin(a)*r):star.moveTo(Math.cos(a)*r,Math.sin(a)*r)}
+  const sg=new T.ExtrudeGeometry(star,{depth:.03,bevelEnabled:false});
+  const garland=[];for(let i=0;i<9;i++){const x=-2.2+i*.55,y=2.86-Math.sin(Math.PI*i/8)*.32;const s=ol(new T.Mesh(sg,mat(PAL.sparks[i%PAL.sparks.length])),1.12);s.position.set(x,y,.82);s.userData={ph:i};scene.add(s);garland.push(s)}
+  const curve=new T.CatmullRomCurve3(garland.map(s=>new V(s.position.x,s.position.y+.14,.8)));const str=new T.Mesh(new T.TubeGeometry(curve,40,.008,4),basic(INK));scene.add(str);
+  window.__garland=garland;
+}
+const cam=new T.PerspectiveCamera(30,16/9,.1,80);
+cam.position.set(target.x+R*Math.sin(yaw)*Math.cos(pitch),target.y+R*Math.sin(pitch),target.z+R*Math.cos(yaw)*Math.cos(pitch)); cam.lookAt(target);
+
+function draw(t){
+  for(const f of flames){const {w,h,ph,k}=f.userData;
+    f.scale.set(w*(1+.06*Math.sin(W(k*3)*t+ph*1.7)),h*(1+.16*Math.sin(W(k*2)*t+ph)+.07*Math.sin(W(k*5)*t+ph*2.3)),w);
+    f.rotation.z=.12*Math.sin(W(k)*t+ph)+.05*Math.sin(W(k*4)*t+ph*3)}
+  for(const c of candles){c.scale.y=.16*(1+.15*Math.sin(W(6)*t+c.position.x*9));c.rotation.z=.1*Math.sin(W(3)*t+c.position.x*5)}
+  for(const s of sparks){const u=s.userData,p=((t/LOOP)*u.sp+u.ph)%1;s.position.set(u.cx+u.x*(1-p*.4)+Math.sin(p*7+u.ph*9)*.15,u.cy+p*u.rise,u.cz);
+    s.rotation.set(p*6,p*9,0);s.scale.setScalar(.6+.6*Math.sin(Math.PI*p));s.material.opacity=Math.min(1,Math.sin(Math.PI*p)*1.6)}
+  for(const q of puffs){const u=q.userData,p=((t/LOOP)*2+u.ph)%1;q.position.set(u.x+Math.sin(p*5+u.ph*7)*.08,u.y+p*.9,u.z);q.scale.setScalar(.5+p*1.2);q.material.opacity=.7*Math.sin(Math.PI*p)}
+  if(window.__garland) for(const s of window.__garland) s.rotation.z=.15*Math.sin(W(1)*t+s.userData.ph);
+  fireLight.intensity=1.0+.2*Math.sin(W(5)*t)+.12*Math.sin(W(11)*t+1);
+  renderer.render(scene,cam);
+}
+window.draw=draw; draw(0);
+</script></body></html>
