@@ -13,7 +13,7 @@ import render_pieces as rp
 HERE = Path(__file__).resolve().parent
 LOOP = 8  # the fire repeats every 8 seconds
 # where the fireplace picture goes (scale, x, y) for each timer layout
-PLACE = {'corner': (1.0, -170, 0), 'bottom': (.85, 144, -24)}
+PLACE = {'corner': (1.0, -170, 0), 'bottom': (.85, 144, -62)}
 
 
 def hearth_palette(P):

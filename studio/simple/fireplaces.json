@@ -1,0 +1,4 @@
+{
+ "classic": {"name": "Classic brown", "brick": ["#8A5A44", "#7A4E3A"], "mortar": "#E3D3C0", "stone": "#CDBFAE", "flame": ["#E2552B", "#F59A2E", "#FFD166"]},
+ "redbrick": {"name": "Red brick", "brick": ["#B5523F", "#9E4535"], "mortar": "#F3E6D3", "stone": "#E8DCCB", "flame": ["#E2552B", "#F59A2E", "#FFD166"]}
+}

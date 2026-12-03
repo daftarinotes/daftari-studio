@@ -42,14 +42,45 @@ def rgba(c):
     return rgb(c) + (255,)
 
 
+def plaid_palette(name):
+    """Timer colours for a plaid background: a cream card with the look's ink."""
+    look = json.loads((HERE / 'looks' / name / 'look.json').read_text())
+    ink = look.get('strip_ink', '#2B2A27')
+    acc = (look.get('ink_on_light') or [ink, ink])[1]
+    return {'name': look.get('name', name), 'bg': '#FBF6EE', 'disc': '#F3ECDF', 'track': [ink, .15], 'acc': acc,
+            'ink': ink, 'soft': [ink, .8], 'plaid': name}
+
+
 def parse(look):
+    """simple-<layout>-<colour>, or fire-<layout>-<background>[_<fireplace colours>].
+    The background is a colour from palettes.json or a plaid look's folder name.
+    Fireplace colours: a colour name, or a set from fireplaces.json (classic,
+    redbrick). Without one, the fireplace matches the background."""
     style, layout, colour = look.split('-', 2)
     if style == 'fire' and layout not in ('corner', 'bottom'):
         raise SystemExit('the fireplace style uses the corner or bottom layout')
     pals = json.loads((HERE / 'simple/palettes.json').read_text())
-    if layout not in LAYOUTS or colour not in pals:
-        raise SystemExit(f'unknown simple look {look}: layouts {list(LAYOUTS)}, colours {list(pals)}')
-    return LAYOUTS[layout], layout, pals[colour]
+    fires = json.loads((HERE / 'simple/fireplaces.json').read_text())
+    fire_key = ''
+    if style == 'fire' and '_' in colour:
+        colour, fire_key = colour.split('_', 1)
+    if colour in pals:
+        P = dict(pals[colour])
+    elif style == 'fire' and (HERE / 'looks' / colour / 'look.json').exists():
+        P = plaid_palette(colour)
+        fire_key = fire_key or 'classic'
+    else:
+        raise SystemExit(f'unknown look {look}: colours {list(pals)}')
+    if layout not in LAYOUTS:
+        raise SystemExit(f'unknown layout {layout}: {list(LAYOUTS)}')
+    if fire_key:
+        if fire_key in fires:
+            P['fire'] = fires[fire_key]
+        elif fire_key in pals:
+            P['fire'] = pals[fire_key]['fire']
+        else:
+            raise SystemExit(f'unknown fireplace colours {fire_key}')
+    return LAYOUTS[layout], layout, P
 
 
 def font(path, size):
@@ -86,8 +117,32 @@ def ring_img(d, frac, P):
     return im.resize((d, d), Image.LANCZOS)
 
 
+def panel(im, box):
+    """A soft cream card, so the timer reads well on a busy plaid."""
+    from PIL import ImageFilter
+    sh = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(sh).rounded_rectangle([box[0] + 6, box[1] + 10, box[2] + 6, box[3] + 10], radius=36, fill=(40, 25, 30, 90))
+    im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(10)))
+    ImageDraw.Draw(im).rounded_rectangle(box, radius=36, fill=(251, 246, 238, 240))
+
+
 def base_png(L, P, path, disc=True):
-    im = Image.new('RGBA', (W, H), rgba(P['bg']))
+    if P.get('plaid'):
+        look = rp.load_look(P['plaid'])
+        tmpbg = Path(tempfile.mkdtemp()) / 'p.png'
+        rp.make_background(look, str(tmpbg))
+        im = Image.open(tmpbg).convert('RGBA')
+        if not disc:
+            panel(im, (500, 360, 1420, 680))
+        elif 'bar' in L:
+            panel(im, (40, 690, 1880, 1050))
+        elif 'time' in L:
+            cx, cy, d = L['ring']
+            panel(im, (cx - d // 2 - 60, cy - d // 2 - 40, cx + d // 2 + 60, min(1060, L['label'][1] + 40)))
+        else:
+            panel(im, (400, 150, 1520, 900))
+    else:
+        im = Image.new('RGBA', (W, H), rgba(P['bg']))
     if disc:
         cx, cy, d = L['ring']
         sw = max(10, d * .035)
