@@ -35,7 +35,8 @@ Rough times: a 1-hour video takes about 25 to 35 minutes to build.
 - **Simple**: a plain colour, a small hedgehog inside a ring that empties as time passes, and the time counting down. Pick a layout (corner, center, side, bottom bar) and a colour (sage, rose, night, cream, lavender, butter, sky, clay). The look name is `simple-<layout>-<colour>`, e.g. `simple-center-sage`. More colours go in `studio/simple/palettes.json`.
 
 - **Fireplace**: a brick fireplace with a fire on its logs, sparks, candles and steam, coloured to match the chosen colour (each colour in `studio/simple/palettes.json` has a `fire` set: bricks, mortar, hearth stone, flames). The small hedgehog ring and the countdown sit in the corner or along the bottom. Look name `fire-<corner|bottom>-<colour>`. The 3D scene is `studio/web/hearth3d.html`.
-- **Sound** (build option): `room` (ambience, bells, pops), `bells` (bells and pops only, for adding your own sounds such as fire crackling), `none` (silent).
+- **Sound mix** (studio page → Sound): layers from `studio/assets/sound/` (room, library, cafe, rain, fireplace), each with a level (low, soft, medium, full) and a movement (steady, comes and goes, fades into the background). Breaks can use only the calm sounds (no library or cafe), the same mix, or their own. All sounds were prepared by `studio/make_sounds.py`: cleaned, shuffled into 6-minute seamless loops, and set to the same loudness; the cafe voices are muffled so words can't be made out. See `studio/mixer.py`.
+- **Sound** (older build option): `room` (ambience, bells, pops), `bells` (bells and pops only, for adding your own sounds such as fire crackling), `none` (silent).
 
 ## Looks
 

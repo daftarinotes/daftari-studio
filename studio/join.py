@@ -43,6 +43,7 @@ def main():
     ap.add_argument('--rounds', type=int, default=2)
     ap.add_argument('--no-last-break', action='store_true')
     ap.add_argument('--out', required=True)
+    ap.add_argument('--mix', default='', help='sound mix as JSON (see mixer.py)')
     ap.add_argument('--sound', default='room', choices=['room', 'bells', 'none'],
                     help='room: ambience + bells + pops; bells: bells and pops only (add your own sounds); none: silent')
     a = ap.parse_args()
@@ -60,14 +61,12 @@ def main():
     (tmp / 'list.txt').write_text(''.join(f"file '{pdir / s}.mp4'\n" for s in seq))
     total = sum(dur[s] for s in seq)
 
-    fx = np.zeros((int((total + 1) * SR), 2))
+    import mixer
+    events = []
 
     def bells(notes, at):
         for m, t, g, pan in notes:
-            b = bell(m) * g * 10 ** (-12 / 20)
-            i = int((at + t) * SR); b = b[:len(fx) - i]
-            fx[i:i + len(b), 0] += b * np.cos((pan + 1) * np.pi / 4) * 1.414
-            fx[i:i + len(b), 1] += b * np.sin((pan + 1) * np.pi / 4) * 1.414
+            events.append((at + t, (bell(m) * g * 10 ** (-12 / 20)).astype(np.float32), pan))
 
     rng = np.random.default_rng(1)
 
@@ -77,12 +76,9 @@ def main():
             return
         for t in json.loads(f.read_text()):
             t = math.ceil(t * 12 - 1e-6) / 12
-            p = pop(rng.choice([520, 600, 660, 720, 800]), 10 ** (-34 / 20))
-            i = int((at + t) * SR); p = p[:max(0, len(fx) - i)]
-            pan = rng.uniform(-.3, .3)
-            fx[i:i + len(p), 0] += p * (1 - pan); fx[i:i + len(p), 1] += p * (1 + pan)
+            events.append((at + t, pop(rng.choice([520, 600, 660, 720, 800]), 10 ** (-34 / 20)).astype(np.float32), rng.uniform(-.3, .3)))
 
-    at, first_focus = 0.0, True
+    at, first_focus, segments = 0.0, True, []
     for s in seq:
         if s == 'intro':
             bells(START, at); pops('intro', at)
@@ -94,20 +90,18 @@ def main():
             bells(END, at)
         elif s == 'outro':
             pops('outro', at)
+        segments.append((at, at + dur[s], 'focus' if s == 'focus' else 'break'))
         at += dur[s]
-    fx = fx[:int(total * SR)]
-    if a.sound == 'none':
-        fx[:] = 0
-    wf.write(tmp / 'fx.wav', SR, (np.clip(fx, -.98, .98) * 32767).astype(np.int16))
+    mix = mixer.parse(a.mix, a.sound)
+    if (a.sound == 'none' and not a.mix) or (a.mix and json.loads(a.mix).get('bells') is False):
+        events = []
+    print('sound mix:', json.dumps(mix))
+    mixer.render(mix, segments, total, events, HERE / 'assets/sound', tmp / 'audio.wav')
 
-    amb = HERE / 'assets/sound/ambience-10min.mp3'
     subprocess.run(
         ['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(tmp / 'list.txt'),
-         '-stream_loop', '-1', '-i', str(amb), '-i', str(tmp / 'fx.wav'),
-         '-filter_complex',
-         f'[1:a]aresample={SR},atrim=0:{total},afade=t=in:d=2,afade=t=out:st={total - 3}:d=3,volume={1 if a.sound == "room" else 0}[bed];'
-         f'[bed][2:a]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.95[a]',
-         '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k',
+         '-i', str(tmp / 'audio.wav'),
+         '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k',
          '-t', str(total), '-movflags', '+faststart', a.out], check=True)
     m, s = divmod(round(total), 60)
     print(f'done: {a.out}  ({m // 60}:{m % 60:02d}:{s:02d}) order: {" ".join(seq)}')
