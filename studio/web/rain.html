@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent}</style></head><body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+/* Rain (or snow) in front of the window, and drops on the glass. 8 s loop. */
+const O=JSON.parse(decodeURIComponent(location.hash.slice(1)||'{}')), R=O.rect||[315,117,1363,963], SNOW=!!O.snow, LOOP=8;
+const c=document.getElementById('c'), g=c.getContext('2d');
+let sd=9;const rr=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+const rain=[...Array(SNOW?220:320)].map(()=>({x:rr()*2100-90,y:rr(),len:28+rr()*46,laps:SNOW?1:(2+Math.floor(rr()*3)),a:.18+rr()*.3,w:1+rr()*1.4,r:2+rr()*4.5,ph:rr()*6,sw:10+rr()*25}));
+const beads=[...Array(90)].map(()=>({x:R[0]+rr()*(R[2]-R[0]),y:R[1]+rr()*(R[3]-R[1]),r:1.5+rr()*3.5}));
+const sliders=[...Array(9)].map((_,i)=>({x:R[0]+30+rr()*(R[2]-R[0]-60),ph:i/9,laps:1,r:4+rr()*3}));
+function bead(x,y,r,a){g.globalAlpha=a;g.fillStyle='rgba(220,232,250,.55)';g.beginPath();g.arc(x,y,r,0,7);g.fill();
+  g.fillStyle='rgba(255,255,255,.9)';g.beginPath();g.arc(x-r*.35,y-r*.35,r*.35,0,7);g.fill();g.strokeStyle='rgba(30,40,60,.35)';g.lineWidth=1;g.beginPath();g.arc(x,y,r,0,7);g.stroke();g.globalAlpha=1}
+function draw(t){
+  g.clearRect(0,0,1920,1080);
+  if(!SNOW){ // drops on the glass first (behind the falling rain)
+    g.save();g.beginPath();g.rect(R[0],R[1],R[2]-R[0],R[3]-R[1]);g.clip();
+    for(const b of beads)bead(b.x,b.y,b.r,.8);
+    for(const s of sliders){const p=((t/LOOP)*s.laps+s.ph)%1;const y=R[1]+p*(R[3]-R[1]+80)-40;const x=s.x+Math.sin(p*9+s.ph*20)*6;
+      g.strokeStyle='rgba(220,232,250,.35)';g.lineWidth=s.r*.8;g.lineCap='round';g.beginPath();g.moveTo(x,y-90*Math.min(1,p*3));g.lineTo(x,y);g.stroke();bead(x,y,s.r,.95)}
+    g.restore()}
+  for(const d of rain){
+    if(SNOW){const p=((t/LOOP)*d.laps+d.y)%1;const y=p*1180-60;const x=d.x+Math.sin(t*2*Math.PI/LOOP*2+d.ph)*d.sw;
+      g.globalAlpha=.55+d.a;g.fillStyle='#ffffff';g.beginPath();g.arc(x,y,d.r,0,7);g.fill();g.globalAlpha=1}
+    else{const p=((t/LOOP)*d.laps+d.y)%1;const y=p*1300-110;const x=d.x+p*120;
+      g.strokeStyle=`rgba(210,225,250,${d.a})`;g.lineWidth=d.w;g.lineCap='round';g.beginPath();g.moveTo(x,y);g.lineTo(x+d.len*.1,y+d.len);g.stroke()}}
+}
+window.draw=draw;draw(0);
+</script></body></html>

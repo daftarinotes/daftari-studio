@@ -1,0 +1,80 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent}canvas{display:block}</style></head><body>
+<canvas id="view" width="1920" height="1080" style="width:1920px;height:1080px"></canvas>
+<script src="three.min.js"></script>
+<script>
+/* Looking in through a cabin window. ?back = the warm room behind the glass,
+   ?front = the log wall, the window frame and the glass. Colours in the hash. */
+const T=THREE, V=T.Vector3, LAYER=location.search.slice(1)||'back';
+const PAL=Object.assign({lampBase:'#B86F4C',shade:'#FFE2A8',rug:'#8E2F2A',log:'#5A3E2B',log2:'#4A3222',logEnd:'#C9A47A',frame:'#2F4A57',room:'#E8B77A',room2:'#D9A15F',shelf:'#7A4E2E',floor:'#8A5A3C',
+  books:['#3F6BC4','#C8442F','#E9C46A','#5D8A6B','#8E5F9E','#E07A4F'],glass:'#9FB8D9',glow:'#FFD9A0',outside:'#1B2433',sill:'#F4F6FA',snow:false},
+  JSON.parse(decodeURIComponent(location.hash.slice(1)||'{}')));
+const INK='#2A1F1B';
+const canvas=document.getElementById('view');
+const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(1);renderer.setSize(1920,1080,false);renderer.setClearColor(0,0);
+const scene=new T.Scene();
+const mat=(c,o)=>new T.MeshToonMaterial(Object.assign({color:c},o||{}));
+const hull=new T.MeshBasicMaterial({color:INK,side:T.BackSide});
+const ol=(m,k=1.02)=>{const o=new T.Mesh(m.geometry,hull);o.scale.setScalar(k);m.add(o);return m};
+let sd=5;const rr=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+const box=(w,h,d,m,x,y,z,k)=>{const b=new T.Mesh(new T.BoxGeometry(w,h,d),m);b.position.set(x,y,z);if(k!==0)ol(b,k||1.02);scene.add(b);return b};
+// the window opening, in world units
+const WX0=-6.4,WX1=4.0,WY0=-4.0,WY1=4.4, MX=(WX0+WX1)/2, MY=(WY0+WY1)/2;
+if(LAYER==='back'){
+  scene.add(new T.HemisphereLight('#ffe7c4','#3a2418',.28));
+  const lamp=new T.PointLight(PAL.glow,1.6,18,1.5);lamp.position.set(-5.8,0.6,-3.2);scene.add(lamp);
+  const plank=(()=>{const c=document.createElement('canvas');c.width=512;c.height=512;const g=c.getContext('2d');g.fillStyle=PAL.room;g.fillRect(0,0,512,512);
+    for(let x=0;x<512;x+=48){g.fillStyle=(x/48)%2?PAL.room2:PAL.room;g.fillRect(x,0,46,512);g.fillStyle='rgba(0,0,0,.18)';g.fillRect(x+46,0,2,512)}
+    g.fillStyle='rgba(0,0,0,.08)';for(let i=0;i<40;i++){g.beginPath();g.ellipse(Math.random()*512,Math.random()*512,6,2,0,0,7);g.fill()}
+    const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(4,2);return t})();
+  const wall=new T.Mesh(new T.PlaneGeometry(30,16),mat('#fff',{map:plank}));wall.position.set(0,1,-8);scene.add(wall);
+  const floor=new T.Mesh(new T.PlaneGeometry(30,10),mat(PAL.floor));floor.rotation.x=-Math.PI/2;floor.position.set(0,-4.1,-3);scene.add(floor);
+  const rug=new T.Mesh(new T.CircleGeometry(3.4,40),mat(PAL.rug||PAL.books[0]));rug.rotation.x=-Math.PI/2;rug.scale.set(1.4,.55,1);rug.position.set(-1.8,-4.08,-3.2);scene.add(rug);
+  // tall bookshelf on the right, full of books
+  const sx=2.3, sz=-6.6;
+  box(3.8,9.2,.15,mat(PAL.shelf),sx,0.5,sz-.5); box(.18,9.2,1.1,mat(PAL.shelf),sx-1.82,0.5,sz); box(.18,9.2,1.1,mat(PAL.shelf),sx+1.82,0.5,sz); box(3.8,.2,1.1,mat(PAL.shelf),sx,5.1,sz);
+  for(let r=0;r<6;r++){const y=-3.6+r*1.5;box(3.5,.12,1.12,mat(PAL.shelf),sx,y,sz+.02,0);
+    let x=sx-1.62;while(x<sx+1.55){const w=.14+rr()*.13,h=.9+rr()*.38;const lean=rr()<.1;
+      const b=box(w,h,.75,mat(PAL.books[Math.floor(rr()*PAL.books.length)]),x+w/2,y+.06+h/2,sz+.15,1.03);if(lean){b.rotation.z=-.25;b.position.x+=.1;x+=.15}x+=w+.015}
+    if(r===2){const p=ol(new T.Mesh(new T.CylinderGeometry(.25,.2,.4,14),mat('#C97B5A')),1.05);p.position.set(sx+1.2,y+.26,sz+.2);scene.add(p)}}
+  // the big table lamp on a little side table, with a glowing shade
+  box(1.4,.12,1.1,mat(PAL.shelf),-6.7,-1.6,-3.6); for(const x of [-7.25,-6.15]) box(.12,2.5,.12,mat(PAL.shelf),x,-2.85,-3.6);
+  const base=ol(new T.Mesh(new T.SphereGeometry(.42,18,14),mat(PAL.lampBase||'#B86F4C')),1.05);base.scale.set(1,1.15,1);base.position.set(-6.7,-1.05,-3.6);scene.add(base);
+  const stem=new T.Mesh(new T.CylinderGeometry(.06,.06,.9,8),mat('#6B4A33'));stem.position.set(-6.7,-.35,-3.6);scene.add(stem);
+  const shade=ol(new T.Mesh(new T.CylinderGeometry(.75,1.15,1.15,28,1,true),new T.MeshBasicMaterial({color:PAL.shade||'#FFE2A8',side:T.DoubleSide})),1.03);shade.position.set(-6.7,.55,-3.6);scene.add(shade);
+  // a picture, a hanging plant, stacks of books
+  box(1.5,1.1,.08,mat(PAL.shelf),-1.4,2.9,-7.9);box(1.2,.8,.09,mat(PAL.books[2]),-1.4,2.9,-7.88,0);
+  [[-6.3,-2.2,5],[4.4,-3.0,6],[0.6,-2.2,3]].forEach(([x,z,n])=>{let y=-4.1;for(let i=0;i<n;i++){const h=.2+rr()*.12;const b=box(1.2+rr()*.4,h,.85,mat(PAL.books[(i*3+n)%PAL.books.length]),x+(rr()-.5)*.25,y+h/2,z,1.03);b.rotation.y=(rr()-.5)*.35;y+=h}});
+}
+if(LAYER==='front'){
+  scene.add(new T.HemisphereLight('#c8d6f0','#2a3040',.75));const moon=new T.DirectionalLight('#dfe8ff',.35);moon.position.set(4,6,8);scene.add(moon);
+  const warm=new T.PointLight(PAL.glow,.9,9,1.5);warm.position.set(MX,MY-1,-1.2);scene.add(warm);
+  // log wall, with a hole for the window
+  const r=.46, step=.9;
+  for(let y=-7.2;y<7.6;y+=step){
+    const segs=(y+r>WY0-.5&&y-r<WY1+.5)?[[-13,WX0-.55],[WX1+.55,13]]:[[-13,13]];
+    for(const [a,b] of segs){const L=b-a;const lg=ol(new T.Mesh(new T.CylinderGeometry(r,r,L,20),mat(Math.round((y+10)/step)%2?PAL.log:PAL.log2)),1.015);
+      lg.rotation.z=Math.PI/2;lg.position.set((a+b)/2,y,0);scene.add(lg)}}
+  // window frame: thick border, cross bars, a sill with snow or rain shine
+  const fm=mat(PAL.frame), t=.5;
+  box(WX1-WX0+2*t,t,0.9,fm,MX,WY1+t/2,.35); box(WX1-WX0+2*t,t,0.9,fm,MX,WY0-t/2,.35);
+  box(t,WY1-WY0,0.9,fm,WX0-t/2,MY,.35); box(t,WY1-WY0,0.9,fm,WX1+t/2,MY,.35);
+  box(.26,WY1-WY0,.5,fm,MX,MY,.3); box(WX1-WX0,.26,.5,fm,MX,WY0+.6*(WY1-WY0),.3);
+  box(WX1-WX0+2.2,.35,1.8,mat(PAL.frame),MX,WY0-t-.15,.75);
+  if(PAL.snow){for(let i=0;i<9;i++){const s=ol(new T.Mesh(new T.SphereGeometry(.5,16,10),mat('#F4F6FA')),1.03);s.scale.set(1.6+rr(),.45+rr()*.25,1.1);s.position.set(WX0-.8+i*(WX1-WX0+1.6)/8,WY0-t+.12,.8);scene.add(s)}
+    for(let i=0;i<8;i++){const s=ol(new T.Mesh(new T.SphereGeometry(.42,14,10),mat('#F4F6FA')),1.03);s.scale.set(1.9,.42,1.2);s.position.set(WX0-.3+i*(WX1-WX0+.6)/7,WY1+t+.05,.75);scene.add(s)}}
+  else{const wet=new T.Mesh(new T.PlaneGeometry(WX1-WX0+2,1.4),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.12}));wet.rotation.x=-Math.PI/2;wet.position.set(MX,WY0-t+.04,.8);scene.add(wet)}
+  // the glass: a cool tint, a soft reflection streak
+  const g=new T.Mesh(new T.PlaneGeometry(WX1-WX0,WY1-WY0),new T.MeshBasicMaterial({color:PAL.glass,transparent:true,opacity:.14}));g.position.set(MX,MY,.05);scene.add(g);
+  for(const [x,w] of [[WX0+1.3,.5],[WX0+2.2,.18],[MX+1.6,.4]]){const s=new T.Mesh(new T.PlaneGeometry(w,WY1-WY0),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.07}));s.position.set(x,MY,.06);s.rotation.z=-.35;scene.add(s)}
+  // a little lantern hanging outside, and a pot on the sill
+  const pot=ol(new T.Mesh(new T.CylinderGeometry(.35,.27,.6,18),mat('#C97B5A')),1.05);pot.position.set(WX1+.1,WY0-t+.35,1.0);scene.add(pot);
+  for(let i=0;i<6;i++){const l=ol(new T.Mesh(new T.SphereGeometry(.2,10,8),mat(i%2?'#5D8A6B':'#79A87F')),1.06);l.scale.set(.6,1.3,.4);l.position.set(WX1+.1+(i-2.5)*.12,WY0-t+.9+Math.abs(i-2.5)*-.06,1.0);l.rotation.z=(i-2.5)*.3;scene.add(l)}
+}
+const cam=new T.PerspectiveCamera(30,16/9,.1,80);cam.position.set(0,.2,20);cam.lookAt(0,.2,0);
+renderer.render(scene,cam);
+// screen rectangle of the opening (for the hedgehog and the raindrops)
+const pr=(x,y)=>{const v=new V(x,y,0).project(cam);return [Math.round((v.x+1)/2*1920),Math.round((1-v.y)/2*1080)]};
+window.RECT=[...pr(WX0,WY1),...pr(WX1,WY0)];
+window.draw=()=>renderer.render(scene,cam);
+</script></body></html>

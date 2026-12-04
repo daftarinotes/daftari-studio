@@ -305,10 +305,14 @@ def main():
     a.night = a.look.endswith('-night')
     if a.night:
         a.look = a.look[:-len('-night')]
-    if a.look.startswith(('simple-', 'fire-')):
+    if a.look.startswith(('simple-', 'fire-', 'cabin-')):
         import simple
         out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
-        lens = simple.render(a, out) or {}
+        if a.look.startswith('cabin-'):
+            import cabin
+            cabin.render(a, out)
+        else:
+            simple.render(a, out)
         if not a.stills:
             (out / 'pieces.json').write_text(json.dumps(
                 {'look': a.look, 'focus': a.focus, 'break': a.brk,
