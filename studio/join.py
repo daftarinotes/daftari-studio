@@ -58,7 +58,15 @@ def main():
     seq += ['end', 'outro']
 
     tmp = Path(tempfile.mkdtemp())
-    (tmp / 'list.txt').write_text(''.join(f"file '{pdir / s}.mp4'\n" for s in seq))
+    # a style can make one focus piece per round (focus_1.mp4, focus_2.mp4 ...)
+    names, r = [], 0
+    for s in seq:
+        if s == 'focus':
+            r += 1
+            if (pdir / f'focus_{r}.mp4').exists():
+                names.append(f'focus_{r}'); continue
+        names.append(s)
+    (tmp / 'list.txt').write_text(''.join(f"file '{pdir / n}.mp4'\n" for n in names))
     total = sum(dur[s] for s in seq)
 
     import mixer

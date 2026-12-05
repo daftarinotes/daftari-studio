@@ -49,6 +49,75 @@ def far_view(P):
     return sc, m, box
 
 
+AURA_LOOP = 30
+LD = dict(ring=(960, 480, 430), time=(960, 735, 110, 'mt'), label=(960, 870, 30, 'mt'))       # focus with progress
+
+
+def aura_video(P, out):
+    """A soft green haze that drifts slowly: big blurred light blobs moving on
+    slow loops (30 s, seamless). Drawn small and scaled up, so it stays smooth."""
+    bg = np.array(sp.rgba(P['bg'])[:3], float); dark = bg.mean() < 110
+    greens = [(156, 201, 160), (111, 175, 138), (207, 232, 200), (79, 143, 114), (184, 214, 170)]
+    if dark:
+        greens = [(70, 130, 100), (52, 110, 88), (110, 160, 120), (40, 92, 76), (90, 140, 104)]
+    w, h = 480, 270
+    yy, xx = np.mgrid[0:h, 0:w]; x = xx / w; y = yy / h
+    proc = __import__('subprocess').Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}',
+                                           '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'fast', '-crf', '14',
+                                           '-pix_fmt', 'yuv420p', out], stdin=__import__('subprocess').PIPE)
+    for f in range(AURA_LOOP * FPS):
+        t = f / FPS; img = np.empty((h, w, 3)); img[:] = bg
+        for i, c in enumerate(greens):
+            k = 1 + i % 3; ph = i * 1.7
+            cx = .5 + .32 * math.sin(2 * math.pi * k * t / AURA_LOOP + ph)
+            cy = .5 + .28 * math.cos(2 * math.pi * (k if i % 2 else k + 1) * t / AURA_LOOP + ph * 1.3)
+            r = .32 + .06 * math.sin(2 * math.pi * t / AURA_LOOP * 2 + i)
+            a = np.exp(-(((x - cx) * 1.6) ** 2 + (y - cy) ** 2) / (2 * r * r)) * (.7 if dark else .75)
+            img = img * (1 - a[..., None]) + np.array(c, float) * a[..., None]
+        fr = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).resize((W, H), Image.BICUBIC)
+        proc.stdin.write(fr.tobytes())
+    proc.stdin.close(); proc.wait()
+
+
+def aura_base(look, P, out, tmp):
+    """The aura with the sofa hedgehog in her ring: 150 s (5 aura loops, 3 hedgehog loops)."""
+    av = str(tmp / 'aura.mp4'); aura_video(P, av)
+    disc = Image.new('RGBA', (W, H), (0, 0, 0, 0)); cx, cy, d = LB['ring']; sw = max(10, d * .035); r = d / 2 - sw * 1.6
+    ImageDraw.Draw(disc).ellipse((cx - r, cy - r, cx + r, cy + r), fill=sp.rgba(P['disc'])[:3] + (200,)); disc.save(tmp / 'disc.png')
+    crop, (w, h), (hx, hy) = sp.hog_geom(LB, 'break')
+    clip = rp.hog_clip('break', look.get('night'))
+    rp.run(['ffmpeg', '-v', 'error', '-y', '-stream_loop', '-1', '-i', av, '-loop', '1', '-i', str(tmp / 'disc.png'),
+            '-stream_loop', '-1', '-c:v', 'libvpx-vp9', '-i', str(clip), '-filter_complex',
+            f'[0:v][1:v]overlay[a];[2:v]setpts=(PTS-STARTPTS)/0.8,fps={FPS},crop={crop[2]}:{crop[3]}:{crop[0]}:{crop[1]},'
+            f'scale={w}:{h}:flags=lanczos[h];[a][h]overlay={hx}:{hy}:format=auto,format=yuv420p',
+            '-t', '150', '-r', str(FPS), '-c:v', 'libx264', '-preset', 'fast', '-crf', '16', '-g', '2400', out])
+    return out
+
+
+def options(look):
+    """calm-<colour>[_<c|d>_<both|eyes|breathe>]"""
+    colour, *rest = look.split('-', 1)[1].split('_')
+    focus = rest[0] if len(rest) > 0 and rest[0] in ('c', 'd') else 'c'
+    brk = rest[1] if len(rest) > 1 and rest[1] in ('both', 'eyes', 'breathe') else 'both'
+    return colour, focus, brk
+
+
+def strip(im, P, done, part, rounds):
+    """Progress along the top: finished rounds full, the current one filling."""
+    lay = Image.new('RGBA', (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(lay)
+    acc, tr = sp.rgba(P['acc']), sp.rgba(P['track'])
+    seg = min(210, int(1100 / rounds) - 30); x0 = 960 - (rounds * (seg + 30) - 30) // 2
+    for i in range(rounds):
+        x = x0 + i * (seg + 30)
+        g.rounded_rectangle((x, 110, x + seg, 134), radius=12, fill=tr)
+        fill = 1 if i < done else part if i == done else 0
+        if fill > 0:
+            g.rounded_rectangle((x, 110, x + max(24, int(seg * fill)), 134), radius=12, fill=acc)
+    g.text((960, 170), f'{done} of {rounds} rounds done' if done else 'first round', font=sp.font(sp.FONT_TXT, 28), fill=sp.rgba(P['soft']), anchor='mt')
+    im.alpha_composite(lay)
+    return im
+
+
 def breath_frame(t, P):
     """One picture of the breathing guide at time t (loops every 10 s)."""
     inn, out = BREATH; c = t % (inn + out)
@@ -79,7 +148,7 @@ def breath_frame(t, P):
 
 
 def render(a, out):
-    colour = a.look.split('-', 1)[1]
+    colour, FOC, BRK = options(a.look)
     import json
     pals = json.loads((sp.HERE / 'simple/palettes.json').read_text())
     if colour not in pals:
@@ -101,23 +170,57 @@ def render(a, out):
     ebg = Image.open(bbg).convert('RGBA'); ebg.paste(sc, box[:2], m)
     ImageDraw.Draw(ebg).rounded_rectangle(box, radius=40, outline=sp.rgba(P['ink']), width=14); ebg.convert('RGB').save(tmp / 'ebg.png')
     sub = f'pomodoro {a.focus} / {a.brk}'
-    eye = a.brk * 60 >= 60
+    eye = a.brk * 60 >= 60 and BRK in ('both', 'eyes')
+    if BRK == 'eyes':
+        eye = True
 
     def break_layer(s, total_s):
         left = total_s - s
         im = sp.layer(LB, P, left / total_s, sp.mmss(left), 'break', sub)
+        g = ImageDraw.Draw(im)
         if eye and s < EYE_S:
-            g = ImageDraw.Draw(im); cnt = max(0, 20 - max(0, s - 1))
-            g.text((640, 960), f'rest your eyes  ·  look at something far away  ·  {cnt}', font=sp.font(sp.FONT_TXT, 32), fill=sp.rgba(P['ink']), anchor='mm')
-            g.text((640, 1010), 'then blink slowly a few times', font=sp.font(sp.FONT_TXT, 26), fill=sp.rgba(P['soft']), anchor='mm')
+            cnt = max(0, 20 - max(0, s - 1))
+            g.text((CX, CY - 60), 'rest your eyes', font=sp.font(sp.FONT_TXT, 64), fill=sp.rgba(P['ink']), anchor='mm')
+            g.text((CX, CY + 20), 'look away from the screen, at something far away', font=sp.font(sp.FONT_TXT, 30), fill=sp.rgba(P['soft']), anchor='mm')
+            g.text((CX, CY + 110), str(cnt), font=sp.font(sp.FONT_NUM, 80), fill=sp.rgba(P['ink']), anchor='mm')
+            g.text((CX, CY + 185), 'then blink slowly a few times', font=sp.font(sp.FONT_TXT, 26), fill=sp.rgba(P['soft']), anchor='mm')
+        elif BRK == 'eyes':
+            g.text((CX, CY - 20), 'let your eyes rest', font=sp.font(sp.FONT_TXT, 56), fill=sp.rgba(P['ink']), anchor='mm')
+            g.text((CX, CY + 50), 'stretch, sip some water', font=sp.font(sp.FONT_TXT, 30), fill=sp.rgba(P['soft']), anchor='mm')
         return im
+
+    def focus_layer(s, total_s, rnd):
+        left = total_s - s
+        if FOC == 'd':
+            im = sp.layer(LD, P, left / total_s, sp.mmss(left), f'focus  ·  round {rnd} of {a.rounds}', sub)
+            return strip(im, P, rnd - 1, s / total_s, a.rounds)
+        return sp.layer(LF, P, left / total_s, sp.mmss(left), 'focus', sub)
+    FL = LD if FOC == 'd' else LF
+    dbg = str(tmp / 'dbg.png'); sp.base_png(LD, P, dbg)
+    if FOC == 'd':
+        fbg = dbg
+
 
     if a.stills:
         def save(im, n): im.convert('RGB').save(out / n, quality=88)
         p = Image.open(plain).convert('RGBA'); sp.card(P, intro_lines, tmp / 'i.png'); p.alpha_composite(Image.open(tmp / 'i.png')); save(p, 'intro.jpg')
-        f = sp.hog_still(LF, fbg, 'focus', N); f.alpha_composite(sp.layer(LF, P, .7, sp.mmss(a.focus * 42), 'focus', sub)); save(f, 'focus.jpg')
-        b = sp.hog_still(LB, bbg, 'break', N); b.alpha_composite(breath_frame(2.2, P)); b.alpha_composite(break_layer(a.brk * 30, a.brk * 60)); save(b, 'break.jpg')
-        e = sp.hog_still(LB, str(tmp / 'ebg.png'), 'break', N); e.alpha_composite(break_layer(8, a.brk * 60)); save(e, 'end.jpg')
+        f = sp.hog_still(FL, fbg, 'focus', N); f.alpha_composite(focus_layer(a.focus * 18, a.focus * 60, min(2, a.rounds))); save(f, 'focus.jpg')
+        T = a.brk * 60
+        if BRK == 'breathe':
+            b = sp.hog_still(LB, bbg, 'break', N); b.alpha_composite(breath_frame(2.2, P)); b.alpha_composite(break_layer(T // 2, T)); save(b, 'break.jpg')
+            save(b, 'end.jpg')
+        else:
+            av = tmp / 'a1.png'
+            aimg = Image.new('RGB', (W, H)); 
+            import subprocess as _s
+            aura_video(P, str(tmp / 'aura.mp4')); _s.run(['ffmpeg', '-v', 'error', '-y', '-ss', '7', '-i', str(tmp / 'aura.mp4'), '-frames:v', '1', str(av)], check=True)
+            disc = Image.open(av).convert('RGBA'); cx, cy, d = LB['ring']; sw = max(10, d * .035); r = d / 2 - sw * 1.6
+            ImageDraw.Draw(disc).ellipse((cx - r, cy - r, cx + r, cy + r), fill=sp.rgba(P['disc'])[:3] + (255,)); disc.convert('RGB').save(tmp / 'aurabg.png')
+            e = sp.hog_still(LB, str(tmp / 'aurabg.png'), 'break', N); e.alpha_composite(break_layer(8, T)); save(e, 'break.jpg' if BRK == 'eyes' else 'end.jpg')
+            if BRK == 'eyes':
+                e2 = sp.hog_still(LB, str(tmp / 'aurabg.png'), 'break', N); e2.alpha_composite(break_layer(T // 2, T)); save(e2, 'end.jpg')
+            else:
+                b = sp.hog_still(LB, bbg, 'break', N); b.alpha_composite(breath_frame(2.2, P)); b.alpha_composite(break_layer(T // 2, T)); save(b, 'break.jpg')
         save(sp.outro_still(None, P, tmp, N), 'outro.jpg')
         return
 
@@ -125,12 +228,24 @@ def render(a, out):
         sp.card(P, intro_lines, tmp / 'i.png'); sp.fade_piece(plain, tmp / 'i.png', 6.5, str(out / 'intro.mp4'))
     floop = str(tmp / 'floop.mp4')
     if want & {'focus', 'end'}:
-        sp.hog_loop(look, LF, fbg, 'focus', floop)
+        sp.hog_loop(look, FL, fbg, 'focus', floop)
     if 'focus' in want:
-        rp.timer_piece_full(floop, sp.frames(LF, P, a.focus, 'focus', sub), a.focus * 60, str(out / 'focus.mp4'))
+        T = a.focus * 60
+        if FOC == 'd':   # each round shows its own progress, so each round gets its own piece
+            for rnd in range(1, a.rounds + 1):
+                rp.timer_piece_full(floop, (focus_layer(s, T, rnd) for s in range(T)), T, str(out / f'focus_{rnd}.mp4'))
+            import shutil; shutil.copy(out / 'focus_1.mp4', out / 'focus.mp4')
+        else:
+            rp.timer_piece_full(floop, (focus_layer(s, T, 1) for s in range(T)), T, str(out / 'focus.mp4'))
     if 'break' in want:
         T = a.brk * 60
         bl = str(tmp / 'bloop.mp4'); sp.hog_loop(look, LB, bbg, 'break', bl)
+        if BRK == 'eyes':
+            base = aura_base(look, P, str(tmp / 'abase.mp4'), tmp)
+            rp.timer_piece_full(base, (break_layer(s, T) for s in range(T)), T, str(out / 'break.mp4'))
+            bl = None
+    if 'break' in want and BRK != 'eyes':
+        T = a.brk * 60
         bd = tmp / 'breath'; bd.mkdir()
         n = int((BREATH[0] + BREATH[1]) * FPS)
         for i in range(n):
@@ -142,7 +257,7 @@ def render(a, out):
                 '-c:v', 'libx264', '-preset', 'fast', '-crf', '16', '-g', '1200', breathe])
         base = str(tmp / 'bbase.mp4')
         if eye:
-            el = str(tmp / 'eloop.mp4'); sp.hog_loop(look, LB, str(tmp / 'ebg.png'), 'break', el)
+            el = aura_base(look, P, str(tmp / 'abase.mp4'), tmp)
             rp.run(['ffmpeg', '-v', 'error', '-y', '-stream_loop', '-1', '-i', el, '-stream_loop', '-1', '-i', breathe,
                     '-filter_complex', f'[0:v]trim=0:{EYE_S + 1.5},setpts=PTS-STARTPTS[e];[1:v]trim=0:{T - EYE_S + 1},setpts=PTS-STARTPTS[b];'
                     f'[e][b]xfade=transition=fade:duration=1.5:offset={EYE_S},format=yuv420p',
@@ -151,7 +266,7 @@ def render(a, out):
             base = breathe
         rp.timer_piece_full(base, (break_layer(s, T) for s in range(T)), T, str(out / 'break.mp4'))
     if 'end' in want:
-        sp.layer(LF, P, 1, 'done!', 'you did it', sub, done=True).save(tmp / 'end.png')
+        sp.layer(FL, P, 1, 'done!', 'you did it', sub, done=True).save(tmp / 'end.png')
         rp.run(['ffmpeg', '-v', 'error', '-y', '-stream_loop', '-1', '-i', floop, '-loop', '1', '-i', str(tmp / 'end.png'),
                 '-filter_complex', '[0:v][1:v]overlay=format=auto,format=yuv420p', '-t', '5', *rp.ENC, str(out / 'end.mp4')])
     if 'outro' in want:
