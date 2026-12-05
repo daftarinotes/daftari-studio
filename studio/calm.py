@@ -1,0 +1,160 @@
+"""The calm style, built on what research says about focus:
+  focus: a plain screen with nothing extra, one quiet line, and only a small
+         ring with the hedgehog in the corner, moving slowly and smoothly
+         (sudden, jerky movement pulls attention; smooth movement doesn't).
+  break: first a 20-second eye rest (a far-away view: look into the distance
+         and blink), then a slow breathing guide (in 4 s, out 6 s, about six
+         breaths a minute) next to the hedgehog on her sofa with tea.
+Colours: every colour in simple/palettes.json. Look name: calm-<colour>
+(add -night for the lamp-lit hedgehog).
+"""
+import math, tempfile
+from pathlib import Path
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+import render_pieces as rp
+import simple as sp
+
+W, H, FPS = rp.W, rp.H, rp.FPS
+LF = dict(ring=(1700, 880, 220), time=(1460, 842, 64, 'lt'), label=(1462, 918, 26, 'lt'))      # focus
+LB = dict(ring=(1460, 430, 360), time=(1460, 672, 96, 'mt'), label=(1460, 805, 30, 'mt'))       # break
+EYE_S = 22          # seconds of eye rest at the start of each break (20 s countdown + fades)
+BREATH = (4.0, 6.0)  # in, out
+CX, CY = 640, 540   # breathing circle / window position
+
+
+def mix(a, b, t):
+    return tuple(int(a[i] * (1 - t) + b[i] * t) for i in range(3))
+
+
+def far_view(P):
+    """A window onto hills far away, softly tinted toward the palette."""
+    box = (160, 150, 1120, 930); x0, y0, x1, y1 = box; w, h = x1 - x0, y1 - y0
+    bg = sp.rgba(P['bg'])[:3]; dark = sum(bg) / 3 < 110
+    sky_top, sky_bot = ((52, 62, 104), (214, 150, 120)) if dark else ((150, 192, 230), (238, 226, 210))
+    sc = Image.new('RGBA', (w, h)); g = ImageDraw.Draw(sc)
+    for yy in range(h):
+        g.line([(0, yy), (w, yy)], fill=mix(sky_top, sky_bot, yy / h) + (255,))
+    hills = [((150, 168, 196), 60, .55), ((116, 142, 172), 46, .63), ((92, 122, 150), 36, .72)]
+    if dark:
+        hills = [((70, 74, 110), 60, .55), ((56, 60, 92), 46, .63), ((42, 46, 74), 36, .72)]
+    for k, (col, amp, b) in enumerate(hills):
+        pts = [(xx, h * b - amp * (.5 + .5 * math.sin(xx / w * 6.28 * (1.3 + k * .7) + k))) for xx in range(0, w + 20, 20)]
+        g.polygon([(0, h)] + pts + [(w, h)], fill=col + (255,))
+    g.rectangle((0, int(h * .8), w, h), fill=((60, 84, 70) if dark else (120, 160, 110)) + (255,))
+    g.ellipse((w * .72, h * .12, w * .72 + 70, h * .12 + 70), fill=((250, 236, 200) if dark else (255, 236, 190)) + (255,))
+    tint = Image.new('RGBA', (w, h), bg + (60,)); sc = Image.alpha_composite(sc, tint)
+    m = Image.new('L', (w, h), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, w, h), radius=40, fill=255)
+    return sc, m, box
+
+
+def breath_frame(t, P):
+    """One picture of the breathing guide at time t (loops every 10 s)."""
+    inn, out = BREATH; c = t % (inn + out)
+    if c < inn:
+        k = .5 - .5 * math.cos(math.pi * c / inn)
+    else:
+        k = .5 + .5 * math.cos(math.pi * (c - inn) / out)
+    im = Image.new('RGBA', (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(im)
+    acc = sp.rgba(P['acc'])[:3]; disc = sp.rgba(P['disc'])[:3] if not isinstance(P['disc'], list) else sp.rgba(P['disc'])[:3]
+    g.ellipse((CX - 340, CY - 340, CX + 340, CY + 340), outline=acc + (60,), width=4)
+    r = 170 + 150 * k
+    glow = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(glow).ellipse((CX - r - 20, CY - r - 20, CX + r + 20, CY + r + 20), fill=acc + (int(40 + 40 * k),))
+    im.alpha_composite(glow.filter(ImageFilter.GaussianBlur(18)))
+    g = ImageDraw.Draw(im)
+    g.ellipse((CX - r, CY - r, CX + r, CY + r), fill=disc + (255,), outline=acc + (230,), width=6)
+    # words: "breathe in" while growing, "breathe out" while shrinking, softly crossfaded
+    a_in = 1 if c < inn - .4 else max(0, (inn - c) / .4) if c < inn else 0
+    if c >= inn + out - .4:
+        a_in = (c - (inn + out - .4)) / .4
+    a_out = 1 - a_in
+    ink = sp.rgba(P['ink'])[:3]; soft = sp.rgba(P['soft'])
+    for word, sub, a in (('breathe in', 'slowly, through your nose', a_in), ('breathe out', 'let your shoulders drop', a_out)):
+        if a > .01:
+            g.text((CX, CY - 20), word, font=sp.font(sp.FONT_TXT, 64), fill=ink + (int(255 * a),), anchor='mm')
+            g.text((CX, CY + 48), sub, font=sp.font(sp.FONT_TXT, 28), fill=soft[:3] + (int(soft[3] * a),), anchor='mm')
+    return im
+
+
+def render(a, out):
+    colour = a.look.split('-', 1)[1]
+    import json
+    pals = json.loads((sp.HERE / 'simple/palettes.json').read_text())
+    if colour not in pals:
+        raise SystemExit(f'unknown colour {colour}')
+    P = pals[colour]; N = a.night
+    look = {'hog_speed': 0.8, 'night': N}
+    tmp = Path(tempfile.mkdtemp())
+    want = set(a.only.split(',')) if a.only else {'intro', 'focus', 'break', 'end', 'outro'}
+    total = a.rounds * (a.focus + a.brk) - (a.brk if a.no_last_break else 0)
+    length = {60: '1 hour', 120: '2 hours', 180: '3 hours', 240: '4 hours'}.get(total, '')
+    intro_lines = [(470, 96, 'study with me', 'ink', sp.FONT_TXT),
+                   (590, 38, (length + '  ·  ' if length else '') + f'pomodoro {a.focus} / {a.brk}  ·  calm', 'soft', sp.FONT_TXT)]
+    plain = str(tmp / 'plain.png'); sp.base_png(LF, P, plain, disc=False)
+    # focus background: the quiet line, and the disc for the small ring
+    fbg = str(tmp / 'fbg.png'); sp.base_png(LF, P, fbg)
+    im = Image.open(fbg).convert('RGBA'); ImageDraw.Draw(im).text((140, 140), 'one thing at a time', font=sp.font(sp.FONT_TXT, 40), fill=sp.rgba(P['soft']), anchor='lt'); im.convert('RGB').save(fbg)
+    bbg = str(tmp / 'bbg.png'); sp.base_png(LB, P, bbg)
+    sc, m, box = far_view(P)
+    ebg = Image.open(bbg).convert('RGBA'); ebg.paste(sc, box[:2], m)
+    ImageDraw.Draw(ebg).rounded_rectangle(box, radius=40, outline=sp.rgba(P['ink']), width=14); ebg.convert('RGB').save(tmp / 'ebg.png')
+    sub = f'pomodoro {a.focus} / {a.brk}'
+    eye = a.brk * 60 >= 60
+
+    def break_layer(s, total_s):
+        left = total_s - s
+        im = sp.layer(LB, P, left / total_s, sp.mmss(left), 'break', sub)
+        if eye and s < EYE_S:
+            g = ImageDraw.Draw(im); cnt = max(0, 20 - max(0, s - 1))
+            g.text((640, 960), f'rest your eyes  ·  look at something far away  ·  {cnt}', font=sp.font(sp.FONT_TXT, 32), fill=sp.rgba(P['ink']), anchor='mm')
+            g.text((640, 1010), 'then blink slowly a few times', font=sp.font(sp.FONT_TXT, 26), fill=sp.rgba(P['soft']), anchor='mm')
+        return im
+
+    if a.stills:
+        def save(im, n): im.convert('RGB').save(out / n, quality=88)
+        p = Image.open(plain).convert('RGBA'); sp.card(P, intro_lines, tmp / 'i.png'); p.alpha_composite(Image.open(tmp / 'i.png')); save(p, 'intro.jpg')
+        f = sp.hog_still(LF, fbg, 'focus', N); f.alpha_composite(sp.layer(LF, P, .7, sp.mmss(a.focus * 42), 'focus', sub)); save(f, 'focus.jpg')
+        b = sp.hog_still(LB, bbg, 'break', N); b.alpha_composite(breath_frame(2.2, P)); b.alpha_composite(break_layer(a.brk * 30, a.brk * 60)); save(b, 'break.jpg')
+        e = sp.hog_still(LB, str(tmp / 'ebg.png'), 'break', N); e.alpha_composite(break_layer(8, a.brk * 60)); save(e, 'end.jpg')
+        save(sp.outro_still(None, P, tmp, N), 'outro.jpg')
+        return
+
+    if 'intro' in want:
+        sp.card(P, intro_lines, tmp / 'i.png'); sp.fade_piece(plain, tmp / 'i.png', 6.5, str(out / 'intro.mp4'))
+    floop = str(tmp / 'floop.mp4')
+    if want & {'focus', 'end'}:
+        sp.hog_loop(look, LF, fbg, 'focus', floop)
+    if 'focus' in want:
+        rp.timer_piece_full(floop, sp.frames(LF, P, a.focus, 'focus', sub), a.focus * 60, str(out / 'focus.mp4'))
+    if 'break' in want:
+        T = a.brk * 60
+        bl = str(tmp / 'bloop.mp4'); sp.hog_loop(look, LB, bbg, 'break', bl)
+        bd = tmp / 'breath'; bd.mkdir()
+        n = int((BREATH[0] + BREATH[1]) * FPS)
+        for i in range(n):
+            breath_frame(i / FPS, P).save(bd / f'f{i:05d}.png')
+        # 50 s of the sofa hedgehog with the breathing guide (5 whole breaths)
+        breathe = str(tmp / 'breathe.mp4')
+        rp.run(['ffmpeg', '-v', 'error', '-y', '-i', bl, '-stream_loop', '-1', '-framerate', str(FPS), '-i', str(bd / 'f%05d.png'),
+                '-filter_complex', '[0:v][1:v]overlay=format=auto:shortest=1,format=yuv420p', '-t', str(rp.clip_seconds(bl)),
+                '-c:v', 'libx264', '-preset', 'fast', '-crf', '16', '-g', '1200', breathe])
+        base = str(tmp / 'bbase.mp4')
+        if eye:
+            el = str(tmp / 'eloop.mp4'); sp.hog_loop(look, LB, str(tmp / 'ebg.png'), 'break', el)
+            rp.run(['ffmpeg', '-v', 'error', '-y', '-stream_loop', '-1', '-i', el, '-stream_loop', '-1', '-i', breathe,
+                    '-filter_complex', f'[0:v]trim=0:{EYE_S + 1.5},setpts=PTS-STARTPTS[e];[1:v]trim=0:{T - EYE_S + 1},setpts=PTS-STARTPTS[b];'
+                    f'[e][b]xfade=transition=fade:duration=1.5:offset={EYE_S},format=yuv420p',
+                    '-t', str(T), '-c:v', 'libx264', '-preset', 'fast', '-crf', '16', base])
+        else:
+            base = breathe
+        rp.timer_piece_full(base, (break_layer(s, T) for s in range(T)), T, str(out / 'break.mp4'))
+    if 'end' in want:
+        sp.layer(LF, P, 1, 'done!', 'you did it', sub, done=True).save(tmp / 'end.png')
+        rp.run(['ffmpeg', '-v', 'error', '-y', '-stream_loop', '-1', '-i', floop, '-loop', '1', '-i', str(tmp / 'end.png'),
+                '-filter_complex', '[0:v][1:v]overlay=format=auto,format=yuv420p', '-t', '5', *rp.ENC, str(out / 'end.mp4')])
+    if 'outro' in want:
+        OL = dict(ring=(960, 380, 380)); obg = str(tmp / 'obg.png'); sp.base_png(OL, P, obg)
+        ol = str(tmp / 'loop_outro.mp4'); sp.hog_loop(look, OL, obg, 'break', ol)
+        sp.outro_card(P, OL, tmp / 'o.png'); sp.fade_piece(ol, tmp / 'o.png', 15, str(out / 'outro.mp4'), loop=True)

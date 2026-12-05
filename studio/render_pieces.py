@@ -305,12 +305,15 @@ def main():
     a.night = a.look.endswith('-night')
     if a.night:
         a.look = a.look[:-len('-night')]
-    if a.look.startswith(('simple-', 'fire-', 'cabin-')):
+    if a.look.startswith(('simple-', 'fire-', 'cabin-', 'calm-')):
         import simple
         out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
         if a.look.startswith('cabin-'):
             import cabin
             cabin.render(a, out)
+        elif a.look.startswith('calm-'):
+            import calm
+            calm.render(a, out)
         else:
             simple.render(a, out)
         if not a.stills:
