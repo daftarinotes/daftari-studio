@@ -59,3 +59,6 @@ save(loop_long(decode(U + '6f5bef71-king_of_the_christmas-fireplace-loop-origina
      'highpass=f=45,acompressor=threshold=-20dB:ratio=2.5:attack=2:release=120')), 'fireplace')
 # the original quiet room, same loudness as the others
 save(loop_long(decode('/home/claude/daftari-studio/studio/assets/sound/ambience-10min.mp3', 'anull')), 'room')
+
+# brown noise is generated, not recorded: see the commit "Brown noise" (deep, soft hush,
+# 30 Hz to 1.8 kHz, two independent channels, 6-minute seamless loop at -30 LUFS)

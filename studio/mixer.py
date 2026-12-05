@@ -19,7 +19,7 @@ import numpy as np
 
 SR = 48000
 CHUNK = 10 * SR
-SOUNDS = ('room', 'library', 'cafe', 'rain', 'fireplace')
+SOUNDS = ('room', 'library', 'cafe', 'rain', 'fireplace', 'brown')
 STUDY = {'library', 'cafe'}
 LEVEL_DB = {'low': -12, 'soft': -7, 'medium': -3, 'full': 0}
 XF = 3.0  # seconds of crossfade between focus and break sounds
