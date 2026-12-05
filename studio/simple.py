@@ -43,12 +43,12 @@ def rgba(c):
 
 
 def plaid_palette(name):
-    """Timer colours for a plaid background: a cream card with the look's ink."""
+    """Timer colours for a plaid background: see-through frosted glass (the plaid
+    blurred and a little darker) with cream writing, so the plaid still shows."""
     look = json.loads((HERE / 'looks' / name / 'look.json').read_text())
-    ink = look.get('strip_ink', '#2B2A27')
-    acc = (look.get('ink_on_light') or [ink, ink])[1]
-    return {'name': look.get('name', name), 'bg': '#FBF6EE', 'disc': '#F3ECDF', 'track': [ink, .15], 'acc': acc,
-            'ink': ink, 'soft': [ink, .8], 'plaid': name}
+    cream = (look.get('ink_on_dark') or ['#FFF6EA'])[0]
+    return {'name': look.get('name', name), 'bg': '#2A1F24', 'disc': ['#1E1418', .35], 'track': ['#FFFFFF', .28], 'acc': '#FFD98A',
+            'ink': cream, 'soft': [cream, .88], 'plaid': name}
 
 
 def parse(look):
@@ -118,12 +118,17 @@ def ring_img(d, frac, P):
 
 
 def panel(im, box):
-    """A soft cream card, so the timer reads well on a busy plaid."""
+    """Frosted glass over the plaid: the plaid shows through, softly blurred and
+    a little darker, so the timer reads well without a white box."""
     from PIL import ImageFilter
-    sh = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(sh).rounded_rectangle([box[0] + 6, box[1] + 10, box[2] + 6, box[3] + 10], radius=36, fill=(40, 25, 30, 90))
-    im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(10)))
-    ImageDraw.Draw(im).rounded_rectangle(box, radius=36, fill=(251, 246, 238, 240))
+    box = [int(v) for v in box]
+    mask = Image.new('L', (W, H), 0)
+    ImageDraw.Draw(mask).rounded_rectangle(box, radius=40, fill=255)
+    blurred = im.filter(ImageFilter.GaussianBlur(14))
+    tint = Image.new('RGBA', (W, H), (24, 16, 20, 105))
+    frosted = Image.alpha_composite(blurred, tint)
+    im.paste(frosted, (0, 0), mask)
+    ImageDraw.Draw(im).rounded_rectangle(box, radius=40, outline=(255, 255, 255, 60), width=2)
 
 
 def base_png(L, P, path, disc=True):
