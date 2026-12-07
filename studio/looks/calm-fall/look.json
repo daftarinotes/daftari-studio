@@ -1,0 +1,41 @@
+{
+  "name": "Calm fall",
+  "background": "background.jpg",
+  "crop": 1.0,
+  "papers": [
+    "#f9eef0",
+    "#e6bcc1",
+    "#e4c6be",
+    "#e3c1bf",
+    "#e1c6c1",
+    "#e1c1c2",
+    "#f3e5e7",
+    "#fbf4f4",
+    "#91313b",
+    "#8d4635",
+    "#8b3b37",
+    "#83493f"
+  ],
+  "ink_on_light": [
+    "#462021",
+    "#91313b",
+    "#8d4635",
+    "#462021",
+    "#8b3b37"
+  ],
+  "ink_on_dark": [
+    "#f9eef0",
+    "#f3e5e7",
+    "#f9f1dc"
+  ],
+  "strip_ink": "#462021",
+  "dot_colors": [
+    "#e6bcc1",
+    "#e4c6be",
+    "#e3c1bf",
+    "#e1c6c1",
+    "#e1c1c2",
+    "#f3e5e7"
+  ],
+  "hog_speed": 0.8
+}

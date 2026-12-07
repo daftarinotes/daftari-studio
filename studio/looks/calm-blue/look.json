@@ -1,0 +1,41 @@
+{
+  "name": "Calm blue",
+  "background": "background.jpg",
+  "crop": 1.0,
+  "papers": [
+    "#eeeff9",
+    "#f4d3af",
+    "#bccde6",
+    "#e4d1be",
+    "#e1d6c1",
+    "#e5c5bd",
+    "#e5e6f3",
+    "#f4f4fb",
+    "#a5641d",
+    "#305792",
+    "#8d6035",
+    "#836b3f"
+  ],
+  "ink_on_light": [
+    "#1c2e4a",
+    "#a5641d",
+    "#305792",
+    "#1c2e4a",
+    "#8d6035"
+  ],
+  "ink_on_dark": [
+    "#eeeff9",
+    "#e5e6f3",
+    "#f9f1dc"
+  ],
+  "strip_ink": "#1c2e4a",
+  "dot_colors": [
+    "#f4d3af",
+    "#bccde6",
+    "#e4d1be",
+    "#e1d6c1",
+    "#e5c5bd",
+    "#e5e6f3"
+  ],
+  "hog_speed": 0.8
+}
