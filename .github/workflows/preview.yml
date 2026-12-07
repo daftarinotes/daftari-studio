@@ -43,6 +43,15 @@ jobs:
           git add "studio/looks/${{ steps.n.outputs.base }}/look.json"
           git commit -qm "New look: ${{ inputs.look }}"
           git pull -q --rebase origin main && git push -q origin HEAD:main
+      - name: Pick colours for any new pictures (so every plaid works in every style)
+        run: |
+          new=""
+          for d in studio/looks/*/; do n=$(basename "$d"); if [ ! -f "$d/look.json" ] && ls "$d"background.* >/dev/null 2>&1; then python studio/make_look.py --look "$n" && new="$new $n"; fi; done
+          if [ -n "$new" ]; then
+            git config user.name "daftari-studio"; git config user.email "actions@users.noreply.github.com"
+            git add studio/looks/*/look.json; git commit -qm "Colours for new looks:$new"
+            git pull -q --rebase origin main && git push -q origin HEAD:main
+          fi
       - name: Render one picture per piece
         run: |
           EXTRA=""; if [ "${{ inputs.last_break }}" != "true" ]; then EXTRA="--no-last-break"; fi

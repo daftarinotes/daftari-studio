@@ -77,6 +77,8 @@ def aura_colours(P, key='green'):
             return [(70, 130, 100), (52, 110, 88), (110, 160, 120), (40, 92, 76), (90, 140, 104)]
         return [(156, 201, 160), (111, 175, 138), (207, 232, 200), (79, 143, 114), (184, 214, 170)]
     pals = json.loads((sp.HERE / 'simple/palettes.json').read_text())
+    if key == 'match' and P.get('plaid'):
+        key = P['plaid']
     if key == 'match':
         cands = [P['bg']]                     # soft shades of your own background
     elif key in pals:
@@ -84,6 +86,10 @@ def aura_colours(P, key='green'):
     elif (sp.HERE / 'looks' / key / 'look.json').exists():
         L = json.loads((sp.HERE / 'looks' / key / 'look.json').read_text())
         cands = (L.get('papers') or []) + (L.get('dot_colors') or [])   # a plaid: its two main colours
+    elif list((sp.HERE / 'looks' / key).glob('background.*')):
+        # a picture with no colours picked yet: take them straight from the picture
+        im = Image.open(next((sp.HERE / 'looks' / key).glob('background.*'))).convert('RGB').resize((48, 27))
+        cands = ['#%02x%02x%02x' % px for px in im.getdata()]
     else:
         raise SystemExit(f'unknown aura colour {key}')
     plaid = key not in pals and key != 'match'
@@ -100,6 +106,14 @@ def aura_colours(P, key='green'):
         s_ = min(.55, max(.32, s_)) * (.85 if dark else 1)
         out.append(tuple(int(v * 255) for v in colorsys.hls_to_rgb(h, L_, s_)))
     return out
+
+
+def aura_disc(P, key):
+    """The ring's inside on the aura. On a plaid (whose disc is see-through glass)
+    it takes a deep shade of the aura instead, so it isn't a black hole."""
+    if P.get('plaid'):
+        return aura_colours(P, key)[3] + (215,)
+    return sp.rgba(P['disc'])[:3] + (200,)
 
 
 def aura_frame(t, P, cols, size=(480, 270)):
@@ -133,11 +147,27 @@ def aura_video(P, out, key='green'):
     proc.stdin.close(); proc.wait()
 
 
+def bg_png(L, P, path, panels):
+    """A plain colour, or a plaid/photo with frosted glass where the words go,
+    and the disc for the ring."""
+    if P.get('plaid'):
+        look = rp.load_look(P['plaid']); tb = Path(tempfile.mkdtemp()) / 'p.png'
+        rp.make_background(look, str(tb)); im = Image.open(tb).convert('RGBA')
+        for b in panels:
+            sp.panel(im, b)
+    else:
+        im = Image.new('RGBA', (W, H), sp.rgba(P['bg']))
+    cx, cy, d = L['ring']; sw = max(10, d * .035); r = d / 2 - sw * 1.6
+    lay = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(lay).ellipse((cx - r, cy - r, cx + r, cy + r), fill=sp.rgba(P['disc'])); im.alpha_composite(lay)
+    im.convert('RGB').save(path)
+
+
 def aura_base(look, P, out, tmp, key='green'):
     """The aura with the sofa hedgehog in her ring: 150 s (5 aura loops, 3 hedgehog loops)."""
     av = str(tmp / 'aura.mp4'); aura_video(P, av, key)
     disc = Image.new('RGBA', (W, H), (0, 0, 0, 0)); cx, cy, d = LB['ring']; sw = max(10, d * .035); r = d / 2 - sw * 1.6
-    ImageDraw.Draw(disc).ellipse((cx - r, cy - r, cx + r, cy + r), fill=sp.rgba(P['disc'])[:3] + (200,)); disc.save(tmp / 'disc.png')
+    ImageDraw.Draw(disc).ellipse((cx - r, cy - r, cx + r, cy + r), fill=aura_disc(P, key)); disc.save(tmp / 'disc.png')
     crop, (w, h), (hx, hy) = sp.hog_geom(LB, 'break')
     clip = rp.hog_clip('break', look.get('night'))
     rp.run(['ffmpeg', '-v', 'error', '-y', '-stream_loop', '-1', '-i', av, '-loop', '1', '-i', str(tmp / 'disc.png'),
@@ -181,14 +211,14 @@ def breath_frame(t, P):
     else:
         k = .5 + .5 * math.cos(math.pi * (c - inn) / out)
     im = Image.new('RGBA', (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(im)
-    acc = sp.rgba(P['acc'])[:3]; disc = sp.rgba(P['disc'])[:3] if not isinstance(P['disc'], list) else sp.rgba(P['disc'])[:3]
+    acc = sp.rgba(P['acc'])[:3]; disc = sp.rgba(P['disc'])
     g.ellipse((CX - 340, CY - 340, CX + 340, CY + 340), outline=acc + (60,), width=4)
     r = 170 + 150 * k
     glow = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     ImageDraw.Draw(glow).ellipse((CX - r - 20, CY - r - 20, CX + r + 20, CY + r + 20), fill=acc + (int(40 + 40 * k),))
     im.alpha_composite(glow.filter(ImageFilter.GaussianBlur(18)))
     g = ImageDraw.Draw(im)
-    g.ellipse((CX - r, CY - r, CX + r, CY + r), fill=disc + (255,), outline=acc + (230,), width=6)
+    g.ellipse((CX - r, CY - r, CX + r, CY + r), fill=disc, outline=acc + (230,), width=6)
     # words: "breathe in" while growing, "breathe out" while shrinking, softly crossfaded
     a_in = 1 if c < inn - .4 else max(0, (inn - c) / .4) if c < inn else 0
     if c >= inn + out - .4:
@@ -206,10 +236,14 @@ def render(a, out):
     colour, FOC, BRK, AURA = options(a.look)
     import json
     pals = json.loads((sp.HERE / 'simple/palettes.json').read_text())
-    if colour not in pals:
-        raise SystemExit(f'unknown colour {colour}')
-    aura_colours(pals[colour], AURA)   # check the aura colour name early
-    P = pals[colour]; N = a.night
+    if colour in pals:
+        P = pals[colour]
+    elif (sp.HERE / 'looks' / colour / 'look.json').exists():
+        P = sp.plaid_palette(colour)          # a plaid or photo: frosted glass panels on it
+    else:
+        raise SystemExit(f'unknown colour {colour}: a colour set or a look folder with look.json')
+    aura_colours(P, AURA)   # check the aura colour name early
+    N = a.night
     look = {'hog_speed': 0.8, 'night': N}
     tmp = Path(tempfile.mkdtemp())
     want = set(a.only.split(',')) if a.only else {'intro', 'focus', 'break', 'end', 'outro'}
@@ -219,9 +253,9 @@ def render(a, out):
                    (590, 38, (length + '  ·  ' if length else '') + f'pomodoro {a.focus} / {a.brk}  ·  calm', 'soft', sp.FONT_TXT)]
     plain = str(tmp / 'plain.png'); sp.base_png(LF, P, plain, disc=False)
     # focus background: the quiet line, and the disc for the small ring
-    fbg = str(tmp / 'fbg.png'); sp.base_png(LF, P, fbg)
+    fbg = str(tmp / 'fbg.png'); bg_png(LF, P, fbg, [(100, 100, 560, 200), (1420, 740, 1850, 1030)])
     im = Image.open(fbg).convert('RGBA'); ImageDraw.Draw(im).text((140, 140), 'one thing at a time', font=sp.font(sp.FONT_TXT, 40), fill=sp.rgba(P['soft']), anchor='lt'); im.convert('RGB').save(fbg)
-    bbg = str(tmp / 'bbg.png'); sp.base_png(LB, P, bbg)
+    bbg = str(tmp / 'bbg.png'); bg_png(LB, P, bbg, [(CX - 390, CY - 390, CX + 390, CY + 390), (1240, 210, 1680, 870)])
     sc, m, box = far_view(P)
     ebg = Image.open(bbg).convert('RGBA'); ebg.paste(sc, box[:2], m)
     ImageDraw.Draw(ebg).rounded_rectangle(box, radius=40, outline=sp.rgba(P['ink']), width=14); ebg.convert('RGB').save(tmp / 'ebg.png')
@@ -252,7 +286,7 @@ def render(a, out):
             return strip(im, P, rnd - 1, s / total_s, a.rounds)
         return sp.layer(LF, P, left / total_s, sp.mmss(left), 'focus', sub)
     FL = LD if FOC == 'd' else LF
-    dbg = str(tmp / 'dbg.png'); sp.base_png(LD, P, dbg)
+    dbg = str(tmp / 'dbg.png'); bg_png(LD, P, dbg, [(440, 80, 1480, 210), (700, 240, 1220, 915)])
     if FOC == 'd':
         fbg = dbg
 
@@ -271,7 +305,7 @@ def render(a, out):
             import subprocess as _s
             aura_video(P, str(tmp / 'aura.mp4'), AURA); _s.run(['ffmpeg', '-v', 'error', '-y', '-ss', '7', '-i', str(tmp / 'aura.mp4'), '-frames:v', '1', str(av)], check=True)
             disc = Image.open(av).convert('RGBA'); cx, cy, d = LB['ring']; sw = max(10, d * .035); r = d / 2 - sw * 1.6
-            ImageDraw.Draw(disc).ellipse((cx - r, cy - r, cx + r, cy + r), fill=sp.rgba(P['disc'])[:3] + (255,)); disc.convert('RGB').save(tmp / 'aurabg.png')
+            ImageDraw.Draw(disc).ellipse((cx - r, cy - r, cx + r, cy + r), fill=aura_disc(P, AURA)); disc.convert('RGB').save(tmp / 'aurabg.png')
             e = sp.hog_still(LB, str(tmp / 'aurabg.png'), 'break', N); e.alpha_composite(break_layer(8, T)); save(e, 'break.jpg' if BRK == 'eyes' else 'end.jpg')
             if BRK == 'eyes':
                 e2 = sp.hog_still(LB, str(tmp / 'aurabg.png'), 'break', N); e2.alpha_composite(break_layer(T // 2, T)); save(e2, 'end.jpg')
