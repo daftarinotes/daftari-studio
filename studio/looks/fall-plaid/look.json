@@ -1,0 +1,41 @@
+{
+  "name": "Fall plaid",
+  "background": "background.jpg",
+  "crop": 1.0,
+  "papers": [
+    "#f9f5ee",
+    "#f4daaf",
+    "#f4b8af",
+    "#ecc1b6",
+    "#eed7b4",
+    "#edd1b6",
+    "#f3ede5",
+    "#fbf8f4",
+    "#a5721d",
+    "#a52f1d",
+    "#9f3d23",
+    "#a3701f"
+  ],
+  "ink_on_light": [
+    "#4a261c",
+    "#a5721d",
+    "#a52f1d",
+    "#4a261c",
+    "#9f3d23"
+  ],
+  "ink_on_dark": [
+    "#f9f5ee",
+    "#f3ede5",
+    "#f9f1dc"
+  ],
+  "strip_ink": "#4a261c",
+  "dot_colors": [
+    "#f4daaf",
+    "#f4b8af",
+    "#ecc1b6",
+    "#eed7b4",
+    "#edd1b6",
+    "#f3ede5"
+  ],
+  "hog_speed": 0.8
+}
