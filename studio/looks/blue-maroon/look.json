@@ -1,0 +1,41 @@
+{
+  "name": "Blue maroon",
+  "background": "background.jpg",
+  "crop": 1.0,
+  "papers": [
+    "#f9eef6",
+    "#edb5ba",
+    "#e7bbc1",
+    "#e2c0c7",
+    "#e1c1cb",
+    "#c1d1e1",
+    "#f3e5ef",
+    "#fbf4f9",
+    "#a0212d",
+    "#942e3c",
+    "#883949",
+    "#833f54"
+  ],
+  "ink_on_light": [
+    "#4a1c20",
+    "#a0212d",
+    "#942e3c",
+    "#4a1c20",
+    "#883949"
+  ],
+  "ink_on_dark": [
+    "#f9eef6",
+    "#f3e5ef",
+    "#f9f1dc"
+  ],
+  "strip_ink": "#4a1c20",
+  "dot_colors": [
+    "#edb5ba",
+    "#e7bbc1",
+    "#e2c0c7",
+    "#e1c1cb",
+    "#c1d1e1",
+    "#f3e5ef"
+  ],
+  "hog_speed": 0.8
+}
