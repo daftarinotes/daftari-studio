@@ -1,0 +1,41 @@
+{
+  "name": "Fun plaid",
+  "background": "background.jpg",
+  "crop": 1.0,
+  "papers": [
+    "#f9eeee",
+    "#f4d1af",
+    "#f2c7b0",
+    "#f1cfb2",
+    "#eacdb8",
+    "#e1c1c1",
+    "#f3e5e5",
+    "#fbf4f4",
+    "#a5611d",
+    "#a54d1d",
+    "#a55d1d",
+    "#9b5627"
+  ],
+  "ink_on_light": [
+    "#481f1e",
+    "#a5611d",
+    "#a54d1d",
+    "#481f1e",
+    "#a55d1d"
+  ],
+  "ink_on_dark": [
+    "#f9eeee",
+    "#f3e5e5",
+    "#f9f1dc"
+  ],
+  "strip_ink": "#481f1e",
+  "dot_colors": [
+    "#f4d1af",
+    "#f2c7b0",
+    "#f1cfb2",
+    "#eacdb8",
+    "#e1c1c1",
+    "#f3e5e5"
+  ],
+  "hog_speed": 0.8
+}
