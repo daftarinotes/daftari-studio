@@ -184,7 +184,9 @@ def hog_loop(look, L, bg, kind, out):
 def hog_still(L, bg, kind, night=False):
     crop, (w, h), (x, y) = hog_geom(L, kind)
     tmp = Path(tempfile.mkdtemp()) / 'h.png'
-    rp.run(['ffmpeg', '-v', 'error', '-y', '-c:v', 'libvpx-vp9', '-ss', '3', '-i', str(rp.hog_clip(kind, night)),
+    # at the desk, 10 s in her eyes are open (at 3 s she looks down at the page and they look closed)
+    at = '10' if kind == 'focus' else '3'
+    rp.run(['ffmpeg', '-v', 'error', '-y', '-c:v', 'libvpx-vp9', '-ss', at, '-i', str(rp.hog_clip(kind, night)),
             '-frames:v', '1', str(tmp)])
     im = Image.open(bg).convert('RGBA')
     hog = Image.open(tmp).convert('RGBA').crop((crop[0], crop[1], crop[0] + crop[2], crop[1] + crop[3]))
