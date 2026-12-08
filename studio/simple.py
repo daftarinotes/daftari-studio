@@ -257,7 +257,7 @@ def render(a, out):
     bg = str(tmp / 'bg.png'); base_png(L, P, bg)
     plain = str(tmp / 'plain.png'); base_png(L, P, plain, disc=False)
     total = a.rounds * (a.focus + a.brk) - (a.brk if a.no_last_break else 0)
-    length = {60: '1 hour', 120: '2 hours', 180: '3 hours', 240: '4 hours'}.get(total, '')
+    length = {60: '1 hour', 90: '1.5 hours', 120: '2 hours', 150: '2.5 hours', 180: '3 hours', 210: '3.5 hours', 240: '4 hours'}.get(total, '')
     sub = f'pomodoro {a.focus} / {a.brk}'
     intro_lines = [(470, 96, 'study with me', 'ink', FONT_TXT),
                    (590, 38, (length + '  ·  ' if length else '') + f'pomodoro {a.focus} / {a.brk}  ·  no music', 'soft', FONT_TXT)]

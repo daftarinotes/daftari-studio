@@ -165,7 +165,7 @@ def render(a, out):
     pal, L = build_layers(snow, tmp)
     glow = pal['glow']
     total = a.rounds * (a.focus + a.brk) - (a.brk if a.no_last_break else 0)
-    length = {60: '1 hour', 120: '2 hours', 180: '3 hours', 240: '4 hours'}.get(total, '')
+    length = {60: '1 hour', 90: '1.5 hours', 120: '2 hours', 150: '2.5 hours', 180: '3 hours', 210: '3.5 hours', 240: '4 hours'}.get(total, '')
     intro_lines = [(470, 96, 'study with me', 'ink', sp.FONT_TXT),
                    (590, 38, (length + '  ·  ' if length else '') + f'pomodoro {a.focus} / {a.brk}  ·  cozy cabin', 'soft', sp.FONT_TXT)]
     plain = str(tmp / 'plain.png'); Image.new('RGB', (W, H), sp.rgba(P['bg'])[:3]).save(plain)

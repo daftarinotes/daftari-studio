@@ -248,7 +248,7 @@ def render(a, out):
     tmp = Path(tempfile.mkdtemp())
     want = set(a.only.split(',')) if a.only else {'intro', 'focus', 'break', 'end', 'outro'}
     total = a.rounds * (a.focus + a.brk) - (a.brk if a.no_last_break else 0)
-    length = {60: '1 hour', 120: '2 hours', 180: '3 hours', 240: '4 hours'}.get(total, '')
+    length = {60: '1 hour', 90: '1.5 hours', 120: '2 hours', 150: '2.5 hours', 180: '3 hours', 210: '3.5 hours', 240: '4 hours'}.get(total, '')
     intro_lines = [(470, 96, 'study with me', 'ink', sp.FONT_TXT),
                    (590, 38, (length + '  ·  ' if length else '') + f'pomodoro {a.focus} / {a.brk}  ·  calm', 'soft', sp.FONT_TXT)]
     plain = str(tmp / 'plain.png'); sp.base_png(LF, P, plain, disc=False)

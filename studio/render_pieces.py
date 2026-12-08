@@ -325,7 +325,8 @@ def main():
     look = load_look(a.look)
     look['night'] = a.night
     total = a.rounds * (a.focus + a.brk) - (a.brk if a.no_last_break else 0)
-    hours = {60: ('1 hour', "that's the hour"), 120: ('2 hours', "that's two hours"),
+    hours = {60: ('1 hour', "that's the hour"), 90: ('1.5 hours', "that's an hour and a half"), 120: ('2 hours', "that's two hours"),
+             150: ('2.5 hours', "that's two and a half hours"), 210: ('3.5 hours', "that's three and a half hours"),
              180: ('3 hours', "that's three hours"), 240: ('4 hours', "that's four hours")}
     length, a.end_top = hours.get(total, ('', "that's the session"))
     look.setdefault('intro_line', (length + '  ·  ' if length else '') + f'pomodoro {a.focus} / {a.brk}  ·  no music')
