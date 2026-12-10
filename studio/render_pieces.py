@@ -303,6 +303,9 @@ def main():
     a = ap.parse_args()
     # "-night" at the end of a look name: the hedgehog with the lamp on
     a.night = a.look.endswith('-night')
+    # but "simple-corner-night" / "fire-corner-night" is the night colour with the lamp off
+    if a.night and a.look.startswith(('simple-', 'fire-')) and a.look.count('-') < 3:
+        a.night = False
     if a.night:
         a.look = a.look[:-len('-night')]
     if a.look.startswith(('simple-', 'fire-', 'cabin-', 'calm-')):
