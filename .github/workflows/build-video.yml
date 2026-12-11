@@ -69,9 +69,17 @@ jobs:
             git pull -q --rebase origin main && git push -q origin HEAD:main
           fi
       - name: Render the pieces
+        env:
+          PROGRESS_FILE: progress/progress.json
         run: |
           EXTRA=""; if [ "${{ inputs.last_break }}" != "true" ]; then EXTRA="--no-last-break"; fi
+          # every 75 s, copy the progress to the previews branch so the studio page can show a bar
+          ( while sleep 75; do [ -f progress/progress.json ] && studio/save_to_previews.sh progress "builds/${{ inputs.request_id }}" >/dev/null 2>&1; done ) &
+          PUSHER=$!
           python studio/render_pieces.py --look "${{ inputs.look }}" --focus "${{ inputs.focus }}" --break "${{ inputs.break }}" --rounds "${{ inputs.rounds }}" $EXTRA --out pieces
+          kill $PUSHER 2>/dev/null || true
+          echo '{"stage":"Joining the pieces and mixing the sound","pct":90}' > progress/progress.json
+          studio/save_to_previews.sh progress "builds/${{ inputs.request_id }}" >/dev/null 2>&1 || true
       - name: Join them into one video
         run: |
           NAME="${{ inputs.look }}-${{ inputs.focus }}-${{ inputs.break }}-x${{ inputs.rounds }}"
@@ -85,7 +93,10 @@ jobs:
           MIX: ${{ inputs.mix }}
       - name: Save to Google Drive
         if: env.HAS_DRIVE == 'yes'
-        run: python studio/drive_upload.py "$NAME.mp4" --json result/done.json
+        run: |
+          echo '{"stage":"Saving to Google Drive","pct":96}' > progress/progress.json
+          studio/save_to_previews.sh progress "builds/${{ inputs.request_id }}" >/dev/null 2>&1 || true
+          python studio/drive_upload.py "$NAME.mp4" --json result/done.json
         env:
           GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
           GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}

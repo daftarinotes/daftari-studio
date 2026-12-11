@@ -14,7 +14,7 @@ Every piece uses the same video settings, so join.py can glue them
 together without re-encoding. Pieces have no sound; join.py adds one
 continuous ambience track with the bells and pops in the right places.
 """
-import argparse, json, math, os, shutil, subprocess, sys, tempfile
+import argparse, json, math, os, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 
 import numpy as np
@@ -198,6 +198,29 @@ def timer_frames(look, layer_dir, minutes, sticker):
             yield fr
 
 
+# ---------- progress for the studio page ----------
+# The build writes progress/progress.json; the workflow copies it to the
+# previews branch every minute or so, and the page shows a bar.
+PROG = {'path': os.environ.get('PROGRESS_FILE'), 'done': 0}
+
+
+def progress(stage, pct):
+    if not PROG['path']:
+        return
+    Path(PROG['path']).parent.mkdir(parents=True, exist_ok=True)
+    Path(PROG['path']).write_text(json.dumps({'stage': stage, 'pct': round(pct, 1), 'at': int(time.time())}))
+
+
+def _count(frames):
+    """Count the timer pictures as they are made (one per second of video)."""
+    for fr in frames:
+        PROG['done'] += 1
+        total = int(os.environ.get('PROGRESS_TOTAL', 0))   # set by main (the styles import this file again)
+        if total and PROG['done'] % 30 == 0:
+            progress('Making the video', 3 + 85 * min(1, PROG['done'] / total))
+        yield fr
+
+
 def timer_piece(loop, frames, seconds, out):
     """Hedgehog loop + timer frames (1 per second) -> one piece."""
     proc = subprocess.Popen(
@@ -208,7 +231,7 @@ def timer_piece(loop, frames, seconds, out):
          f'[0:v][c]overlay={PASTE[0]}:{PASTE[1]}:format=auto:eof_action=pass,format=yuv420p',
          '-t', str(seconds), *ENC, out], stdin=subprocess.PIPE)
     try:
-        for fr in frames:
+        for fr in _count(frames):
             proc.stdin.write(fr.tobytes())
     except BrokenPipeError:
         pass
@@ -225,7 +248,7 @@ def timer_piece_full(loop, frames, seconds, out):
          '-filter_complex', f'[1:v]fps={FPS}[c];[0:v][c]overlay=0:0:format=auto:eof_action=pass,format=yuv420p',
          '-t', str(seconds), *ENC, out], stdin=subprocess.PIPE)
     try:
-        for fr in frames:
+        for fr in _count(frames):
             proc.stdin.write(fr.tobytes())
     except BrokenPipeError:
         pass
@@ -301,6 +324,12 @@ def main():
     ap.add_argument('--rounds', type=int, default=0, help='used only for the wording (1 hour, 2 hours)')
     ap.add_argument('--no-last-break', action='store_true')
     a = ap.parse_args()
+    if not a.stills:
+        # seconds of timer video to make: one focus piece (or one per round for the
+        # calm progress screen) and one break piece
+        per_round = a.look.startswith('calm-') and '_d' in a.look.split('-', 1)[1]
+        os.environ['PROGRESS_TOTAL'] = str(((a.rounds if per_round else 1) * a.focus + a.brk) * 60)
+        progress('Getting the scene ready', 1)
     # "-night" at the end of a look name: the hedgehog with the lamp on
     a.night = a.look.endswith('-night')
     # but "simple-corner-night" / "fire-corner-night" is the night colour with the lamp off
