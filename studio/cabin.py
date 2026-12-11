@@ -3,7 +3,7 @@ rainy (or snowy) night. Inside, the hedgehog studies at her desk, seen from the
 side, wrapped in a plaid shawl, with her lamp on. A big lamp glows, fairy lights
 twinkle, the bookshelf is full, and the timer is a ring on the cabin wall.
 
-Look names: cabin-rain, cabin-snow.
+Look names: cabin-rain, cabin-snow, cabin-clear (a calm night, no rain or snow).
 """
 import base64, json, math, os, subprocess, tempfile
 from pathlib import Path
@@ -159,10 +159,14 @@ def frames(minutes, label, glow):
 
 def render(a, out):
     snow = a.look == 'cabin-snow'
-    if a.look not in ('cabin-rain', 'cabin-snow'):
-        raise SystemExit('cabin looks: cabin-rain, cabin-snow')
+    if a.look not in ('cabin-rain', 'cabin-snow', 'cabin-clear'):
+        raise SystemExit('cabin looks: cabin-rain, cabin-snow, cabin-clear')
     tmp = Path(tempfile.mkdtemp())
     pal, L = build_layers(snow, tmp)
+    if a.look == 'cabin-clear':      # same scene, nothing falling
+        empty = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        for f in (tmp / 'rain').glob('f*.png'):
+            empty.save(f)
     glow = pal['glow']
     total = a.rounds * (a.focus + a.brk) - (a.brk if a.no_last_break else 0)
     length = {60: '1 hour', 90: '1.5 hours', 120: '2 hours', 150: '2.5 hours', 180: '3 hours', 210: '3.5 hours', 240: '4 hours'}.get(total, '')

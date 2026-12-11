@@ -5,7 +5,7 @@ painting, a tall bookshelf, a fringed floor lamp, a red rug). Only the hedgehog
 is drawn and moves: at her desk in her shawl during focus, and on her own sofa
 (recoloured deep olive) with her tea in the breaks.
 
-Look names: photo-<wall>-<rain|snow>
+Look names: photo-<wall>-<rain|snow|clear>  (clear: a calm night, no rain or snow)
   <wall> is a colour from simple/palettes.json (painted as a muted, matte
   wall) or a plaid look folder (used as wallpaper).
 
@@ -120,7 +120,7 @@ def room_layer(wall, kind):
     return room
 
 
-def front_layer(snow):
+def front_layer(snow, clear=False):
     """The outside: plank wall, the window frame, glass and drops. See-through where the glass is."""
     wall = tile_planks(A / 'wood_outside.jpg', H, W).rotate(90, expand=True)
     wall = warm(ImageEnhance.Brightness(wall).enhance(.55), (140, 160, 210), .35)
@@ -135,7 +135,7 @@ def front_layer(snow):
     gl.polygon([(700, 60), (860, 60), (420, 1000), (260, 1000)], fill=(255, 255, 255, 12))
     gl.polygon([(1100, 60), (1160, 60), (800, 1000), (740, 1000)], fill=(255, 255, 255, 9))
     random.seed(5); d = ImageDraw.Draw(out)
-    for _ in range(90):
+    for _ in range(0 if clear else 90):
         x = random.randint(WIN[0] + 40, WIN[2] - 40); y = random.randint(WIN[1] + 40, WIN[3] - 40); r = random.randint(2, 5)
         if snow:
             d.ellipse((x - r - 2, y - r - 2, x + r + 2, y + r + 2), fill=(245, 248, 255, 120))
@@ -147,9 +147,14 @@ def front_layer(snow):
     return out
 
 
-def weather_frames(snow, folder):
+def weather_frames(snow, folder, clear=False):
     """One 8 s loop of rain or snow over the whole picture (moves a whole screen per loop, so it repeats cleanly)."""
     folder.mkdir(exist_ok=True); random.seed(3); n = LOOP * FPS
+    if clear:
+        empty = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        for i in range(n):
+            empty.save(folder / f'f{i:05d}.png')
+        return
     if snow:
         flakes = [(random.uniform(0, W), random.uniform(0, H), random.choice((2, 3, 3, 4, 5)), random.randint(1, 2),
                    random.uniform(0, 6.28), random.randint(120, 230)) for _ in range(420)]
@@ -176,10 +181,10 @@ def grain():
     return Image.fromarray(arr, 'RGBA')
 
 
-def build(wall, snow, tmp):
+def build(wall, snow, tmp, clear=False):
     for kind in ('focus', 'break'):
         r = room_layer(wall, kind); vignette(r, .42).save(tmp / f'room_{kind}.png')
-    front_layer(snow).save(tmp / 'front.png'); grain().save(tmp / 'grain.png'); weather_frames(snow, tmp / 'weather')
+    front_layer(snow, clear).save(tmp / 'front.png'); grain().save(tmp / 'grain.png'); weather_frames(snow, tmp / 'weather', clear)
 
 
 def base_loop(tmp, kind, out, seconds=200):
@@ -211,11 +216,11 @@ def render(a, out):
     try:
         _, rest = a.look.split('-', 1); wall, weather = rest.rsplit('-', 1)
     except ValueError:
-        raise SystemExit('photo cabin looks: photo-<wall>-<rain|snow>')
-    if weather not in ('rain', 'snow'):
-        raise SystemExit('photo cabin weather: rain or snow')
+        raise SystemExit('photo cabin looks: photo-<wall>-<rain|snow|clear>')
+    if weather not in ('rain', 'snow', 'clear'):
+        raise SystemExit('photo cabin weather: rain, snow or clear')
     snow = weather == 'snow'; tmp = Path(tempfile.mkdtemp())
-    build(wall, snow, tmp)
+    build(wall, snow, tmp, weather == 'clear')
     total = a.rounds * (a.focus + a.brk) - (a.brk if a.no_last_break else 0)
     length = {60: '1 hour', 90: '1.5 hours', 120: '2 hours', 150: '2.5 hours', 180: '3 hours', 210: '3.5 hours', 240: '4 hours'}.get(total, '')
     intro_lines = [(470, 96, 'study with me', 'ink', sp.FONT_TXT),
