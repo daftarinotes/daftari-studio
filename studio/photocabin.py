@@ -1,0 +1,251 @@
+"""The photo cabin style: the cozy cabin made from photo cutouts. We look in
+from outside through a wide wooden window in a plank wall, on a rainy or snowy
+night. Inside, the room is made of photos (wall, wood floor, a small framed
+painting, a tall bookshelf, a fringed floor lamp, a red rug). Only the hedgehog
+is drawn and moves: at her desk in her shawl during focus, and on her own sofa
+(recoloured deep olive) with her tea in the breaks.
+
+Look names: photo-<wall>-<rain|snow>
+  <wall> is a colour from simple/palettes.json (painted as a muted, matte
+  wall) or a plaid look folder (used as wallpaper).
+
+The photos are in assets/photocabin (cut out once from Soaad's pictures).
+"""
+import colorsys, json, math, random, tempfile
+from pathlib import Path
+import numpy as np
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageOps
+
+import render_pieces as rp
+import simple as sp
+import cabin
+
+HERE = Path(__file__).resolve().parent
+A = HERE / 'assets/photocabin'
+W, H, FPS, LOOP = 1920, 1080, rp.FPS, 8
+FL = 770                                    # where the wall meets the floor
+WIN = (230, 60, 1450, 1000)                 # the window frame on screen
+HOG_AT = (330, 330)
+CLIPS = {
+    # clip, crop (w, h, x, y), size on screen
+    'focus': (HERE / 'assets/hog/side-shawl-night.webm', (540, 720, 420, 100), (390, 520)),
+    'break': (HERE / 'assets/hog/break-olive.webm', (712, 833, 184, 87), (441, 516)),
+}
+GLOW = '#F4C46E'
+P = cabin.P
+yy, xx = np.mgrid[0:H, 0:W]
+
+
+# ---------- small helpers ----------
+def tile_planks(path, w, h):
+    """Repeat a plank photo side by side (mirroring every other copy) so the planks keep a real size."""
+    src = Image.open(path).convert('RGB'); s = h / src.height
+    src = src.resize((max(1, int(src.width * s)), h), Image.LANCZOS)
+    out = Image.new('RGB', (w, h)); x, flip = 0, False
+    while x < w:
+        out.paste(ImageOps.mirror(src) if flip else src, (x, 0)); x += src.width; flip = not flip
+    return out
+
+
+def warm(im, col, amt):
+    a = np.asarray(im.convert('RGB')).astype(float); a = a * (1 - amt) + a * np.array(col) / 255 * amt
+    return Image.fromarray(a.clip(0, 255).astype('uint8'))
+
+
+def add_light(im, cx, cy, r, col, amt):
+    a = np.asarray(im.convert('RGB')).astype(float)
+    g = np.exp(-(((xx - cx) ** 2 + (yy - cy) ** 2) / (2 * r * r)))[..., None]
+    return Image.fromarray((a + g * amt * np.array(col) / 255).clip(0, 255).astype('uint8'))
+
+
+def vignette(im, amt):
+    a = np.asarray(im.convert('RGB')).astype(float)
+    v = np.clip(((xx - W / 2) / (W * .6)) ** 2 + ((yy - H / 2) / (H * .6)) ** 2, 0, 1)[..., None]
+    return Image.fromarray((a * (1 - v * amt)).clip(0, 255).astype('uint8'))
+
+
+def shadow_of(img, blur, alpha):
+    sh = Image.new('RGBA', img.size, (10, 5, 0, 0))
+    sh.putalpha(img.getchannel('A').filter(ImageFilter.GaussianBlur(blur)).point(lambda v: int(v * alpha)))
+    return sh
+
+
+def put(room, name, x, y, h=None, w=None, top=False, bright=.85, shadow=.45):
+    img = Image.open(A / name).convert('RGBA'); s = (h / img.height) if h else (w / img.width)
+    img = img.resize((max(1, int(img.width * s)), max(1, int(img.height * s))), Image.LANCZOS)
+    rgb = warm(ImageEnhance.Brightness(img.convert('RGB')).enhance(bright), (255, 200, 140), .2).convert('RGBA')
+    rgb.putalpha(img.getchannel('A'))
+    px, py = int(x - img.width / 2), int(y if top else y - img.height)
+    if shadow:
+        room.alpha_composite(shadow_of(img, 12, shadow), (px + 12, py + 10))
+    room.alpha_composite(rgb, (px, py))
+
+
+def mute(hexc):
+    r, g, b = [int(hexc.lstrip('#')[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    h, l, s = colorsys.rgb_to_hls(r, g, b); l = min(max(l, .28), .62) * .9; s *= .55
+    return tuple(int(v * 255) for v in colorsys.hls_to_rgb(h, l, s))
+
+
+def wall_img(wall):
+    pals = json.loads((HERE / 'simple/palettes.json').read_text())
+    if wall in pals:
+        return Image.new('RGB', (W, H), mute(pals[wall]['bg']))
+    if (HERE / 'looks' / wall / 'look.json').exists():
+        t = Path(tempfile.mkdtemp()) / 'p.png'; rp.make_background(rp.load_look(wall), str(t))
+        p = Image.open(t).convert('RGB').resize((W // 2, H // 2), Image.LANCZOS)   # fabric seen from a distance
+        room = Image.new('RGB', (W, H))
+        for ty in range(0, H, p.height):
+            for tx in range(0, W, p.width):
+                room.paste(p, (tx, ty))
+        return ImageEnhance.Brightness(room).enhance(.72)
+    raise SystemExit(f'unknown wall {wall}: a colour from palettes.json or a plaid look folder')
+
+
+# ---------- the layers ----------
+def room_layer(wall, kind):
+    """The room behind the glass, without the hedgehog."""
+    room = wall_img(wall).convert('RGBA')
+    fl = tile_planks(A / 'floor.jpg', H, W).rotate(90, expand=True).resize((W, 900))
+    fl = ImageEnhance.Brightness(fl).enhance(.62)
+    fl = fl.transform((W, H - FL), Image.QUAD, (300, 0, -500, 900, W + 500, 900, W - 300, 0), Image.BICUBIC)
+    room.paste(fl, (0, FL)); room.alpha_composite(Image.new('RGBA', (W, 16), (30, 18, 10, 255)), (0, FL - 10))
+    put(room, 'frame.png', 470, 190, w=150, top=True, shadow=.35)
+    put(room, 'books.png', 1230, 800, h=600)
+    put(room, 'lamp.png', 990, 800, h=600)
+    put(room, 'rug.png', 560, 910, w=640, shadow=0)
+    room = add_light(room, 990, 270, 160, (255, 200, 130), 22)          # the floor lamp
+    if kind == 'focus':
+        room = add_light(room, HOG_AT[0] + 83, HOG_AT[1] + 175, 110, (255, 200, 130), 26)   # her desk lamp
+    return room
+
+
+def front_layer(snow):
+    """The outside: plank wall, the window frame, glass and drops. See-through where the glass is."""
+    wall = tile_planks(A / 'wood_outside.jpg', H, W).rotate(90, expand=True)
+    wall = warm(ImageEnhance.Brightness(wall).enhance(.55), (140, 160, 210), .35)
+    wall = add_light(wall, 840, 1040, 520, (255, 160, 80), 60).convert('RGBA')
+    win = Image.open(A / 'window.png').convert('RGBA')
+    from scipy import ndimage
+    filled = ndimage.binary_erosion(ndimage.binary_fill_holes(np.asarray(win.getchannel('A')) > 40), iterations=12)
+    hole = Image.new('L', (W, H), 255); hole.paste(Image.fromarray(np.where(filled, 0, 255).astype('uint8')), (WIN[0], WIN[1]))
+    wall.putalpha(hole)
+    out = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    gl = ImageDraw.Draw(out)
+    gl.polygon([(700, 60), (860, 60), (420, 1000), (260, 1000)], fill=(255, 255, 255, 12))
+    gl.polygon([(1100, 60), (1160, 60), (800, 1000), (740, 1000)], fill=(255, 255, 255, 9))
+    random.seed(5); d = ImageDraw.Draw(out)
+    for _ in range(90):
+        x = random.randint(WIN[0] + 40, WIN[2] - 40); y = random.randint(WIN[1] + 40, WIN[3] - 40); r = random.randint(2, 5)
+        if snow:
+            d.ellipse((x - r - 2, y - r - 2, x + r + 2, y + r + 2), fill=(245, 248, 255, 120))
+        else:
+            d.ellipse((x - r, y - r, x + r, y + r), fill=(220, 230, 245, 110)); d.ellipse((x - r + 1, y - r + 1, x - r + 3, y - r + 3), fill=(255, 255, 255, 170))
+    out.alpha_composite(wall)
+    winrgb = ImageEnhance.Brightness(win.convert('RGB')).enhance(.8).convert('RGBA'); winrgb.putalpha(win.getchannel('A'))
+    out.alpha_composite(shadow_of(win, 10, .6), (WIN[0] + 8, WIN[1] + 14)); out.alpha_composite(winrgb, (WIN[0], WIN[1]))
+    return out
+
+
+def weather_frames(snow, folder):
+    """One 8 s loop of rain or snow over the whole picture (moves a whole screen per loop, so it repeats cleanly)."""
+    folder.mkdir(exist_ok=True); random.seed(3); n = LOOP * FPS
+    if snow:
+        flakes = [(random.uniform(0, W), random.uniform(0, H), random.choice((2, 3, 3, 4, 5)), random.randint(1, 2),
+                   random.uniform(0, 6.28), random.randint(120, 230)) for _ in range(420)]
+    else:
+        drops = [(random.uniform(0, W), random.uniform(0, H), random.randint(30, 90), random.choice((2, 3, 4)),
+                  random.randint(35, 85), random.choice((1, 2))) for _ in range(420)]
+    for i in range(n):
+        t = i / n; im = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+        if snow:
+            for x, y, r, k, ph, al in flakes:
+                yy_ = (y + t * k * H) % (H + 20) - 10; x_ = x + 18 * math.sin(2 * math.pi * t * k + ph)
+                d.ellipse((x_ - r, yy_ - r, x_ + r, yy_ + r), fill=(250, 250, 255, al))
+            im = im.filter(ImageFilter.GaussianBlur(.8))
+        else:
+            for x, y, L, k, al, w in drops:
+                yy_ = (y + t * k * (H + 100)) % (H + 100) - 100; x_ = x - yy_ * .06
+                d.line((x_, yy_, x_ - 5, yy_ + L), fill=(210, 222, 240, al), width=w)
+        im.save(folder / f'f{i:05d}.png')
+
+
+def grain():
+    n = np.random.default_rng(2).normal(0, 1, (H, W))
+    arr = np.zeros((H, W, 4), np.uint8); arr[..., :3] = np.where(n[..., None] > 0, 255, 0); arr[..., 3] = np.clip(np.abs(n) * 8, 0, 20).astype(np.uint8)
+    return Image.fromarray(arr, 'RGBA')
+
+
+def build(wall, snow, tmp):
+    for kind in ('focus', 'break'):
+        r = room_layer(wall, kind); vignette(r, .42).save(tmp / f'room_{kind}.png')
+    front_layer(snow).save(tmp / 'front.png'); grain().save(tmp / 'grain.png'); weather_frames(snow, tmp / 'weather')
+
+
+def base_loop(tmp, kind, out, seconds=200):
+    """The moving scene for focus or break: 200 s is a whole number of the 50 s hedgehog loop and the 8 s weather loop."""
+    clip, (cw, ch, cx, cy), (sw, sh) = CLIPS[kind]
+    rp.run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-framerate', str(FPS), '-i', str(tmp / f'room_{kind}.png'),
+            '-stream_loop', '-1', '-c:v', 'libvpx-vp9', '-i', str(clip),
+            '-loop', '1', '-framerate', str(FPS), '-i', str(tmp / 'front.png'),
+            '-stream_loop', '-1', '-framerate', str(FPS), '-i', str(tmp / 'weather/f%05d.png'),
+            '-loop', '1', '-framerate', str(FPS), '-i', str(tmp / 'grain.png'),
+            '-filter_complex',
+            f'[1:v]setpts=(PTS-STARTPTS)/0.8,fps={FPS},crop={cw}:{ch}:{cx}:{cy},scale={sw}:{sh}:flags=lanczos[h];'
+            f'[0:v][h]overlay={HOG_AT[0]}:{HOG_AT[1]}[a];[a][2:v]overlay[b];[b][3:v]overlay[c];[c][4:v]overlay,format=yuv420p',
+            '-t', str(seconds), '-r', str(FPS), '-c:v', 'libx264', '-preset', 'fast', '-crf', '16', '-g', '2400', out])
+
+
+def still(tmp, kind, at):
+    clip, (cw, ch, cx, cy), size = CLIPS[kind]; f = tmp / f'hog_{kind}.png'
+    rp.run(['ffmpeg', '-v', 'error', '-y', '-c:v', 'libvpx-vp9', '-i', str(clip), '-ss', str(at), '-frames:v', '1', str(f)])
+    im = Image.open(tmp / f'room_{kind}.png').convert('RGBA')
+    hog = Image.open(f).convert('RGBA').crop((cx, cy, cx + cw, cy + ch)).resize(size, Image.LANCZOS)
+    im.alpha_composite(shadow_of(hog, 14, .45), (HOG_AT[0] + 18, HOG_AT[1] + 16)); im.alpha_composite(hog, HOG_AT)
+    im.alpha_composite(Image.open(tmp / 'front.png')); im.alpha_composite(Image.open(tmp / 'weather/f00031.png'))
+    im.alpha_composite(Image.open(tmp / 'grain.png'))
+    return im
+
+
+def render(a, out):
+    try:
+        _, rest = a.look.split('-', 1); wall, weather = rest.rsplit('-', 1)
+    except ValueError:
+        raise SystemExit('photo cabin looks: photo-<wall>-<rain|snow>')
+    if weather not in ('rain', 'snow'):
+        raise SystemExit('photo cabin weather: rain or snow')
+    snow = weather == 'snow'; tmp = Path(tempfile.mkdtemp())
+    build(wall, snow, tmp)
+    total = a.rounds * (a.focus + a.brk) - (a.brk if a.no_last_break else 0)
+    length = {60: '1 hour', 90: '1.5 hours', 120: '2 hours', 150: '2.5 hours', 180: '3 hours', 210: '3.5 hours', 240: '4 hours'}.get(total, '')
+    intro_lines = [(470, 96, 'study with me', 'ink', sp.FONT_TXT),
+                   (590, 38, (length + '  ·  ' if length else '') + f'pomodoro {a.focus} / {a.brk}  ·  cozy cabin', 'soft', sp.FONT_TXT)]
+    plain = str(tmp / 'plain.png'); Image.new('RGB', (W, H), sp.rgba(P['bg'])[:3]).save(plain)
+    want = set(a.only.split(',')) if a.only else {'intro', 'focus', 'break', 'end', 'outro'}
+    if a.stills:
+        def save(im, n): im.convert('RGB').save(out / n, quality=88)
+        p = Image.open(plain).convert('RGBA'); sp.card(P, intro_lines, tmp / 'i.png'); p.alpha_composite(Image.open(tmp / 'i.png')); save(p, 'intro.jpg')
+        f = still(tmp, 'focus', 10); b = still(tmp, 'break', 6)
+        im = f.copy(); im.alpha_composite(cabin.timer(.62, sp.mmss(a.focus * 37), 'focus', GLOW)); save(im, 'focus.jpg')
+        im = b.copy(); im.alpha_composite(cabin.timer(.4, sp.mmss(a.brk * 24), 'break', GLOW)); save(im, 'break.jpg')
+        im = f.copy(); im.alpha_composite(cabin.timer(1, 'done!', 'you did it', GLOW, True)); save(im, 'end.jpg')
+        save(sp.outro_still(None, P, tmp, False), 'outro.jpg')
+        return
+    loops = {}
+    for kind in ('focus', 'break'):
+        if want & ({'focus', 'end'} if kind == 'focus' else {'break'}):
+            loops[kind] = str(tmp / f'loop_{kind}.mp4'); base_loop(tmp, kind, loops[kind])
+    if 'intro' in want:
+        sp.card(P, intro_lines, tmp / 'i.png'); sp.fade_piece(plain, tmp / 'i.png', 6.5, str(out / 'intro.mp4'))
+    if 'focus' in want:
+        rp.timer_piece_full(loops['focus'], cabin.frames(a.focus, 'focus', GLOW), a.focus * 60, str(out / 'focus.mp4'))
+    if 'break' in want:
+        rp.timer_piece_full(loops['break'], cabin.frames(a.brk, 'break', GLOW), a.brk * 60, str(out / 'break.mp4'))
+    if 'end' in want:
+        cabin.timer(1, 'done!', 'you did it', GLOW).save(tmp / 'end.png')
+        rp.run(['ffmpeg', '-v', 'error', '-y', '-stream_loop', '-1', '-i', loops['focus'], '-loop', '1', '-i', str(tmp / 'end.png'),
+                '-filter_complex', '[0:v][1:v]overlay=format=auto,format=yuv420p', '-t', '5', *rp.ENC, str(out / 'end.mp4')])
+    if 'outro' in want:
+        OL = dict(ring=(960, 380, 380)); obg = str(tmp / 'obg.png'); sp.base_png(OL, P, obg)
+        ol = str(tmp / 'loop_outro.mp4'); sp.hog_loop({'hog_speed': .8, 'night': True}, OL, obg, 'break', ol)
+        sp.outro_card(P, OL, tmp / 'o.png'); sp.fade_piece(ol, tmp / 'o.png', 15, str(out / 'outro.mp4'), loop=True)
