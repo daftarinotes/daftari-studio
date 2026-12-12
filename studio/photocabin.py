@@ -30,7 +30,9 @@ CLIPS = {
     # clip, crop (w, h, x, y), size on screen
     'focus': (HERE / 'assets/hog/side-shawl-night.webm', (540, 720, 420, 100), (390, 520)),
     'break': (HERE / 'assets/hog/break-olive.webm', (712, 833, 184, 87), (441, 516)),
+    'hello': (HERE / 'assets/hog/hello-olive.webm', (712, 833, 184, 87), (441, 516)),
 }
+WELCOME_LEN = 10.0
 GLOW = '#F4C46E'
 P = cabin.P
 yy, xx = np.mgrid[0:H, 0:W]
@@ -204,12 +206,71 @@ def base_loop(tmp, kind, out, seconds=200):
 def still(tmp, kind, at):
     clip, (cw, ch, cx, cy), size = CLIPS[kind]; f = tmp / f'hog_{kind}.png'
     rp.run(['ffmpeg', '-v', 'error', '-y', '-c:v', 'libvpx-vp9', '-i', str(clip), '-ss', str(at), '-frames:v', '1', str(f)])
-    im = Image.open(tmp / f'room_{kind}.png').convert('RGBA')
+    im = Image.open(tmp / f"room_{'break' if kind == 'hello' else kind}.png").convert('RGBA')
     hog = Image.open(f).convert('RGBA').crop((cx, cy, cx + cw, cy + ch)).resize(size, Image.LANCZOS)
     im.alpha_composite(shadow_of(hog, 14, .45), (HOG_AT[0] + 18, HOG_AT[1] + 16)); im.alpha_composite(hog, HOG_AT)
     im.alpha_composite(Image.open(tmp / 'front.png')); im.alpha_composite(Image.open(tmp / 'weather/f00031.png'))
     im.alpha_composite(Image.open(tmp / 'grain.png'))
     return im
+
+
+# ---------- the welcome opening: she waves from her sofa and says hi ----------
+BUBBLE = (600, 150, 1250, 370)
+
+
+def bubble(lines, shown, alpha=1.0):
+    """A cream speech bubble next to her head, with the letters typed so far."""
+    from PIL import ImageFont
+    im = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    x0, y0, x1, y1 = BUBBLE
+    d.rounded_rectangle(BUBBLE, 44, fill=(255, 249, 238, 245), outline=(120, 84, 60, 255), width=4)
+    d.polygon([(x0 + 70, y1 - 6), (x0 + 130, y1 - 6), (x0 - 10, y1 + 70)], fill=(255, 249, 238, 245))
+    d.line([(x0 + 70, y1 - 2), (x0 - 10, y1 + 70), (x0 + 130, y1 - 2)], fill=(120, 84, 60, 255), width=4)
+    f1 = ImageFont.truetype(str(HERE / 'assets/fonts/ZenKakuGothicNew-Bold.ttf'), 60)
+    f2 = ImageFont.truetype(str(HERE / 'assets/fonts/ZenKakuGothicNew-Bold.ttf'), 42)
+    d.text((x0 + 48, y0 + 36), lines[0][:shown[0]], font=f1, fill=(74, 46, 32, 255))
+    d.text((x0 + 48, y0 + 128), lines[1][:shown[1]], font=f2, fill=(120, 84, 60, 255))
+    if alpha < 1:
+        im.putalpha(im.getchannel('A').point(lambda v: int(v * alpha)))
+    return im
+
+
+def welcome(a, tmp, out, length):
+    import voice
+    lines = ['hey, welcome in!', f"let's study for {length} together" if length else "let's study together!"]
+    audio, typing = voice.make(lines, WELCOME_LEN)
+    import scipy.io.wavfile as wf
+    wf.write(str(out / 'intro_voice.wav'), voice.SR, audio)
+    # the bubble, 12 pictures a second
+    bd = tmp / 'bubble'; bd.mkdir(exist_ok=True); n = int(WELCOME_LEN * 12)
+    for i in range(n):
+        t = i / 12; shown = [0, 0]
+        for (tt, li, k) in typing:
+            if tt <= t:
+                shown[li] = max(shown[li], k)
+        if t < .8:
+            alpha = 0
+        else:
+            alpha = min(1, (t - .8) / .3) * min(1, max(0, (9.0 - t) / .6))
+        bubble(lines, shown, alpha).save(bd / f'b{i:05d}.png') if alpha > 0 else Image.new('RGBA', (W, H)).save(bd / f'b{i:05d}.png')
+    return lines
+
+
+def welcome_piece(tmp, out, first_focus):
+    clip, (cw, ch, cx, cy), (sw, sh) = CLIPS['hello']
+    rp.run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-framerate', str(FPS), '-i', str(tmp / 'room_break.png'),
+            '-c:v', 'libvpx-vp9', '-i', str(clip),
+            '-loop', '1', '-framerate', str(FPS), '-i', str(tmp / 'front.png'),
+            '-stream_loop', '-1', '-framerate', str(FPS), '-i', str(tmp / 'weather/f%05d.png'),
+            '-loop', '1', '-framerate', str(FPS), '-i', str(tmp / 'grain.png'),
+            '-framerate', '12', '-i', str(tmp / 'bubble/b%05d.png'),
+            '-loop', '1', '-framerate', str(FPS), '-i', str(first_focus),
+            '-filter_complex',
+            f'[1:v]fps={FPS},crop={cw}:{ch}:{cx}:{cy},scale={sw}:{sh}:flags=lanczos[h];'
+            f'[0:v][h]overlay={HOG_AT[0]}:{HOG_AT[1]}:eof_action=repeat[a];[a][2:v]overlay[b];[b][3:v]overlay[c];[c][4:v]overlay[d];'
+            f'[5:v]fps={FPS}[bb];[d][bb]overlay=eof_action=pass[e];'
+            f'[6:v]format=rgba,fade=in:st={WELCOME_LEN - .7}:d=.7:alpha=1[f];[e][f]overlay=format=auto,format=yuv420p',
+            '-t', str(WELCOME_LEN), *rp.ENC, str(out)])
 
 
 def render(a, out):
@@ -235,17 +296,25 @@ def render(a, out):
         im = b.copy(); im.alpha_composite(cabin.timer(.4, sp.mmss(a.brk * 24), 'break', GLOW)); save(im, 'break.jpg')
         im = f.copy(); im.alpha_composite(cabin.timer(1, 'done!', 'you did it', GLOW, True)); save(im, 'end.jpg')
         save(sp.outro_still(None, P, tmp, False), 'outro.jpg')
+        if getattr(a, 'intro', 'card') == 'welcome':
+            lines = welcome(a, tmp, out, length)
+            w = still(tmp, 'hello', 2.0); w.alpha_composite(bubble(lines, [len(lines[0]), len(lines[1])]))
+            save(w, 'intro.jpg'); (out / 'intro_voice.wav').unlink(missing_ok=True); a.intro_len = WELCOME_LEN
         return
     loops = {}
     for kind in ('focus', 'break'):
         if want & ({'focus', 'end'} if kind == 'focus' else {'break'}):
             loops[kind] = str(tmp / f'loop_{kind}.mp4'); base_loop(tmp, kind, loops[kind])
-    if 'intro' in want:
+    if 'intro' in want and getattr(a, 'intro', 'card') != 'welcome':
         sp.card(P, intro_lines, tmp / 'i.png'); sp.fade_piece(plain, tmp / 'i.png', 6.5, str(out / 'intro.mp4'))
     if 'focus' in want:
         rp.timer_piece_full(loops['focus'], cabin.frames(a.focus, 'focus', GLOW), a.focus * 60, str(out / 'focus.mp4'))
     if 'break' in want:
         rp.timer_piece_full(loops['break'], cabin.frames(a.brk, 'break', GLOW), a.brk * 60, str(out / 'break.mp4'))
+    if 'intro' in want and getattr(a, 'intro', 'card') == 'welcome':
+        first = tmp / 'first_focus.png'
+        rp.run(['ffmpeg', '-v', 'error', '-y', '-i', str(out / 'focus.mp4'), '-frames:v', '1', str(first)])
+        welcome(a, tmp, out, length); welcome_piece(tmp, str(out / 'intro.mp4'), first); a.intro_len = WELCOME_LEN
     if 'end' in want:
         cabin.timer(1, 'done!', 'you did it', GLOW).save(tmp / 'end.png')
         rp.run(['ffmpeg', '-v', 'error', '-y', '-stream_loop', '-1', '-i', loops['focus'], '-loop', '1', '-i', str(tmp / 'end.png'),

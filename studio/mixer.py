@@ -78,7 +78,7 @@ def decoder(path):
                              '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'], stdout=subprocess.PIPE)
 
 
-def render(mix, segments, total, fx_events, sound_dir, out_wav, fade_in=2, fade_out=3):
+def render(mix, segments, total, fx_events, sound_dir, out_wav, fade_in=2, fade_out=3, fade_start=0):
     """fx_events: list of (time, mono numpy array, pan). Writes a 16-bit wav."""
     env = envelopes(mix, segments, total)
     decs = {n: decoder(sound_dir / f'{n}.m4a') for n in env}
@@ -102,7 +102,7 @@ def render(mix, segments, total, fx_events, sound_dir, out_wav, fade_in=2, fade_
                 g = g * (1 - w * .75 * (1 - wave))
             buf += x * g[:, None].astype(np.float32)
         # master fade in/out
-        f = np.clip(t / fade_in, 0, 1) * np.clip((total - t) / fade_out, 0, 1)
+        f = np.clip((t - fade_start) / fade_in, 0, 1) * np.clip((total - t) / fade_out, 0, 1)
         buf *= f[:, None].astype(np.float32)
         # bells and pops that land in this chunk
         for (et, sig, pan) in ev:

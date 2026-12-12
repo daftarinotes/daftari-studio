@@ -211,9 +211,16 @@ def progress(stage, pct):
     Path(PROG['path']).write_text(json.dumps({'stage': stage, 'pct': round(pct, 1), 'at': int(time.time())}))
 
 
-def _count(frames):
-    """Count the timer pictures as they are made (one per second of video)."""
+INTRO_SRC = {}
+
+
+def _count(frames, loop=None, out=None, full=True):
+    """Count the timer pictures as they are made (one per second of video).
+    The first picture of the first focus piece is kept for the scene intro."""
+    first = out is not None and Path(out).name in ('focus.mp4', 'focus_1.mp4') and not INTRO_SRC
     for fr in frames:
+        if first:
+            INTRO_SRC.update(loop=loop, layer=fr.copy(), full=full); first = False
         PROG['done'] += 1
         total = int(os.environ.get('PROGRESS_TOTAL', 0))   # set by main (the styles import this file again)
         if total and PROG['done'] % 30 == 0:
@@ -223,6 +230,7 @@ def _count(frames):
 
 def timer_piece(loop, frames, seconds, out):
     """Hedgehog loop + timer frames (1 per second) -> one piece."""
+    frames = _count(frames, loop, out, False)
     proc = subprocess.Popen(
         ['ffmpeg', '-v', 'error', '-y', '-stream_loop', '-1', '-i', loop,
          '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', f'{W}x{H}', '-r', '1', '-i', '-',
@@ -231,7 +239,7 @@ def timer_piece(loop, frames, seconds, out):
          f'[0:v][c]overlay={PASTE[0]}:{PASTE[1]}:format=auto:eof_action=pass,format=yuv420p',
          '-t', str(seconds), *ENC, out], stdin=subprocess.PIPE)
     try:
-        for fr in _count(frames):
+        for fr in frames:
             proc.stdin.write(fr.tobytes())
     except BrokenPipeError:
         pass
@@ -242,19 +250,54 @@ def timer_piece(loop, frames, seconds, out):
 
 def timer_piece_full(loop, frames, seconds, out):
     """Like timer_piece, but the per-second pictures cover the whole frame."""
+    frames = _count(frames, loop, out, True)
     proc = subprocess.Popen(
         ['ffmpeg', '-v', 'error', '-y', '-stream_loop', '-1', '-i', loop,
          '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', f'{W}x{H}', '-r', '1', '-i', '-',
          '-filter_complex', f'[1:v]fps={FPS}[c];[0:v][c]overlay=0:0:format=auto:eof_action=pass,format=yuv420p',
          '-t', str(seconds), *ENC, out], stdin=subprocess.PIPE)
     try:
-        for fr in _count(frames):
+        for fr in frames:
             proc.stdin.write(fr.tobytes())
     except BrokenPipeError:
         pass
     proc.stdin.close()
     if proc.wait():
         raise SystemExit(f'ffmpeg failed for {out}')
+
+
+# ---------- openings ----------
+# card: the classic title card. scene: open straight on the moving scene with the
+# timer ready, and "study with me" fading in and out on top. welcome: the hedgehog
+# waves from her sofa and says hi in a bubble (Photo cabin; other styles use scene).
+SCENE_LEN = 6.5
+
+
+def title_layer(sub):
+    from PIL import ImageDraw, ImageFont
+    im = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    f1 = ImageFont.truetype(str(HERE / 'assets/fonts/ZenKakuGothicNew-Bold.ttf'), 84)
+    f2 = ImageFont.truetype(str(HERE / 'assets/fonts/ZenKakuGothicNew-Bold.ttf'), 38)
+    w = max(d.textlength('study with me', font=f1), d.textlength(sub, font=f2)) + 140
+    box = (W / 2 - w / 2, 800, W / 2 + w / 2, 1020)
+    d.rounded_rectangle(box, 40, fill=(22, 15, 12, 165))
+    d.text((W / 2, 880), 'study with me', font=f1, fill=(255, 246, 232, 255), anchor='mm')
+    d.text((W / 2, 965), sub, font=f2, fill=(244, 218, 170, 255), anchor='mm')
+    return im
+
+
+def scene_intro(sub, out, tmp):
+    """6.5 s of the moving scene (no timer yet) with the title fading in and out on top."""
+    src = INTRO_SRC or getattr(sys.modules.get('render_pieces'), 'INTRO_SRC', {})
+    if not src:
+        return False
+    tmp = Path(tmp); title_layer(sub).save(tmp / 'title.png')
+    run(['ffmpeg', '-v', 'error', '-y', '-stream_loop', '-1', '-i', src['loop'],
+         '-loop', '1', '-framerate', str(FPS), '-i', str(tmp / 'title.png'),
+         '-filter_complex',
+         f'[1:v]format=rgba,fade=in:st=0.3:d=0.8:alpha=1,fade=out:st=5.3:d=0.9:alpha=1[t];[0:v][t]overlay=format=auto,format=yuv420p',
+         '-t', str(SCENE_LEN), *ENC, str(out)])
+    return True
 
 
 def still_piece(loop, layer, seconds, out):
@@ -313,6 +356,31 @@ def stills(look, a, out, tmp, br, bg):
     cut('outro', 15, 'outro.jpg')
 
 
+def session_line(a):
+    total = a.rounds * (a.focus + a.brk) - (a.brk if a.no_last_break else 0)
+    length = {60: '1 hour', 90: '1.5 hours', 120: '2 hours', 150: '2.5 hours', 180: '3 hours', 210: '3.5 hours', 240: '4 hours'}.get(total, '')
+    return length, (length + '  ·  ' if length else '') + f'pomodoro {a.focus} / {a.brk}'
+
+
+def opening(a, out):
+    """Swap the title card for the chosen opening. Returns the intro length."""
+    a.intro_done = 'card'
+    if getattr(a, 'intro_len', None):           # the style made its own (the welcome)
+        a.intro_done = 'welcome'; return a.intro_len
+    if a.intro == 'card':
+        return 6.5
+    sub = session_line(a)[1]
+    if a.stills:
+        if (out / 'focus.jpg').exists():
+            im = Image.open(out / 'focus.jpg').convert('RGBA'); im.alpha_composite(title_layer(sub))
+            im.convert('RGB').save(out / 'intro.jpg', quality=88)
+        a.intro_done = 'scene'; return SCENE_LEN
+    if scene_intro(sub, out / 'intro.mp4', tempfile.mkdtemp()):
+        (out / 'intro.json').unlink(missing_ok=True)      # no paper pops without the paper card
+        a.intro_done = 'scene'; return SCENE_LEN
+    return 6.5
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--look', required=True)
@@ -323,6 +391,7 @@ def main():
     ap.add_argument('--stills', action='store_true', help='only one picture per piece (quick preview)')
     ap.add_argument('--rounds', type=int, default=0, help='used only for the wording (1 hour, 2 hours)')
     ap.add_argument('--no-last-break', action='store_true')
+    ap.add_argument('--intro', default='card', choices=['card', 'scene', 'welcome'], help='how the video opens')
     a = ap.parse_args()
     if not a.stills:
         # seconds of timer video to make: one focus piece (or one per round for the
@@ -351,10 +420,11 @@ def main():
             calm.render(a, out)
         else:
             simple.render(a, out)
+        intro_len = opening(a, out)
         if not a.stills:
             (out / 'pieces.json').write_text(json.dumps(
-                {'look': a.look, 'focus': a.focus, 'break': a.brk,
-                 'durations': {'intro': 6.5, 'focus': a.focus * 60, 'break': a.brk * 60, 'end': 5, 'outro': 15}}, indent=2))
+                {'look': a.look, 'focus': a.focus, 'break': a.brk, 'intro_mode': a.intro_done,
+                 'durations': {'intro': intro_len, 'focus': a.focus * 60, 'break': a.brk * 60, 'end': 5, 'outro': 15}}, indent=2))
         print('done:', out)
         return
     look = load_look(a.look)
@@ -378,6 +448,7 @@ def main():
             stills(look, a, out, tmp, br, bg)
         finally:
             br.close()
+        opening(a, out)
         (out / 'background.png').unlink()
         print('done:', out)
         return
@@ -406,9 +477,10 @@ def main():
                 still_piece(loop, tmp / 'end.png', 5, str(out / 'end.mp4'))
     finally:
         br.close()
+    intro_len = opening(a, out)
     (out / 'pieces.json').write_text(json.dumps(
-        {'look': a.look, 'focus': a.focus, 'break': a.brk,
-         'durations': {'intro': 6.5, 'focus': a.focus * 60, 'break': a.brk * 60, 'end': 5, 'outro': 22}}, indent=2))
+        {'look': a.look, 'focus': a.focus, 'break': a.brk, 'intro_mode': a.intro_done,
+         'durations': {'intro': intro_len, 'focus': a.focus * 60, 'break': a.brk * 60, 'end': 5, 'outro': 22}}, indent=2))
     shutil.rmtree(tmp, ignore_errors=True)
     print('done:', out)
 

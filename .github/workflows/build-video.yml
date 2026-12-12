@@ -37,6 +37,10 @@ on:
         description: "File name (optional)"
         required: false
         default: ""
+      intro:
+        description: "How the video opens: card, scene, welcome"
+        required: false
+        default: "card"
       request_id:
         description: "Set by the studio page"
         required: false
@@ -76,7 +80,7 @@ jobs:
           # every 75 s, copy the progress to the previews branch so the studio page can show a bar
           ( while sleep 75; do [ -f progress/progress.json ] && studio/save_to_previews.sh progress "builds/${{ inputs.request_id }}" >/dev/null 2>&1; done ) &
           PUSHER=$!
-          python studio/render_pieces.py --look "${{ inputs.look }}" --focus "${{ inputs.focus }}" --break "${{ inputs.break }}" --rounds "${{ inputs.rounds }}" $EXTRA --out pieces
+          python studio/render_pieces.py --look "${{ inputs.look }}" --focus "${{ inputs.focus }}" --break "${{ inputs.break }}" --rounds "${{ inputs.rounds }}" $EXTRA --intro "${{ inputs.intro || 'card' }}" --out pieces
           kill $PUSHER 2>/dev/null || true
           echo '{"stage":"Joining the pieces and mixing the sound","pct":90}' > progress/progress.json
           studio/save_to_previews.sh progress "builds/${{ inputs.request_id }}" >/dev/null 2>&1 || true

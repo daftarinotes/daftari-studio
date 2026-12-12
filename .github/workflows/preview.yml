@@ -11,6 +11,10 @@ on:
       rounds: {description: "Rounds (for the wording)", required: true, default: "2"}
       last_break: {description: "Keep the break after the last focus", type: boolean, default: true}
       look_name: {description: "Name for a new look (only used when the look has no colours yet)", required: false, default: ""}
+      intro:
+        description: "How the video opens: card, scene, welcome"
+        required: false
+        default: "card"
       request_id: {description: "Set by the studio page", required: false, default: "manual"}
 
 permissions:
@@ -55,7 +59,7 @@ jobs:
       - name: Render one picture per piece
         run: |
           EXTRA=""; if [ "${{ inputs.last_break }}" != "true" ]; then EXTRA="--no-last-break"; fi
-          python studio/render_pieces.py --look "${{ inputs.look }}" --focus "${{ inputs.focus }}" --break "${{ inputs.break }}" --rounds "${{ inputs.rounds }}" $EXTRA --stills --out out
+          python studio/render_pieces.py --look "${{ inputs.look }}" --focus "${{ inputs.focus }}" --break "${{ inputs.break }}" --rounds "${{ inputs.rounds }}" $EXTRA --intro "${{ inputs.intro || 'card' }}" --stills --out out
           if [ -f "studio/looks/${{ steps.n.outputs.base }}/look.json" ]; then cp "studio/looks/${{ steps.n.outputs.base }}/look.json" out/look.json; fi
           echo '{"state":"done","look":"${{ inputs.look }}","focus":${{ inputs.focus }},"break":${{ inputs.break }},"rounds":${{ inputs.rounds }}}' > out/done.json
       - name: Save for the studio page

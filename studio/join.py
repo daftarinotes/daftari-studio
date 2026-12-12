@@ -48,7 +48,8 @@ def main():
                     help='room: ambience + bells + pops; bells: bells and pops only (add your own sounds); none: silent')
     a = ap.parse_args()
     pdir = Path(a.pieces).resolve()
-    dur = json.loads((pdir / 'pieces.json').read_text())['durations']
+    pj = json.loads((pdir / 'pieces.json').read_text()); dur = pj['durations']
+    mode = pj.get('intro_mode', 'card')
 
     seq = ['intro']
     for r in range(a.rounds):
@@ -89,7 +90,14 @@ def main():
     at, first_focus, segments = 0.0, True, []
     for s in seq:
         if s == 'intro':
-            bells(START, at); pops('intro', at)
+            if mode == 'welcome':
+                # her voice while she says hi; the study bell rings as the focus starts
+                import scipy.io.wavfile as _wf
+                vr, v = _wf.read(pdir / 'intro_voice.wav')
+                events.append((at + .02, (v.astype(np.float32) * .55), -.1))
+                bells(START, at + dur['intro'])
+            else:
+                bells(START, at); pops('intro', at)
         elif s == 'focus':
             if not first_focus:
                 bells(START, at)
@@ -104,7 +112,10 @@ def main():
     if (a.sound == 'none' and not a.mix) or (a.mix and json.loads(a.mix).get('bells') is False):
         events = []
     print('sound mix:', json.dumps(mix))
-    mixer.render(mix, segments, total, events, HERE / 'assets/sound', tmp / 'audio.wav')
+    if mode == 'welcome':      # the study sounds fade in under the end of her hello
+        mixer.render(mix, segments, total, events, HERE / 'assets/sound', tmp / 'audio.wav', fade_in=3.5, fade_start=dur['intro'] - 3.5)
+    else:
+        mixer.render(mix, segments, total, events, HERE / 'assets/sound', tmp / 'audio.wav')
 
     subprocess.run(
         ['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(tmp / 'list.txt'),
