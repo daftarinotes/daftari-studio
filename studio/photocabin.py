@@ -215,7 +215,7 @@ def still(tmp, kind, at):
 
 
 # ---------- the welcome opening: she waves from her sofa and says hi ----------
-BUBBLE = (600, 150, 1250, 370)
+BUBBLE = (600, 150, 1290, 370)
 
 
 def bubble(lines, shown, alpha=1.0):
@@ -269,7 +269,7 @@ def welcome_piece(tmp, out, first_focus):
             f'[1:v]fps={FPS},crop={cw}:{ch}:{cx}:{cy},scale={sw}:{sh}:flags=lanczos[h];'
             f'[0:v][h]overlay={HOG_AT[0]}:{HOG_AT[1]}:eof_action=repeat[a];[a][2:v]overlay[b];[b][3:v]overlay[c];[c][4:v]overlay[d];'
             f'[5:v]fps={FPS}[bb];[d][bb]overlay=eof_action=pass[e];'
-            f'[6:v]format=rgba,fade=in:st={WELCOME_LEN - .7}:d=.7:alpha=1[f];[e][f]overlay=format=auto,format=yuv420p',
+            f'[6:v]format=rgba,fade=in:st={WELCOME_LEN - 0.7}:d=0.7:alpha=1[f];[e][f]overlay=format=auto,format=yuv420p',
             '-t', str(WELCOME_LEN), *rp.ENC, str(out)])
 
 
