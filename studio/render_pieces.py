@@ -24,6 +24,7 @@ HERE = Path(__file__).resolve().parent
 W, H, FPS = 1920, 1080, 24
 # One set of encoder settings for every piece, so they can be joined.
 ENC = ['-r', str(FPS), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-g', '48',
+       '-maxrate', '3M', '-bufsize', '6M',   # keeps a 3 h video near 4 GB (YouTube re-encodes to about this anyway)
        '-pix_fmt', 'yuv420p', '-video_track_timescale', '24000', '-an', '-movflags', '+faststart']
 # Where the timer sits: crop of the full frame, pasted at the right.
 CROP, PASTE = (840, 660, 540, 240), (960, 183)

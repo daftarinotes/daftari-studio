@@ -42,6 +42,10 @@ def folder_id(h):
     return r.json()['id']
 
 
+class DriveFull(Exception):
+    pass
+
+
 def upload(path):
     path = Path(path)
     h = {'Authorization': 'Bearer ' + token()}
@@ -51,6 +55,10 @@ def upload(path):
                       headers={**h, 'Content-Type': 'application/json; charset=UTF-8',
                                'X-Upload-Content-Type': 'video/mp4', 'X-Upload-Content-Length': str(size)},
                       data=json.dumps(meta), timeout=60)
+    if r.status_code == 403 and 'storageQuotaExceeded' in r.text:
+        gb = size / 1e9
+        raise DriveFull(f'Your Google Drive is full, so the video ({gb:.1f} GB) could not be saved. '
+                        'Delete old videos in Drive (and empty the Drive bin), then press Build again.')
     r.raise_for_status()
     url = r.headers['Location']
     with open(path, 'rb') as f:
@@ -77,8 +85,15 @@ def upload(path):
 
 
 if __name__ == '__main__':
-    res = upload(sys.argv[1])
-    if '--json' in sys.argv:
-        out = Path(sys.argv[sys.argv.index('--json') + 1])
+    out = Path(sys.argv[sys.argv.index('--json') + 1]) if '--json' in sys.argv else None
+    try:
+        res = upload(sys.argv[1])
+    except DriveFull as e:
+        print(e)
+        if out:
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(json.dumps({'state': 'failed', 'why': str(e)}))
+        sys.exit(1)
+    if out:
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(res))
