@@ -51,6 +51,8 @@ def main():
     pj = json.loads((pdir / 'pieces.json').read_text()); dur = pj['durations']
     mode = pj.get('intro_mode', 'card')
 
+    if pj.get('sequence'):
+        return join_day(a, pdir, pj)
     seq = ['intro']
     for r in range(a.rounds):
         seq.append('focus')
@@ -124,6 +126,40 @@ def main():
          '-t', str(total), '-movflags', '+faststart', a.out], check=True)
     m, s = divmod(round(total), 60)
     print(f'done: {a.out}  ({m // 60}:{m % 60:02d}:{s:02d}) order: {" ".join(seq)}')
+
+
+def join_day(a, pdir, pj):
+    """The full study day: the pieces in the order it gives, with its own sound phases."""
+    import mixer
+    seq, dur = pj['sequence'], pj['durations']
+    tmp = Path(tempfile.mkdtemp())
+    (tmp / 'list.txt').write_text(''.join(f"file '{pdir / n}.mp4'\n" for n in seq))
+    total = sum(dur[n] for n in seq)
+    events, rng = [], np.random.default_rng(1)
+    for t, kind in pj.get('events', []):
+        if kind in ('start', 'end'):
+            for m, tt, g, pan in (START if kind == 'start' else END):
+                events.append((t + tt, (bell(m) * g * 10 ** (-12 / 20)).astype(np.float32), pan))
+        else:      # the review begins: two soft paper pops
+            for k in range(2):
+                events.append((t + k * .25, pop(rng.choice([600, 720]), 10 ** (-30 / 20)).astype(np.float32), rng.uniform(-.3, .3)))
+    mix = pj['mix']
+    if a.mix:      # breaks can use the sounds picked in the studio's mixer
+        user = mixer.parse(a.mix, a.sound)
+        if user['break']:
+            mix['break'] = user['break']
+        if json.loads(a.mix).get('bells') is False:
+            events = []
+    print('sound mix:', json.dumps(mix))
+    segs = [tuple(s) for s in pj['segments']]
+    mixer.render(mix, segs, total, events, HERE / 'assets/sound', tmp / 'audio.wav')
+    subprocess.run(
+        ['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(tmp / 'list.txt'),
+         '-i', str(tmp / 'audio.wav'),
+         '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k',
+         '-t', str(total), '-movflags', '+faststart', a.out], check=True)
+    m, s = divmod(round(total), 60)
+    print(f'done: {a.out}  ({m // 60}:{m % 60:02d}:{s:02d}) full study day, {len(seq)} pieces')
 
 
 if __name__ == '__main__':

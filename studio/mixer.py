@@ -51,12 +51,13 @@ def parse(mix_json, sound='room'):
 def envelopes(mix, segments, total):
     """For each sound, breakpoints of its volume over the whole video, and
     how much 'waves' movement applies when."""
-    names = sorted({l['s'] for k in ('focus', 'break') for l in mix[k]})
+    names = sorted({l['s'] for k, v in mix.items() if isinstance(v, list) for l in v})
     env = {}
     for n in names:
         pts, wav = [], []
         for (a, b, phase) in segments:
-            layers = mix['focus'] if phase == 'focus' else mix['break']
+            # a phase can have its own layers (the full study day: settle, focus:cafe, review:cafe ...)
+            layers = mix[phase] if isinstance(mix.get(phase), list) else (mix['focus'] if phase == 'focus' else mix['break'])
             lay = next((l for l in layers if l['s'] == n), None)
             g = db(LEVEL_DB.get(lay.get('lvl', 'medium'), -3)) if lay else 0.0
             mv = lay.get('move', 'steady') if lay else 'steady'

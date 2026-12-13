@@ -407,6 +407,11 @@ def main():
         a.night = False
     if a.night:
         a.look = a.look[:-len('-night')]
+    if a.look.startswith('day-'):      # the full study day: its own pieces, order and sounds
+        import fullday
+        out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+        fullday.render(a, out)
+        return
     if a.look.startswith(('simple-', 'fire-', 'cabin-', 'calm-', 'photo-')):
         import simple
         out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
