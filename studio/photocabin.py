@@ -137,12 +137,25 @@ def front_layer(snow, clear=False):
     gl.polygon([(700, 60), (860, 60), (420, 1000), (260, 1000)], fill=(255, 255, 255, 12))
     gl.polygon([(1100, 60), (1160, 60), (800, 1000), (740, 1000)], fill=(255, 255, 255, 9))
     random.seed(5); d = ImageDraw.Draw(out)
-    for _ in range(0 if clear else 90):
-        x = random.randint(WIN[0] + 40, WIN[2] - 40); y = random.randint(WIN[1] + 40, WIN[3] - 40); r = random.randint(2, 5)
-        if snow:
+    if snow:
+        for _ in range(0 if clear else 90):
+            x = random.randint(WIN[0] + 40, WIN[2] - 40); y = random.randint(WIN[1] + 40, WIN[3] - 40); r = random.randint(2, 5)
             d.ellipse((x - r - 2, y - r - 2, x + r + 2, y + r + 2), fill=(245, 248, 255, 120))
-        else:
-            d.ellipse((x - r, y - r, x + r, y + r), fill=(220, 230, 245, 110)); d.ellipse((x - r + 1, y - r + 1, x - r + 3, y - r + 3), fill=(255, 255, 255, 170))
+    elif not clear:
+        # Rain on glass: clear drops (dark rim, small glint, a little longer than wide) and a few wet trails,
+        # so they read as water and not as snow.
+        drops = Image.new('RGBA', (W, H), (0, 0, 0, 0)); dd = ImageDraw.Draw(drops)
+        for _ in range(14):
+            x = random.randint(WIN[0] + 60, WIN[2] - 60); y0 = random.randint(WIN[1] + 60, WIN[1] + 500)
+            y1 = y0 + random.randint(120, 380); pts = [(x + 3 * math.sin(k / 9) + k * .03, y0 + k) for k in range(0, y1 - y0, 4)]
+            dd.line(pts, fill=(150, 170, 200, 38), width=3); x, y = pts[-1]
+            dd.ellipse((x - 4, y - 5, x + 4, y + 6), fill=(170, 190, 215, 40), outline=(20, 28, 45, 70))
+        for _ in range(110):
+            x = random.randint(WIN[0] + 40, WIN[2] - 40); y = random.randint(WIN[1] + 40, WIN[3] - 40)
+            r = random.choice((2, 2, 3, 3, 4, 5)); h = int(r * 1.3)
+            dd.ellipse((x - r, y - h, x + r, y + h), fill=(150, 170, 200, 26), outline=(15, 22, 38, 75))
+            dd.arc((x - r + 1, y - h + 1, x + r - 1, y + h - 1), 200, 260, fill=(255, 255, 255, 110), width=1)
+        out.alpha_composite(drops.filter(ImageFilter.GaussianBlur(.5)))
     out.alpha_composite(wall)
     winrgb = ImageEnhance.Brightness(win.convert('RGB')).enhance(.8).convert('RGBA'); winrgb.putalpha(win.getchannel('A'))
     out.alpha_composite(shadow_of(win, 10, .6), (WIN[0] + 8, WIN[1] + 14)); out.alpha_composite(winrgb, (WIN[0], WIN[1]))
