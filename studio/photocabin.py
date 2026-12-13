@@ -6,6 +6,9 @@ is drawn and moves: at her desk in her shawl during focus, and on her own sofa
 (recoloured deep olive) with her tea in the breaks.
 
 Look names: photo-<wall>-<rain|snow|clear>  (clear: a calm night, no rain or snow)
+  add _on_<bg> for "window only": the plank wall is gone and just the window
+  sits on <bg> (a colour from palettes.json or a plaid/photo look folder),
+  with the timer on the left, like the thumbnails. Example: photo-calm-fall-rain_on_navy
   <wall> is a colour from simple/palettes.json (painted as a muted, matte
   wall) or a plaid look folder (used as wallpaper).
 
@@ -102,6 +105,54 @@ def wall_img(wall):
                 room.paste(p, (tx, ty))
         return ImageEnhance.Brightness(room).enhance(.72)
     raise SystemExit(f'unknown wall {wall}: a colour from palettes.json or a plaid look folder')
+
+
+# ---------- window only: just the window on a colour or a plaid/photo ----------
+WCROP = (230, 60, 1220, 940)                 # the window frame, cut out of the full scene (x, y, w, h)
+FH = 960; FW = round(WCROP[2] * FH / WCROP[3]); FX = W - FW - 50; FY = (H - FH) // 2
+FRAME = {'bg': None}                         # path of the background picture when the window-only option is on
+
+
+def frame_bg(name, out):
+    """The background around the window: the colour (with a soft glow behind the window) or the
+    plaid/photo (a little darker so the window stands out), plus a soft shadow under the window."""
+    pals = json.loads((HERE / 'simple/palettes.json').read_text())
+    if name in pals:
+        base = sp.rgba(pals[name]['bg'])[:3]
+        bg = Image.new('RGB', (W, H), base)
+        h, l, sat = colorsys.rgb_to_hls(*[v / 255 for v in base])
+        glow = tuple(int(v * 255) for v in colorsys.hls_to_rgb(h, min(1, l + .1 if l < .5 else l - .08), sat))
+        m = Image.new('L', (W // 4, H // 4), 0)
+        ImageDraw.Draw(m).ellipse(((FX - 160) // 4, (FY - 80) // 4, (FX + FW + 160) // 4, (FY + FH + 80) // 4), fill=190)
+        m = m.filter(ImageFilter.GaussianBlur(40)).resize((W, H), Image.BILINEAR)
+        bg = Image.composite(Image.new('RGB', (W, H), glow), bg, m)
+    elif (HERE / 'looks' / name / 'look.json').exists():
+        t = Path(tempfile.mkdtemp()) / 'p.png'; rp.make_background(rp.load_look(name), str(t))
+        bg = ImageEnhance.Brightness(Image.open(t).convert('RGB')).enhance(.8)
+    else:
+        raise SystemExit(f'unknown background {name}: a colour from palettes.json or a plaid/photo look folder')
+    bg = bg.convert('RGBA')
+    sh = Image.new('L', (W // 2, H // 2), 0)
+    ImageDraw.Draw(sh).rectangle(((FX + 14) // 2, (FY + 24) // 2, (FX + FW + 14) // 2, (FY + FH + 24) // 2), fill=150)
+    sh = sh.filter(ImageFilter.GaussianBlur(14)).resize((W, H), Image.BILINEAR)
+    bg.alpha_composite(Image.merge('RGBA', (*[Image.new('L', (W, H), 8)] * 3, sh)))
+    bg.convert('RGB').save(out)
+
+
+def framed_filter(src, bg_input, out_label=''):
+    """ffmpeg filter text: cut the window out of [src] and put it on the background input."""
+    x, y, w, h = WCROP
+    return (f'[{src}]crop={w}:{h}:{x}:{y},scale={FW}:{FH}:flags=lanczos[win];'
+            f'[{bg_input}:v][win]overlay={FX}:{FY}' + (f'[{out_label}]' if out_label else ''))
+
+
+def frame_still(im):
+    if not FRAME['bg']:
+        return im
+    x, y, w, h = WCROP
+    out = Image.open(FRAME['bg']).convert('RGBA')
+    out.alpha_composite(im.crop((x, y, x + w, y + h)).resize((FW, FH), Image.LANCZOS), (FX, FY))
+    return out
 
 
 # ---------- the layers ----------
@@ -210,9 +261,11 @@ def base_loop(tmp, kind, out, seconds=200):
             '-loop', '1', '-framerate', str(FPS), '-i', str(tmp / 'front.png'),
             '-stream_loop', '-1', '-framerate', str(FPS), '-i', str(tmp / 'weather/f%05d.png'),
             '-loop', '1', '-framerate', str(FPS), '-i', str(tmp / 'grain.png'),
+            *(['-loop', '1', '-framerate', str(FPS), '-i', FRAME['bg']] if FRAME['bg'] else []),
             '-filter_complex',
             f'[1:v]setpts=(PTS-STARTPTS)/0.8,fps={FPS},crop={cw}:{ch}:{cx}:{cy},scale={sw}:{sh}:flags=lanczos[h];'
-            f'[0:v][h]overlay={HOG_AT[0]}:{HOG_AT[1]}[a];[a][2:v]overlay[b];[b][3:v]overlay[c];[c][4:v]overlay,format=yuv420p',
+            f'[0:v][h]overlay={HOG_AT[0]}:{HOG_AT[1]}[a];[a][2:v]overlay[b];[b][3:v]overlay[c];[c][4:v]overlay'
+            + ('[g];' + framed_filter('g', 5) if FRAME['bg'] else '') + ',format=yuv420p',
             '-t', str(seconds), '-r', str(FPS), '-c:v', 'libx264', '-preset', 'fast', '-crf', '16', '-g', '2400', out])
 
 
@@ -224,7 +277,7 @@ def still(tmp, kind, at):
     im.alpha_composite(shadow_of(hog, 14, .45), (HOG_AT[0] + 18, HOG_AT[1] + 16)); im.alpha_composite(hog, HOG_AT)
     im.alpha_composite(Image.open(tmp / 'front.png')); im.alpha_composite(Image.open(tmp / 'weather/f00031.png'))
     im.alpha_composite(Image.open(tmp / 'grain.png'))
-    return im
+    return frame_still(im)
 
 
 # ---------- the welcome opening: she waves from her sofa and says hi ----------
@@ -278,23 +331,29 @@ def welcome_piece(tmp, out, first_focus):
             '-loop', '1', '-framerate', str(FPS), '-i', str(tmp / 'grain.png'),
             '-framerate', '12', '-i', str(tmp / 'bubble/b%05d.png'),
             '-loop', '1', '-framerate', str(FPS), '-i', str(first_focus),
+            *(['-loop', '1', '-framerate', str(FPS), '-i', FRAME['bg']] if FRAME['bg'] else []),
             '-filter_complex',
             f'[1:v]fps={FPS},crop={cw}:{ch}:{cx}:{cy},scale={sw}:{sh}:flags=lanczos[h];'
             f'[0:v][h]overlay={HOG_AT[0]}:{HOG_AT[1]}:eof_action=repeat[a];[a][2:v]overlay[b];[b][3:v]overlay[c];[c][4:v]overlay[d];'
-            f'[5:v]fps={FPS}[bb];[d][bb]overlay=eof_action=pass[e];'
+            f'[5:v]fps={FPS}[bb];[d][bb]overlay=eof_action=pass[e0];'
+            + (framed_filter('e0', 7, 'e') + ';' if FRAME['bg'] else '[e0]null[e];') +
             f'[6:v]format=rgba,fade=in:st={WELCOME_LEN - 0.7}:d=0.7:alpha=1[f];[e][f]overlay=format=auto,format=yuv420p',
             '-t', str(WELCOME_LEN), *rp.ENC, str(out)])
 
 
 def render(a, out):
+    look, _, on = a.look.partition('_on_')
     try:
-        _, rest = a.look.split('-', 1); wall, weather = rest.rsplit('-', 1)
+        _, rest = look.split('-', 1); wall, weather = rest.rsplit('-', 1)
     except ValueError:
         raise SystemExit('photo cabin looks: photo-<wall>-<rain|snow|clear>')
     if weather not in ('rain', 'snow', 'clear'):
         raise SystemExit('photo cabin weather: rain, snow or clear')
     snow = weather == 'snow'; tmp = Path(tempfile.mkdtemp())
     build(wall, snow, tmp, weather == 'clear')
+    if on:      # window only: the timer moves to the free space on the left
+        frame_bg(on, tmp / 'frame_bg.png'); FRAME['bg'] = str(tmp / 'frame_bg.png')
+        cabin.RING = (FX // 2, H // 2, 340)
     total = a.rounds * (a.focus + a.brk) - (a.brk if a.no_last_break else 0)
     length = {60: '1 hour', 90: '1.5 hours', 120: '2 hours', 150: '2.5 hours', 180: '3 hours', 210: '3.5 hours', 240: '4 hours'}.get(total, '')
     intro_lines = [(470, 96, 'study with me', 'ink', sp.FONT_TXT),
