@@ -1,0 +1,41 @@
+{
+  "name": "Brick wall 1",
+  "background": "background.jpg",
+  "crop": 1.0,
+  "papers": [
+    "#f9f2ee",
+    "#e6c7bc",
+    "#e6c8bc",
+    "#e5c8be",
+    "#e1cbc1",
+    "#e1cbc1",
+    "#f3eae5",
+    "#fbf6f4",
+    "#914a31",
+    "#904c31",
+    "#8e4c34",
+    "#85533d"
+  ],
+  "ink_on_light": [
+    "#4a2a1c",
+    "#914a31",
+    "#904c31",
+    "#4a2a1c",
+    "#8e4c34"
+  ],
+  "ink_on_dark": [
+    "#f9f2ee",
+    "#f3eae5",
+    "#f9f1dc"
+  ],
+  "strip_ink": "#4a2a1c",
+  "dot_colors": [
+    "#e6c7bc",
+    "#e6c8bc",
+    "#e5c8be",
+    "#e1cbc1",
+    "#e1cbc1",
+    "#f3eae5"
+  ],
+  "hog_speed": 0.8
+}
