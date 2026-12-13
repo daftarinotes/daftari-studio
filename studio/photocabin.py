@@ -317,13 +317,17 @@ def render(a, out):
     loops = {}
     for kind in ('focus', 'break'):
         if want & ({'focus', 'end'} if kind == 'focus' else {'break'}):
+            rp.progress(f'Making the moving {kind} scene', 3 if kind == 'focus' else 12)
             loops[kind] = str(tmp / f'loop_{kind}.mp4'); base_loop(tmp, kind, loops[kind])
     if 'intro' in want and getattr(a, 'intro', 'card') != 'welcome':
         sp.card(P, intro_lines, tmp / 'i.png'); sp.fade_piece(plain, tmp / 'i.png', 6.5, str(out / 'intro.mp4'))
     if 'focus' in want:
+        rp.progress('Adding the timer to the focus part', 22)
         rp.timer_piece_full(loops['focus'], cabin.frames(a.focus, 'focus', GLOW), a.focus * 60, str(out / 'focus.mp4'))
     if 'break' in want:
+        rp.progress('Adding the timer to the break part', 70)
         rp.timer_piece_full(loops['break'], cabin.frames(a.brk, 'break', GLOW), a.brk * 60, str(out / 'break.mp4'))
+    rp.progress('Making the opening and the ending', 85)
     if 'intro' in want and getattr(a, 'intro', 'card') == 'welcome':
         first = tmp / 'first_focus.png'
         rp.run(['ffmpeg', '-v', 'error', '-y', '-i', str(out / 'focus.mp4'), '-frames:v', '1', str(first)])
