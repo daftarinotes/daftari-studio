@@ -35,6 +35,23 @@ def hexrgb(h):
     h = h.lstrip('#'); return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 
 
+def lum(c):
+    def ch(v):
+        v /= 255; return v / 12.92 if v <= .03928 else ((v + .055) / 1.055) ** 2.4
+    r, g, b = c; return .2126 * ch(r) + .7152 * ch(g) + .0722 * ch(b)
+
+
+def shade(c, l, sat=1.0):
+    """The same hue as c at lightness l (0 to 1), a little more saturated."""
+    import colorsys
+    h, _, s_ = colorsys.rgb_to_hls(*[v / 255 for v in c])
+    return tuple(int(v * 255) for v in colorsys.hls_to_rgb(h, l, min(1, s_ * sat)))
+
+
+def contrast(a, b):
+    la, lb = sorted((lum(a), lum(b)), reverse=True); return (la + .05) / (lb + .05)
+
+
 def mix(a, b, t):
     return tuple(int(x * (1 - t) + y * t) for x, y in zip(a, b))
 
@@ -49,8 +66,12 @@ def colour_set(name):
     pals = json.loads((HERE / 'simple/palettes.json').read_text())
     if name in pals:
         P = pals[name]; bg, ink, acc = hexrgb(P['bg']), hexrgb(P['ink']), hexrgb(P['acc'])
-        if acc == ink:      # a few sets use one colour for both: take a softer accent
-            acc = mix(ink, bg, .25)
+        # Big timers and small text must read well: on a light colour with pale
+        # writing (sage, clay...), use a deep shade of the background instead.
+        if contrast(ink, bg) < 4.5:
+            ink = max((shade(bg, .14, 1.4), (255, 250, 240)), key=lambda c: contrast(c, bg))
+        if contrast(acc, bg) < 2.6 or acc == ink:
+            acc = max((shade(bg, .3, 1.8), shade(bg, .86, 1.2)), key=lambda c: contrast(c, bg))
         return dict(name=name, bg=bg, ink=ink, acc=acc, soft=mix(ink, bg, .45), card=mix(bg, ink, .07), pic=None)
     if (HERE / 'looks' / name / 'look.json').exists():
         P = sp.plaid_palette(name); t = Path(tempfile.mkdtemp()) / 'p.png'
