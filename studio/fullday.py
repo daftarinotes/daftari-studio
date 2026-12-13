@@ -22,7 +22,11 @@ import render_pieces as rp
 import simple as sp
 
 HERE = Path(__file__).resolve().parent
-W, H, FPS = rp.W, rp.H, rp.FPS
+W, H = rp.W, rp.H
+# 12 pictures a second: only the small hedgehog moves, and encoding half the
+# pictures makes a long day build about twice as fast (and a little smaller).
+FPS = 12
+ENC = ['-r', str(FPS)] + rp.ENC[2:]
 FD = HERE / 'assets/fonts'
 NUM, TXT, MED, TITLE = str(FD / 'Inter-Bold.otf'), str(FD / 'ZenKakuGothicNew-Bold.ttf'), str(FD / 'ZenKakuGothicNew-Medium.ttf'), str(FD / 'ShipporiMincho-Bold.ttf')
 TICK = str(FD / 'DejaVuSansMono-Bold.ttf')
@@ -427,7 +431,7 @@ def piece(day, it, nth, tmp, out):
         hog_in = []
         filt = f'[0:v]format=yuv420p,fps={FPS}'
     cmd = ['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', '1', '-i', '-',
-           *hog_in, '-filter_complex', filt, '-t', str(it['secs']), *rp.ENC, str(out / f'{it["name"]}.mp4')]
+           *hog_in, '-filter_complex', filt, '-t', str(it['secs']), *ENC, str(out / f'{it["name"]}.mp4')]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     cache = {}
     try:
