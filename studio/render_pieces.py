@@ -84,9 +84,16 @@ def clip_seconds(path):
     return float(out.strip())
 
 
+# The hedgehog studies slowly and steadily: slow, smooth motion catches the eye
+# less than quick motion. 0.625 of the clip's pace makes her 40 s clip a 64 s
+# loop, a whole number of the 8 s rain and fire loops. (Soaad, 16 Dec 2026.)
+STUDY_SPEED = 0.625
+STUDY_LOOP = 64
+
+
 def hog_loop(look, bg, out, kind='focus'):
     """One pass of the hedgehog clip on the background (it loops)."""
-    speed = float(look.get('hog_speed', 0.8))
+    speed = STUDY_SPEED if kind == 'focus' else float(look.get('hog_speed', 0.8))
     clip = hog_clip(kind, look.get('night'))
     n = round(clip_seconds(clip) / speed, 2)
     run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-framerate', str(FPS), '-i', bg,

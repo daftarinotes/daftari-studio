@@ -65,10 +65,10 @@ def base_loop(look, L, layout, bg, frames_dir, kind, out, sp):
     200 s is a whole number of both loops, so the result loops cleanly."""
     s, x, y = PLACE[layout]
     crop, (w, h), (hx, hy) = sp.hog_geom(L, kind)
-    speed = float(look.get('hog_speed', 0.8))
+    speed = rp.STUDY_SPEED if kind == 'focus' else float(look.get('hog_speed', 0.8))
     clip = rp.hog_clip(kind, look.get('night'))
     hog_len = round(rp.clip_seconds(clip) / speed, 2)
-    total = 200 if abs(hog_len - 50) < .1 else hog_len * LOOP
+    total = 200 if abs(hog_len - 50) < .1 else hog_len if abs(hog_len / LOOP - round(hog_len / LOOP)) < .01 else hog_len * LOOP
     fw, fh = round(1920 * s / 2) * 2, round(1080 * s / 2) * 2
     rp.run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-framerate', str(rp.FPS), '-i', bg,
             '-loop', '1', '-framerate', str(rp.FPS), '-i', str(frames_dir / 'f%05d.png'),

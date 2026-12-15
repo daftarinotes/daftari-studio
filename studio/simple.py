@@ -169,7 +169,7 @@ def hog_geom(L, kind):
 
 def hog_loop(look, L, bg, kind, out):
     crop, (w, h), (x, y) = hog_geom(L, kind)
-    speed = float(look.get('hog_speed', 0.8))
+    speed = rp.STUDY_SPEED if kind == 'focus' else float(look.get('hog_speed', 0.8))
     clip = rp.hog_clip(kind, look.get('night'))
     n = round(rp.clip_seconds(clip) / speed, 2)
     rp.run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-framerate', str(rp.FPS), '-i', bg,

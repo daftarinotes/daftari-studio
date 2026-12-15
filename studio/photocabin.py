@@ -255,9 +255,11 @@ def build(wall, snow, tmp, clear=False):
     front_layer(snow, clear).save(tmp / 'front.png'); grain().save(tmp / 'grain.png'); weather_frames(snow, tmp / 'weather', clear)
 
 
-def base_loop(tmp, kind, out, seconds=200):
+def base_loop(tmp, kind, out, seconds=None):
     """The moving scene for focus or break: 200 s is a whole number of the 50 s hedgehog loop and the 8 s weather loop."""
     clip, (cw, ch, cx, cy), (sw, sh) = CLIPS[kind]
+    speed = rp.STUDY_SPEED if kind == 'focus' else 0.8      # she studies slowly; the sofa keeps its pace
+    seconds = seconds or (rp.STUDY_LOOP * 3 if kind == 'focus' else 200)
     rp.run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-framerate', str(FPS), '-i', str(tmp / f'room_{kind}.png'),
             '-stream_loop', '-1', '-c:v', 'libvpx-vp9', '-i', str(clip),
             '-loop', '1', '-framerate', str(FPS), '-i', str(tmp / 'front.png'),
@@ -265,7 +267,7 @@ def base_loop(tmp, kind, out, seconds=200):
             '-loop', '1', '-framerate', str(FPS), '-i', str(tmp / 'grain.png'),
             *(['-loop', '1', '-framerate', str(FPS), '-i', FRAME['bg']] if FRAME['bg'] else []),
             '-filter_complex',
-            f'[1:v]setpts=(PTS-STARTPTS)/0.8,fps={FPS},crop={cw}:{ch}:{cx}:{cy},scale={sw}:{sh}:flags=lanczos[h];'
+            f'[1:v]setpts=(PTS-STARTPTS)/{speed},fps={FPS},crop={cw}:{ch}:{cx}:{cy},scale={sw}:{sh}:flags=lanczos[h];'
             f'[0:v][h]overlay={HOG_AT[0]}:{HOG_AT[1]}[a];[a][2:v]overlay[b];[b][3:v]overlay[c];[c][4:v]overlay'
             + ('[g];' + framed_filter('g', 5) if FRAME['bg'] else '') + ',format=yuv420p',
             '-t', str(seconds), '-r', str(FPS), '-c:v', 'libx264', '-preset', 'fast', '-crf', '16', '-g', '2400', out])

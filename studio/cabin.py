@@ -123,7 +123,7 @@ def build_layers(snow, tmp):
     return pal, L
 
 
-def base_loop(tmp, out, seconds=200):
+def base_loop(tmp, out, seconds=rp.STUDY_LOOP * 3):
     """The moving scene: 200 s is a whole number of the hedgehog's 50 s loop and the 8 s rain loop."""
     rp.run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-framerate', str(FPS), '-i', str(tmp / 'L0.png'),
             '-stream_loop', '-1', '-c:v', 'libvpx-vp9', '-i', str(CLIP),
@@ -132,7 +132,7 @@ def base_loop(tmp, out, seconds=200):
             '-stream_loop', '-1', '-framerate', str(FPS), '-i', str(tmp / 'rain/f%05d.png'),
             '-loop', '1', '-framerate', str(FPS), '-i', str(tmp / 'grain.png'),
             '-filter_complex',
-            f'[1:v]setpts=(PTS-STARTPTS)/0.8,fps={FPS},crop={HOG_CROP[0]}:{HOG_CROP[1]}:{HOG_CROP[2]}:{HOG_CROP[3]},'
+            f'[1:v]setpts=(PTS-STARTPTS)/{rp.STUDY_SPEED},fps={FPS},crop={HOG_CROP[0]}:{HOG_CROP[1]}:{HOG_CROP[2]}:{HOG_CROP[3]},'
             f'scale={HOG_SIZE[0]}:{HOG_SIZE[1]}:flags=lanczos[h];[0:v][h]overlay={HOG_AT[0]}:{HOG_AT[1]}[a];'
             '[a][2:v]overlay[b];[b][3:v]overlay[c];[c][4:v]overlay[d];[d][5:v]overlay,format=yuv420p',
             '-t', str(seconds), '-r', str(FPS), '-c:v', 'libx264', '-preset', 'fast', '-crf', '16', '-g', '2400', out])

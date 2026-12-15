@@ -329,7 +329,7 @@ class Day:
             bb = self.hog_bbox; hw = round(h * bb[2] / bb[3]); hw += hw % 2
             out = tmp / f'hog_{h}.mov'
             rp.run(['ffmpeg', '-v', 'error', '-y', '-c:v', 'libvpx-vp9', '-i', str(self.hog_clip),
-                    '-vf', f'fps={FPS},crop={bb[2]}:{bb[3]}:{bb[0]}:{bb[1]},scale={hw}:{h}:flags=lanczos,format=argb',
+                    '-vf', f'setpts=(PTS-STARTPTS)/{rp.STUDY_SPEED},fps={FPS},crop={bb[2]}:{bb[3]}:{bb[0]}:{bb[1]},scale={hw}:{h}:flags=lanczos,format=argb',
                     '-c:v', 'qtrle', str(out)])
             self._small[h] = (out, hw)
         return self._small[h]
