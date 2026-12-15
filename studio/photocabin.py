@@ -8,7 +8,8 @@ is drawn and moves: at her desk in her shawl during focus, and on her own sofa
 Look names: photo-<wall>-<rain|snow|clear>  (clear: a calm night, no rain or snow)
   add _on_<bg> for "window only": the plank wall is gone and just the window
   sits on <bg> (a colour from palettes.json or a plaid/photo look folder),
-  with the timer on the left, like the thumbnails. Example: photo-calm-fall-rain_on_navy
+  in the same place and size as the full scene, with the timer small in the
+  bottom-right corner (calmer for the eyes). Example: photo-calm-fall-rain_on_navy
   <wall> is a colour from simple/palettes.json (painted as a muted, matte
   wall) or a plaid look folder (used as wallpaper).
 
@@ -109,7 +110,8 @@ def wall_img(wall):
 
 # ---------- window only: just the window on a colour or a plaid/photo ----------
 WCROP = (230, 60, 1220, 940)                 # the window frame, cut out of the full scene (x, y, w, h)
-FH = 960; FW = round(WCROP[2] * FH / WCROP[3]); FX = W - FW - 50; FY = (H - FH) // 2
+# Same place and size as in the full scene (Soaad, 16 Dec: calmer for the eyes than the big window on the right).
+FX, FY, FW, FH = WCROP
 FRAME = {'bg': None}                         # path of the background picture when the window-only option is on
 
 
@@ -351,9 +353,8 @@ def render(a, out):
         raise SystemExit('photo cabin weather: rain, snow or clear')
     snow = weather == 'snow'; tmp = Path(tempfile.mkdtemp())
     build(wall, snow, tmp, weather == 'clear')
-    if on:      # window only: the timer moves to the free space on the left
+    if on:      # window only: the plank wall becomes a colour or a plaid/photo; the timer stays in its corner
         frame_bg(on, tmp / 'frame_bg.png'); FRAME['bg'] = str(tmp / 'frame_bg.png')
-        cabin.RING = (FX // 2, H // 2, 340)
     total = a.rounds * (a.focus + a.brk) - (a.brk if a.no_last_break else 0)
     length = {60: '1 hour', 90: '1.5 hours', 120: '2 hours', 150: '2.5 hours', 180: '3 hours', 210: '3.5 hours', 240: '4 hours'}.get(total, '')
     intro_lines = [(470, 96, 'study with me', 'ink', sp.FONT_TXT),
