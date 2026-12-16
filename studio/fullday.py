@@ -12,7 +12,7 @@ The day: 5 minutes to settle in with brown noise and set goals; then sessions of
 the first 3 minutes are brown noise only); <break> minute move breaks with
 stretch, walk and yoga pictures that change every 30 seconds; a 30 minute long
 break after every 2 sessions; small encouraging messages; an ending that looks
-back at the goals. The number of sessions is --rounds (4 to 8).
+back at the goals. The number of sessions is --rounds (3 to 8; 3 makes about a 3 hour day).
 """
 import json, math, tempfile
 from pathlib import Path
@@ -255,11 +255,13 @@ class Day:
     def _plan_list(self, d, im, it, C, done):
         rows = [x for x in self.items if x['kind'] in ('goals', 'session', 'long')]
         shown = rows if len(rows) <= 11 else [x for x in rows if x['kind'] != 'long']
-        x0, y0, rh = 1180, 90, min(74, int(760 / len(shown)))
+        x0, rh = 1180, min(74, int(760 / len(shown)))
+        ch = min(900, 165 + len(shown) * rh + 50)          # a short day (3 sessions) gets a shorter card, centred
+        y0 = 90 + (900 - ch) // 2
         if C['pic'] is not None:
-            sp.panel(im, (x0, y0, x0 + 600, y0 + 900))
+            sp.panel(im, (x0, y0, x0 + 600, y0 + ch))
         else:
-            d.rounded_rectangle((x0, y0, x0 + 600, y0 + 900), 36, fill=C['card'])
+            d.rounded_rectangle((x0, y0, x0 + 600, y0 + ch), 36, fill=C['card'])
         d.text((x0 + 50, y0 + 46), 'Today', font=f(TITLE, 54), fill=C['ink'])
         d.text((x0 + 550, y0 + 76), f'{done} of {self.n} done', font=f(TXT, 32), fill=C['acc'], anchor='rm')
         cur = it
