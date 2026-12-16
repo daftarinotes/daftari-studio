@@ -397,5 +397,34 @@
     "#FFE3EF"
    ]
   }
+ },
+ "velvet": {
+  "name": "Velvet",
+  "bg": "#6B1B3F",
+  "disc": "#7C2650",
+  "track": [
+   "#F3D9A4",
+   0.2
+  ],
+  "acc": "#F3D9A4",
+  "ink": "#FBEFF3",
+  "soft": [
+   "#E2B9C8",
+   1
+  ],
+  "night": true,
+  "fire": {
+   "brick": [
+    "#8E2F58",
+    "#7E284E"
+   ],
+   "mortar": "#A85077",
+   "stone": "#934064",
+   "flame": [
+    "#E9A23B",
+    "#F3D9A4",
+    "#FFF6E0"
+   ]
+  }
  }
 }
