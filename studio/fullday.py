@@ -11,7 +11,7 @@ The day: 5 minutes to settle in with brown noise and set goals; then sessions of
 <focus> minutes (the last fifth is review: explain it simply, the Feynman way;
 the first 3 minutes are brown noise only); <break> minute move breaks with
 stretch, walk and yoga pictures that change every 30 seconds; a 30 minute long
-break after every 2 sessions; small encouraging messages; an ending that looks
+break after every 2 sessions (or one in the middle, or none: day-plan-mid, day-plan-none); small encouraging messages; an ending that looks
 back at the goals. The number of sessions is --rounds (3 to 8; 3 makes about a 3 hour day).
 """
 import json, math, tempfile
@@ -88,7 +88,14 @@ def colour_set(name):
 
 
 # ---------- the day plan ----------
-def plan(n, focus_min, brk_min):
+def is_long(i, n, mode):
+    """Is the break after session i a 30 minute long break? mode: two (every 2 sessions), mid (one in the middle), none."""
+    if mode == 'none': return False
+    if mode == 'mid': return i == (n + 1) // 2
+    return i % 2 == 0
+
+
+def plan(n, focus_min, brk_min, long_mode='two'):
     """Pieces in order: dicts with kind, name, seconds, session number, colour pair."""
     review = max(1, round(focus_min / 5))      # 50 -> 10 minutes of review, 25 -> 5
     items = [dict(kind='goals', name='goals', secs=GOALS, sess=0, pair=0)]
@@ -96,7 +103,7 @@ def plan(n, focus_min, brk_min):
         pair = (i - 1) // 2
         items.append(dict(kind='session', name=f'session_{i}', secs=focus_min * 60, sess=i, pair=pair, review=review * 60))
         if i < n:
-            long = i % 2 == 0
+            long = is_long(i, n, long_mode)
             items.append(dict(kind='long' if long else 'break', name=f'break_{i}', secs=(LONG if long else brk_min) * 60, sess=i,
                               pair=i // 2 if long else pair))     # a long break already shows the next colour
     items.append(dict(kind='end', name='end', secs=END, sess=n, pair=(n - 1) // 2))
@@ -226,13 +233,15 @@ class Day:
     def __init__(self, a):
         try:
             head, cols, places = a.look.split('_', 2)
-            self.layout = head.split('-', 1)[1]
+            bits = head.split('-')[1:]                  # day-plan, day-plan-mid, day-line-none
+            self.layout = bits[0]
+            self.long_mode = bits[1] if len(bits) > 1 and bits[1] in ('two', 'mid', 'none') else 'two'
         except ValueError:
-            raise SystemExit('full day looks: day-<plan|line>_<colours>_<places>')
+            raise SystemExit('full day looks: day-<plan|line>[-two|-mid|-none]_<colours>_<places>')
         if self.layout not in ('plan', 'line'):
             raise SystemExit('full day layout: plan or line')
         self.n = max(1, min(10, a.rounds))
-        self.items, self.total = plan(self.n, a.focus, a.brk)
+        self.items, self.total = plan(self.n, a.focus, a.brk, self.long_mode)
         names = [c for c in cols.split('.') if c] or ['night']
         self.places = [p if p in PLACES else 'library' for p in places.split('.') if p] or ['library']
         pairs = (self.n + 1) // 2
