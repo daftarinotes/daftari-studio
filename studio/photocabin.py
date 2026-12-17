@@ -10,6 +10,8 @@ Look names: photo-<wall>-<rain|snow|clear>  (clear: a calm night, no rain or sno
   sits on <bg> (a colour from palettes.json or a plaid/photo look folder),
   in the same place and size as the full scene, with the timer small in the
   bottom-right corner (calmer for the eyes). Example: photo-calm-fall-rain_on_navy
+  add _all after the background to let the rain or snow fall over the whole screen,
+  the background too, not just the window. Example: photo-calm-fall-snow_on_navy_all
   <wall> is a colour from simple/palettes.json (painted as a muted, matte
   wall) or a plaid look folder (used as wallpaper).
 
@@ -112,7 +114,7 @@ def wall_img(wall):
 WCROP = (230, 60, 1220, 940)                 # the window frame, cut out of the full scene (x, y, w, h)
 # Same place and size as in the full scene (Soaad, 16 Dec: calmer for the eyes than the big window on the right).
 FX, FY, FW, FH = WCROP
-FRAME = {'bg': None}                         # path of the background picture when the window-only option is on
+FRAME = {'bg': None, 'all': False}   # all: the rain/snow falls over the whole screen                         # path of the background picture when the window-only option is on
 
 
 def frame_bg(name, out):
@@ -268,8 +270,11 @@ def base_loop(tmp, kind, out, seconds=None):
             *(['-loop', '1', '-framerate', str(FPS), '-i', FRAME['bg']] if FRAME['bg'] else []),
             '-filter_complex',
             f'[1:v]setpts=(PTS-STARTPTS)/{speed},fps={FPS},crop={cw}:{ch}:{cx}:{cy},scale={sw}:{sh}:flags=lanczos[h];'
-            f'[0:v][h]overlay={HOG_AT[0]}:{HOG_AT[1]}[a];[a][2:v]overlay[b];[b][3:v]overlay[c];[c][4:v]overlay'
-            + ('[g];' + framed_filter('g', 5) if FRAME['bg'] else '') + ',format=yuv420p',
+            f'[0:v][h]overlay={HOG_AT[0]}:{HOG_AT[1]}[a];[a][2:v]overlay[b];'
+            + (f'[b][4:v]overlay[g];' + framed_filter('g', 5, 'fr') + ';[fr][3:v]overlay'      # weather on top of everything
+               if FRAME['all'] else
+               '[b][3:v]overlay[c];[c][4:v]overlay' + ('[g];' + framed_filter('g', 5) if FRAME['bg'] else ''))
+            + ',format=yuv420p',
             '-t', str(seconds), '-r', str(FPS), '-c:v', 'libx264', '-preset', 'fast', '-crf', '16', '-g', '2400', out])
 
 
@@ -279,9 +284,12 @@ def still(tmp, kind, at):
     im = Image.open(tmp / f"room_{'break' if kind == 'hello' else kind}.png").convert('RGBA')
     hog = Image.open(f).convert('RGBA').crop((cx, cy, cx + cw, cy + ch)).resize(size, Image.LANCZOS)
     im.alpha_composite(shadow_of(hog, 14, .45), (HOG_AT[0] + 18, HOG_AT[1] + 16)); im.alpha_composite(hog, HOG_AT)
-    im.alpha_composite(Image.open(tmp / 'front.png')); im.alpha_composite(Image.open(tmp / 'weather/f00031.png'))
+    im.alpha_composite(Image.open(tmp / 'front.png'))
+    if not FRAME['all']: im.alpha_composite(Image.open(tmp / 'weather/f00031.png'))
     im.alpha_composite(Image.open(tmp / 'grain.png'))
-    return frame_still(im)
+    im = frame_still(im)
+    if FRAME['all']: im.alpha_composite(Image.open(tmp / 'weather/f00031.png'))
+    return im
 
 
 # ---------- the welcome opening: she waves from her sofa and says hi ----------
@@ -338,9 +346,11 @@ def welcome_piece(tmp, out, first_focus):
             *(['-loop', '1', '-framerate', str(FPS), '-i', FRAME['bg']] if FRAME['bg'] else []),
             '-filter_complex',
             f'[1:v]fps={FPS},crop={cw}:{ch}:{cx}:{cy},scale={sw}:{sh}:flags=lanczos[h];'
-            f'[0:v][h]overlay={HOG_AT[0]}:{HOG_AT[1]}:eof_action=repeat[a];[a][2:v]overlay[b];[b][3:v]overlay[c];[c][4:v]overlay[d];'
+            f'[0:v][h]overlay={HOG_AT[0]}:{HOG_AT[1]}:eof_action=repeat[a];[a][2:v]overlay[b];'
+            + ('[b][4:v]overlay[d];' if FRAME['all'] else '[b][3:v]overlay[c];[c][4:v]overlay[d];') +
             f'[5:v]fps={FPS}[bb];[d][bb]overlay=eof_action=pass[e0];'
-            + (framed_filter('e0', 7, 'e') + ';' if FRAME['bg'] else '[e0]null[e];') +
+            + (framed_filter('e0', 7, 'e1') + ';[e1][3:v]overlay[e];' if FRAME['all'] else
+               framed_filter('e0', 7, 'e') + ';' if FRAME['bg'] else '[e0]null[e];') +
             f'[6:v]format=rgba,fade=in:st={WELCOME_LEN - 0.7}:d=0.7:alpha=1[f];[e][f]overlay=format=auto,format=yuv420p',
             '-t', str(WELCOME_LEN), *rp.ENC, str(out)])
 
@@ -355,6 +365,8 @@ def render(a, out):
         raise SystemExit('photo cabin weather: rain, snow or clear')
     snow = weather == 'snow'; tmp = Path(tempfile.mkdtemp())
     build(wall, snow, tmp, weather == 'clear')
+    if on.endswith('_all'):
+        on = on[:-4]; FRAME['all'] = bool(on)
     if on:      # window only: the plank wall becomes a colour or a plaid/photo; the timer stays in its corner
         frame_bg(on, tmp / 'frame_bg.png'); FRAME['bg'] = str(tmp / 'frame_bg.png')
     total = a.rounds * (a.focus + a.brk) - (a.brk if a.no_last_break else 0)
