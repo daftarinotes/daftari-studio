@@ -283,6 +283,11 @@ def build(wall='#EADBC5', left='#DCC9AE', fire_png='/tmp/fcv/fire2_cream.png', h
     da = np.array(deco); dk = (da[..., :3].astype(int).sum(-1) < 180) & (np.arange(da.shape[0])[:, None] > 150)
     da[dk, 3] = 0; deco = Image.fromarray(da, 'RGBA')          # drop the dark arch top that peeked over the shelf
     warp(im, deco, [P(.2, vv(542), hh(62)), P(.2, vv(1363), hh(62)), P(.2, vv(1363), hh(296)), P(.2, vv(542), hh(296))])
+    # a pine garland along the front edge of the mantle shelf
+    PPM_G = 620; gl_w = int((mv1 - mv0 + .2) * PPM_G); gs = Image.new('RGBA', (gl_w, 300), (0, 0, 0, 0))
+    garland(gs, 40, gl_w - 40, 150)
+    top_h, bot_h = mh1 - .015 + 150 / PPM_G, mh1 - .015 - 150 / PPM_G
+    warp(im, gs, [P(md + .01, mv1 + .1, top_h), P(md + .01, mv0 - .1, top_h), P(md + .01, mv0 - .1, bot_h), P(md + .01, mv1 + .1, bot_h)])
     # an original hanging plant near the corner, hung from the ceiling
     import plant as PL
     pl = PL.plant(); sc_ = .74; pl = pl.resize((int(pl.width * sc_), int(pl.height * sc_)), Image.LANCZOS)
