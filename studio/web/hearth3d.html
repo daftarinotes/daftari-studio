@@ -4,7 +4,7 @@
 <script>
 /* Cozy fire scenes in the study buddy's style. ?brick | ?stove | ?cottage, colours in the hash.
    draw(t) loops every 8 s. */
-const QS=location.search.slice(1).split('&'), T=THREE, V=T.Vector3, SCENE=(QS[0]||'brick'), CAT=QS.find(q=>q.startsWith('cat'));
+const QS=location.search.slice(1).split('&'), T=THREE, V=T.Vector3, SCENE=(QS[0]||'brick'), CAT=QS.find(q=>q.startsWith('cat')), NOLOG=QS.includes('nolog'), FLAT=QS.includes('flat');
 const PAL=Object.assign({outer:'#E2552B',mid:'#F59A2E',inner:'#FFD166',core:'#FFF3C4',glow:'#FFB347',bark:'#6B4226',bark2:'#8A5A36',ring:'#D9A86C',
   brick:'#B5523F',brick2:'#9E4535',mortar:'#E9D8C4',wood:'#7A4E2E',wood2:'#5E3B22',stone:'#C9C0B2',metal:'#3A3633',body:'#7FB3A8',accent:'#D8635C',
   plaster:'#F1E4CF',rug:'#E9D2B8',books:['#3F6BC4','#D8635C','#E9C46A','#5D8A6B'],sparks:['#FFD166','#F59A2E','#FFF3C4']},
@@ -66,7 +66,7 @@ if(SCENE==='brick'){
   // hearth slab, mantel beam
   box(4.8,.28,1.6,mat(PAL.stone),0,-.14,.25); box(5.0,.32,1.3,mat(PAL.wood),0,3.16,.1);
   // fire on its logs, with a little iron grate in front
-  log(1.5,.16,0,.2,-.05,.25); log(1.5,.16,0,.2,.1,-.25); log(1.3,.14,0,.45,.0,Math.PI/2,.1);
+  log(1.5,.16,0,.2,-.05,.25); log(1.5,.16,0,.2,.1,-.25); if(!NOLOG) log(1.3,.14,0,.45,.0,Math.PI/2,.1);   // nolog: no log facing us
   fire(0,.25,0,.62); addSparks(0,1.0,.1,1.0,1.3,10);
   for(let i=0;i<7;i++){const b=cyl(.03,.03,.5,mat(PAL.metal),-.75+i*.25,.25,.42,8)} cyl(.035,.035,1.6,mat(PAL.metal),0,.5,.42,8).rotation.z=Math.PI/2;
   // mantel: books, the red-band cup on its saucer, a plant, candles
@@ -129,9 +129,10 @@ if(SCENE==='cottage'){
   // chunky wooden beam with knots, stone hearth
   const bt=tex(256,64,(g,w,h)=>{g.fillStyle=PAL.wood;g.fillRect(0,0,w,h);g.strokeStyle=PAL.wood2;g.lineWidth=3;for(let y=8;y<h;y+=12){g.beginPath();for(let x=0;x<=w;x+=8)g.lineTo(x,y+Math.sin(x*.05+y)*2);g.stroke()}g.fillStyle=PAL.wood2;g.beginPath();g.ellipse(70,32,9,6,0,0,7);g.fill();g.beginPath();g.ellipse(190,24,7,5,0,0,7);g.fill()});
   box(5.2,.42,1.35,mat('#fff',{map:bt}),0,3.2,.12);
-  for(let i=0;i<9;i++){const s=ol(new T.Mesh(new T.SphereGeometry(.32,14,10),mat(new T.Color(PAL.stone).offsetHSL(0,0,(rr()-.5)*.08))),1.05);s.scale.set(1.3,.42,1.0);s.position.set(-2.4+i*.6,0,.6);scene.add(s)}
+  if(FLAT) box(5.0,.24,1.3,mat(PAL.stone),0,-.04,.45);   // flat: a plain hearth instead of the round stones
+  else for(let i=0;i<9;i++){const s=ol(new T.Mesh(new T.SphereGeometry(.32,14,10),mat(new T.Color(PAL.stone).offsetHSL(0,0,(rr()-.5)*.08))),1.05);s.scale.set(1.3,.42,1.0);s.position.set(-2.4+i*.6,0,.6);scene.add(s)}
   // fire, a teapot and plants on the beam, paper stars hanging from it
-  log(1.6,.17,0,.2,-.05,.3); log(1.6,.17,0,.2,.12,-.3); log(1.4,.15,0,.47,.02,Math.PI/2,-.08);
+  log(1.6,.17,0,.2,-.05,.3); log(1.6,.17,0,.2,.12,-.3); if(!NOLOG) log(1.4,.15,0,.47,.02,Math.PI/2,-.08);
   fire(0,.25,0,.7); addSparks(0,1.1,.15,1.2,1.4,12);
   const tp=new T.Group();scene.add(tp);tp.position.set(-1.6,3.75,.15);
   const tb=ol(new T.Mesh(new T.SphereGeometry(.36,20,14),mat(PAL.books[0])),1.05);tb.scale.set(1,.85,1);tp.add(tb);
@@ -169,7 +170,8 @@ if(CAT){
   const paw=(z)=>{const g=new T.Group();g.position.set(-.48,.07,z);const l=ol(new T.Mesh(new T.CylinderGeometry(.065,.065,.24,10),cream),1.08);l.rotation.z=Math.PI/2;l.position.x=-.12;g.add(l);const toe=ol(new T.Mesh(new T.SphereGeometry(.075,12,10),cream),1.08);toe.position.x=-.25;toe.scale.set(1.1,.8,1);g.add(toe);cat.add(g);return g};
   const p1=paw(.5), p2=paw(.28);
   cat.userData={body,head,p1,tip};
-  cat.position.set(-1.45,0,.85); cat.rotation.y=.25; cat.scale.setScalar(1.25);
+  if(SCENE==='none'){cat.position.set(0,0,0); cat.rotation.y=.25; cat.scale.setScalar(3)}   // the cat on her own, to place on the rug
+  else {cat.position.set(-1.45,0,.85); cat.rotation.y=.25; cat.scale.setScalar(1.25)}
 }
 const cam=new T.PerspectiveCamera(30,16/9,.1,80);
 cam.position.set(target.x+R*Math.sin(yaw)*Math.cos(pitch),target.y+R*Math.sin(pitch),target.z+R*Math.cos(yaw)*Math.cos(pitch)); cam.lookAt(target);
