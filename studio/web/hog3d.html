@@ -59,14 +59,15 @@ const hoodTex=tex(1024,512,(g,w,h)=>{g.fillStyle=PAL.hood;g.fillRect(0,0,w,h);g.
   for(let i=0;i<30;i++){const x=r2()*w, y0=h*(.04+r2()*.18), len=h*(.18+r2()*.32), bend=(r2()-.5)*30;
     g.lineWidth=2+r2()*3;g.globalAlpha=.45+r2()*.45;g.beginPath();g.moveTo(x,y0);g.quadraticCurveTo(x+bend,y0+len*.5,x+bend*.4,y0+len);g.stroke()}});
 const hood=ol(new T.Mesh(new T.LatheGeometry(prof,48),mat('#fff',{map:hoodTex})),1.02); head.add(hood);
-const face=ol(S(.58,PAL.face,30,24),1.02); face.scale.set(1.16,.82,.26); face.position.set(0,-.04,.9); head.add(face);
-const low=S(.5,'#E6D2B6',28,18); low.scale.set(1.15,.5,.16); low.position.set(0,-.27,.97); head.add(low);   // the beige lower face
-for(const x of [-.42,.42]){const e=ol(S(.15,PAL.face),1.05);e.position.set(x,.38,.82);head.add(e);const ei=S(.085,'#E3D2BA');ei.scale.z=.5;ei.position.set(x,.38,.95);head.add(ei)}
-const fz=1.03;
-for(const x of [-.25,.25]){const ey=S(.07,'#1E1614',14,12);ey.scale.set(.85,1.25,.5);ey.position.set(x,-.13,fz);head.add(ey);
-  const ck=S(.12,'#F2A0A0',16,12);ck.scale.set(1.1,.75,.3);ck.position.set(x*1.85,-.21,fz-.06);head.add(ck)}
-const nose=S(.035,'#8A5A48',10,8); nose.position.set(0,-.19,fz+.04); head.add(nose);
-const mouth=new T.Mesh(new T.TorusGeometry(.028,.008,6,10,Math.PI),basic(INK)); mouth.position.set(0,-.25,fz+.03); mouth.rotation.z=Math.PI; head.add(mouth);
+const face=ol(S(.52,'#FBF5EC',30,24),1.02); face.scale.set(1.08,.92,.26); face.position.set(0,0,.9); head.add(face);   // bright cream upper face
+const low=S(.52,'#E8D3B6',30,20); low.scale.set(1.04,.5,.14); low.position.set(0,-.26,.97); head.add(low);   // the darker beige lower face
+const chin=S(.5,'#DCC3A2',24,16); chin.scale.set(.8,.22,.1); chin.position.set(0,-.41,.99); head.add(chin);   // a little shadow at the chin
+for(const x of [-.36,.36]){const e=ol(S(.12,'#FBF5EC'),1.06);e.position.set(x,.4,.84);head.add(e);const ei=S(.065,'#E2CBAA');ei.scale.z=.5;ei.position.set(x,.4,.95);head.add(ei)}
+const fz=1.04;
+for(const x of [-.27,.27]){const ey=S(.055,'#1E1614',14,12);ey.scale.set(.9,1.2,.45);ey.position.set(x,-.19,fz);head.add(ey);
+  const ck=S(.15,'#F29C9C',16,12);ck.scale.set(1.15,.8,.25);ck.position.set(x*1.72,-.23,fz-.1);head.add(ck)}
+const nose=S(.025,'#B07868',10,8); nose.scale.set(1.2,.8,.6); nose.position.set(0,-.24,fz+.03); head.add(nose);
+const mouth=new T.Mesh(new T.TorusGeometry(.02,.006,6,10,Math.PI),basic('#6A4A40')); mouth.position.set(0,-.29,fz+.02); mouth.rotation.z=Math.PI; head.add(mouth);
 head.rotation.x=.1; head.scale.setScalar(.95);
 
 // a proper open book in her lap: cover, two thick page blocks with lines, a spine
