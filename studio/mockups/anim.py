@@ -3,7 +3,7 @@ the firelight breathes on the walls, the cat breathes, and the hedgehog reads an
 Everything moves slowly and calmly. Writes a short preview mp4 with the fireplace sound."""
 import sys, math, random, subprocess, os
 import numpy as np, cv2
-from PIL import Image, ImageDraw, ImageFont, ImageChops
+from PIL import Image, ImageDraw, ImageFont, ImageChops, ImageFilter
 sys.path.insert(0, '/tmp/fcv'); sys.path.insert(0, '/tmp/sh'); sys.path.insert(0, '/home/claude/daftari-studio/studio')
 import room3 as RM, room as R
 from short import f, NUM, TXT
@@ -54,21 +54,55 @@ sparks = []                                    # (x, y, vx, vy, born, life, size
 next_pop = 2.0
 INK = (0x2A, 0x1F, 0x1B, 255)
 
-def tongue(d, cx, base, w, h, sway, col):
+def tongue_pts(cx, base, w, h, sway):
     pts = []
     for i in range(73):
         th = 2 * math.pi * i / 72
         up = (1 + math.cos(th)) / 2                            # 1 at the tip, 0 at the round bottom
         x = cx + w * math.sin(th) * abs(math.sin(th / 2)) ** 1.6 + sway * up * up
-        y = base - h * up
-        pts.append((x * SS, y * SS))
-    d.polygon(pts, fill=col + (255,))
+        pts.append((x * SS, (base - h * up) * SS))
+    return pts
+
+def tongue(L, cx, base, w, h, sway, col):
+    """One flame tongue with a soft lit side and a darker side, so it reads round instead of flat."""
+    d = ImageDraw.Draw(L)
+    d.polygon(tongue_pts(cx, base, w, h, sway), fill=tuple(int(c * .8) for c in col) + (255,))          # shadow side
+    d.polygon(tongue_pts(cx - w * .16, base, w * .78, h * .97, sway), fill=col + (255,))                  # main body
+    hi = (min(255, col[0] + 12), min(255, col[1] + 38), col[2])
+    d.polygon(tongue_pts(cx - w * .32, base - h * .04, w * .34, h * .72, sway * .9), fill=hi + (255,))     # light catching the near side
+
+def firebox():
+    """The inside of the fireplace: a back wall, two side walls in perspective and a floor of ash."""
+    L = Image.new('RGBA', (FW * SS, FH * SS), (0, 0, 0, 0)); d = ImageDraw.Draw(L)
+    ox0, ox1, oy0, oy1 = 195, 512, 88, 412                  # the opening
+    bx0, bx1, by0, by1 = 250, 458, 118, 372                 # the back wall, smaller and higher (further away)
+    S2 = lambda pts: [(x * SS, y * SS) for x, y in pts]
+    d.polygon(S2([(ox0, oy0), (bx0, by0), (bx0, by1), (ox0, oy1)]), fill=(0x4E, 0x33, 0x29, 255))     # left side wall (lit)
+    d.polygon(S2([(ox1, oy0), (bx1, by0), (bx1, by1), (ox1, oy1)]), fill=(0x3C, 0x28, 0x21, 255))     # right side wall
+    d.polygon(S2([(bx0, by0), (bx1, by0), (bx1, by1), (bx0, by1)]), fill=(0x30, 0x22, 0x1D, 255))     # back wall
+    for k in range(1, 9):                                    # bricks on the back wall
+        y = by0 + (by1 - by0) * k / 9; d.line(S2([(bx0, y), (bx1, y)]), fill=(0x26, 0x1A, 0x16, 255), width=2 * SS)
+        for j in range(5):
+            x = bx0 + (bx1 - bx0) * (j + .5 * (k % 2)) / 5; d.line(S2([(x, y), (x, y - (by1 - by0) / 9)]), fill=(0x26, 0x1A, 0x16, 255), width=2 * SS)
+    for k in range(1, 8):                                    # brick lines on the side walls follow the perspective
+        u = k / 8
+        d.line(S2([(ox0, oy0 + (oy1 - oy0) * u), (bx0, by0 + (by1 - by0) * u)]), fill=(0x3A, 0x26, 0x1F, 255), width=2 * SS)
+        d.line(S2([(ox1, oy0 + (oy1 - oy0) * u), (bx1, by0 + (by1 - by0) * u)]), fill=(0x2C, 0x1D, 0x18, 255), width=2 * SS)
+    d.polygon(S2([(ox0, oy1), (bx0, by1), (bx1, by1), (ox1, oy1)]), fill=(0x6A, 0x3E, 0x2A, 255))     # floor
+    return L
+FIREBOX = None
+GLOWB = None
 
 def logs(d, which):
     for (x0, y0, x1, y1) in [((282, 380, 458, 374),), ((244, 410, 482, 400),)][which]:
         ang = math.atan2(y1 - y0, x1 - x0); nx, ny = -math.sin(ang) * 19, math.cos(ang) * 19
         poly = [(x0 + nx, y0 + ny), (x1 + nx, y1 + ny), (x1 - nx, y1 - ny), (x0 - nx, y0 - ny)]
-        d.polygon([(x * SS, y * SS) for x, y in poly], fill=(0x9A, 0x4E, 0x22, 255), outline=INK, width=3 * SS)
+        d.polygon([(x * SS, y * SS) for x, y in poly], fill=(0x9A, 0x4E, 0x22, 255))
+        sh = [(x0 - nx * .15, y0 - ny * .15), (x1 - nx * .15, y1 - ny * .15), (x1 - nx, y1 - ny), (x0 - nx, y0 - ny)]
+        d.polygon([(x * SS, y * SS) for x, y in sh], fill=(0x6E, 0x34, 0x16, 255))                  # underside in shadow
+        hl = [(x0 + nx * .55, y0 + ny * .55), (x1 + nx * .55, y1 + ny * .55), (x1 + nx * .95, y1 + ny * .95), (x0 + nx * .95, y0 + ny * .95)]
+        d.polygon([(x * SS, y * SS) for x, y in hl], fill=(0xE0, 0x7A, 0x3A, 255))                  # glowing top lit by the flames
+        d.polygon([(x * SS, y * SS) for x, y in poly], outline=INK, width=3 * SS)
         for k in (-.4, .35):                                    # bark lines
             d.line([((x0 + nx * k + (x1 - x0) * .08) * SS, (y0 + ny * k + (y1 - y0) * .08) * SS), ((x1 + nx * k - (x1 - x0) * .12) * SS, (y1 + ny * k - (y1 - y0) * .12) * SS)], fill=(0x74, 0x36, 0x16, 255), width=3 * SS)
         ex, ey = x1, y1                                         # the cut end
@@ -77,12 +111,21 @@ def logs(d, which):
 
 def fire_layer(t):
     global next_pop
-    L = Image.new('RGBA', (FW * SS, FH * SS), (0, 0, 0, 0)); d = ImageDraw.Draw(L)
+    global GLOWB, FIREBOX
+    if FIREBOX is None: FIREBOX = firebox()
+    L = FIREBOX.copy()
+    if GLOWB is None:                                        # warm light the fire throws on the inside walls
+        g = Image.new('L', L.size, 0); ImageDraw.Draw(g).ellipse(((FX0 - 190) * SS, (FBASE - 260) * SS, (FX0 + 190) * SS, (FBASE + 40) * SS), fill=255)
+        GLOWB = g.filter(ImageFilter.GaussianBlur(60 * SS))
+    fl = .75 + .15 * math.sin(2 * math.pi * .8 * t) + .1 * math.sin(2 * math.pi * 1.9 * t + 1)
+    gl = Image.new('RGBA', L.size, (0xFF, 0x8A, 0x2E, 0)); gl.putalpha(ImageChops.multiply(GLOWB.point(lambda q: int(q * .55 * fl)), FIREBOX.getchannel('A')))
+    L.alpha_composite(gl); d = ImageDraw.Draw(L)
     logs(d, 0)
     for (col, w, h, ox, ph) in TONGUES:
         n = 1 + .11 * math.sin(2 * math.pi * .8 * t + ph) + .07 * math.sin(2 * math.pi * 1.5 * t + ph * 2.3) + .04 * math.sin(2 * math.pi * 2.6 * t + ph * .7)
         sway = 9 * math.sin(2 * math.pi * .5 * t + ph) + 4 * math.sin(2 * math.pi * 1.2 * t + ph)
-        tongue(d, FX0 + ox + 2 * math.sin(2 * math.pi * .7 * t + ph), FBASE, w * (1 + .04 * math.sin(2 * math.pi * 1.1 * t + ph)), h * n, sway, col)
+        tongue(L, FX0 + ox + 2 * math.sin(2 * math.pi * .7 * t + ph), FBASE, w * (1 + .04 * math.sin(2 * math.pi * 1.1 * t + ph)), h * n, sway, col)
+    d = ImageDraw.Draw(L)
     logs(d, 1)
     # rising embers and the odd crackle pop
     if rnd.random() < 2.2 / FPS:
@@ -161,11 +204,15 @@ def hog_frame(t):
     c = c.crop(HB).resize((round((HB[2] - HB[0]) * HS), hh), Image.BILINEAR)
     return np.array(c)
 
+CS = 340 / (1296 - 566); CB = (540, 490, 1310, 870)
+CAT_POS = (round(cat_pos[0] + (CB[0] - 566) * CS), round(cat_pos[1] + (CB[1] - 511) * CS))
+_cat_cache = {}
 def cat_frame(t):
-    s = 1 + .022 * math.sin(2 * math.pi * t / 4.6)
-    h0, w0 = cat_np.shape[:2]; nh = round(h0 * s)
-    im = cv2.resize(cat_np, (w0, nh), interpolation=cv2.INTER_LINEAR)
-    return im, (cat_pos[0], cat_pos[1] + h0 - nh)
+    i = int(round(t * FPS)) % 240                 # the 3D cat loops every 8 s: breathing, tail sway, a dreaming paw kick
+    if i not in _cat_cache:
+        im = Image.open(A + 'cat/c_%03d.png' % i).crop(CB)
+        _cat_cache[i] = np.array(im.resize((round(im.width * CS), round(im.height * CS)), Image.LANCZOS))
+    return _cat_cache[i], CAT_POS
 
 # ---- 7. vignette and timer
 v = np.array(R.blurmask(lambda dd, s: dd.ellipse((-200 / s, -160 / s, (W + 200) / s, (H + 160) / s), fill=255), 16, 1, 8)).astype(np.float32)

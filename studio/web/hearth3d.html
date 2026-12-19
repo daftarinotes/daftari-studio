@@ -166,6 +166,13 @@ if(CAT){
   // tail curled round the front, and two front paws, one of them twitches
   const tc=new T.CatmullRomCurve3([new V(.6,.12,-.15),new V(.55,.08,.35),new V(.1,.07,.52),new V(-.35,.07,.5)]);
   const tail=ol(new T.Mesh(new T.TubeGeometry(tc,24,.075,10),fur),1.06); cat.add(tail);
+  window.__tail=(t)=>{   // the tail tip sways slowly in her sleep, with a lazy flick now and then
+    const fl=t>2.0&&t<3.2?Math.sin((t-2.0)/1.2*Math.PI):0;
+    const sw=Math.sin(W(1)*t), sw2=Math.sin(W(2)*t+.8);
+    const end=new V(-.02+.06*sw2-.05*fl,.07+.04*Math.max(0,sw)+.12*fl,.56+.06*sw+.08*fl);
+    const mid=new V(.3,.07+.01*Math.max(0,sw)+.02*fl,.56+.02*sw);
+    const g=new T.TubeGeometry(new T.CatmullRomCurve3([new V(.6,.12,-.15),new V(.55,.08,.35),mid,end]),24,.075,10);
+    tail.geometry.dispose(); tail.geometry=g; tail.children[0].geometry=g; return end};
   const tip=ol(new T.Mesh(new T.SphereGeometry(.085,12,10),dark),1.06); tip.position.set(-.35,.07,.5); cat.add(tip);
   const paw=(z)=>{const g=new T.Group();g.position.set(-.48,.07,z);const l=ol(new T.Mesh(new T.CylinderGeometry(.065,.065,.24,10),cream),1.08);l.rotation.z=Math.PI/2;l.position.x=-.12;g.add(l);const toe=ol(new T.Mesh(new T.SphereGeometry(.075,12,10),cream),1.08);toe.position.x=-.25;toe.scale.set(1.1,.8,1);g.add(toe);cat.add(g);return g};
   const p1=paw(.5), p2=paw(.28);
@@ -190,7 +197,7 @@ function draw(t){
     u.body.scale.y=.55*(1+.035*Math.sin(W(2)*t));                         // slow breathing, 4 s a breath
     const tw=t>5.0&&t<5.9?Math.sin((t-5.0)/.9*Math.PI*3)*Math.sin((t-5.0)/.9*Math.PI):0;   // a little dreaming kick once a loop
     u.p1.rotation.set(0,.25*tw,.18*Math.abs(tw)); u.p1.position.x=-.48-.05*Math.abs(tw);
-    u.tip.position.y=.07+.03*Math.max(0,Math.sin(W(1)*t)); u.head.rotation.z=-.12+.015*Math.sin(W(2)*t+.6)}
+    u.tip.position.copy(window.__tail(t)); u.head.rotation.z=-.12+.015*Math.sin(W(2)*t+.6)}
   renderer.render(scene,cam);
 }
 window.draw=draw; draw(0);
