@@ -33,7 +33,7 @@ const rbox=(w,h,d,m,x,y,z,r=.18)=>{const g=new T.BoxGeometry(w,h,d,4,4,4);const 
 rbox(3.6,.7,2.6,cm2,0,.75,0,.12);            // base
 rbox(3.0,.4,2.25,cm,0,1.3,.14,.16);           // seat cushion
 rbox(3.6,3.3,.62,cm,0,2.75,-1.1,.26);          // a tall back
-for(const x of [-1.6,1.6]){rbox(.56,.8,2.55,cm,x,1.52,.02,.22); const a=ol(new T.Mesh(new T.CylinderGeometry(.34,.34,2.55,20),cm),1.03);a.rotation.x=Math.PI/2;a.position.set(x,1.98,.02);chair.add(a)}
+const armParts=[];for(const x of [-1.6,1.6]){const ab=rbox(.56,.8,2.55,cm,x,1.52,.02,.22); const a=ol(new T.Mesh(new T.CylinderGeometry(.34,.34,2.55,20),cm),1.03);a.rotation.x=Math.PI/2;a.position.set(x,1.98,.02);chair.add(a);ab.userData.arm=x;a.userData.arm=x;armParts.push(ab,a)}
 for(const [x,z] of [[-1.55,1.1],[1.55,1.1],[-1.55,-1.1],[1.55,-1.1]]){const l=ol(new T.Mesh(new T.CylinderGeometry(.08,.06,.42,10),mat(PAL.leg)),1.1);l.position.set(x,.21,z);chair.add(l)}
 
 
@@ -146,6 +146,10 @@ function arm(k){const sh=new V(1.0*k,1.45,.6), el=new V(1.1*k,.92,1.02), hd=new 
 arm(-1); arm(1);
 
 root.rotation.y=parseFloat(Q.get('yaw')||'.75');
+const LAYER=Q.get('layer')||'all';
+if(LAYER==='chair'){hog.visible=false}
+if(LAYER==='front'){for(const c of chair.children) c.visible=!!(armParts.includes(c)&&c.userData.arm>0);
+  for(const c of hog.children) c.visible=!!(c===blanket||c===book||(c.geometry&&c.geometry.type==='CylinderGeometry'&&c.material&&c.material.color&&c.material.color.getHexString()==='b5513a'))}
 const cam=new T.PerspectiveCamera(30,1,.1,80); cam.position.set(0,4.0,14.2); cam.lookAt(0,2.4,0);
 function draw(t){
   body.scale.y=1.0*(1+.012*Math.sin(W(2)*t)); head.position.y=2.6+.012*Math.sin(W(2)*t);
