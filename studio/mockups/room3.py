@@ -56,6 +56,30 @@ def window_flat(wall):
     d.rounded_rectangle((0, bot - 10, w + 2 * m, bot + 50), 10, fill=(0x6E, 0x4A, 0x34, 255), outline=INKC + (255,), width=6)
     return L
 
+def cabin_wall():
+    """Horizontal wooden boards, like a cabin wall, drawn straight on (5.6 m x 4.2 m)."""
+    import random
+    rnd = random.Random(7); ppm = 300; w, h = int(5.6 * ppm), int(4.2 * ppm)
+    L = Image.new('RGB', (w, h), (0x3A, 0x22, 0x16)); d = ImageDraw.Draw(L)
+    bh = int(.21 * ppm); y = 0
+    tones = [(0x9A, 0x62, 0x3C), (0x8E, 0x58, 0x35), (0xA4, 0x6B, 0x42), (0x86, 0x52, 0x31)]
+    while y < h:
+        x = -rnd.randint(0, 600)
+        while x < w:
+            ln = rnd.randint(500, 1100); c = rnd.choice(tones)
+            d.rectangle((x + 3, y + 4, x + ln - 3, y + bh - 4), fill=c)
+            for _ in range(9):                         # wood grain
+                gy = y + rnd.randint(10, bh - 10); cc = tuple(max(0, v - rnd.randint(12, 26)) for v in c)
+                pts = [(xx, gy + 3 * math.sin(xx / rnd.randint(40, 90))) for xx in range(x + 8, x + ln - 8, 12)]
+                if len(pts) > 1: d.line(pts, fill=cc, width=2)
+            if rnd.random() < .35:                     # a knot
+                kx, ky = x + rnd.randint(60, ln - 60), y + bh // 2 + rnd.randint(-10, 10)
+                d.ellipse((kx - 14, ky - 8, kx + 14, ky + 8), fill=tuple(v - 35 for v in c))
+            d.line([(x + 3, y + 6), (x + ln - 3, y + 6)], fill=tuple(min(255, v + 22) for v in c), width=3)   # lit top edge
+            x += ln
+        y += bh
+    return L
+
 def rug_flat():
     """A top-down rug (plum and rose with a cream border and a diamond in the middle)."""
     w, h = 1250, 900
@@ -88,7 +112,7 @@ def box_faces(art, crop, v0, v1, h0, h1, dep, side_col, top_col, show_top):
     return out
 
 def build(wall='#EADBC5', left='#DCC9AE', fire_png='/tmp/fcv/fire2_cream.png', hog_png='/tmp/fcv/hogread_olive.png',
-          cat_png='/tmp/fcv/cat_ginger.png', glow='#F59A2E', stone='#D9C4A0', out='/tmp/fcv/corner.jpg', frame_only=False, paper=None):
+          cat_png='/tmp/fcv/cat_ginger.png', glow='#F59A2E', stone='#D9C4A0', out='/tmp/fcv/corner.jpg', frame_only=False, paper=None, cabin=False):
     im = Image.new('RGBA', (W, H), hexc(wall) + (255,))
     cx_ = P(0, 0, 0)[0]
     # left wall (the corner is a straight up and down line)
@@ -96,13 +120,15 @@ def build(wall='#EADBC5', left='#DCC9AE', fire_png='/tmp/fcv/fire2_cream.png', h
     if paper:                                       # plaid wallpaper on both walls, in perspective
         t0 = Image.open('/home/claude/daftari-studio/studio/looks/%s/background.jpg' % paper).convert('RGB')
         t0 = t0.resize((t0.width * 2 // 3, t0.height * 2 // 3), Image.LANCZOS); ppm_ = 300
-        for (wu, wh, quad, dim) in ((5.6, 4.2, [P(0, 0, 4.2), P(5.6, 0, 4.2), P(5.6, 0, 0), P(0, 0, 0)], 0),
-                                     (2.8, 4.2, [P(0, 2.8, 4.2), P(0, 0, 4.2), P(0, 0, 0), P(0, 2.8, 0)], .14)):
+        walls = [] if cabin else [(5.6, 4.2, [P(0, 0, 4.2), P(5.6, 0, 4.2), P(5.6, 0, 0), P(0, 0, 0)], 0)]
+        for (wu, wh, quad, dim) in walls + [
+                                     (2.8, 4.2, [P(0, 2.8, 4.2), P(0, 0, 4.2), P(0, 0, 0), P(0, 2.8, 0)], .14)]:
             pp = Image.new('RGB', (int(wu * ppm_), int(wh * ppm_)))
             for i in range(0, pp.width, t0.width):
                 for j in range(0, pp.height, t0.height): pp.paste(t0, (i, j))
             if dim: pp = Image.blend(pp, Image.new('RGB', pp.size, (30, 18, 14)), dim)
             warp(im, pp, quad)
+    if cabin: warp(im, cabin_wall(), [P(0, 0, 4.2), P(5.6, 0, 4.2), P(5.6, 0, 0), P(0, 0, 0)])
     # floor: planks along the back wall, tiled so they stay crisp
     t = Image.open(R.PC + 'floor.jpg').convert('RGB').rotate(90, expand=True)
     t = t.resize((t.width * 2 // 3, t.height * 2 // 3), Image.LANCZOS)
@@ -168,5 +194,5 @@ def build(wall='#EADBC5', left='#DCC9AE', fire_png='/tmp/fcv/fire2_cream.png', h
 
 if __name__ == '__main__':
     import sys as _s
-    if len(_s.argv) > 1: build(paper=_s.argv[1], out='/tmp/fcv/corner-%s.jpg' % _s.argv[1])
+    if len(_s.argv) > 1: build(paper=_s.argv[1], cabin='cabin' in _s.argv, out='/tmp/fcv/corner-%s%s.jpg' % (_s.argv[1], '-cabin' if 'cabin' in _s.argv else ''))
     else: build()
