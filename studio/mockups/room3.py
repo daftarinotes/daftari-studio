@@ -98,8 +98,6 @@ def garland(L, xa, xb, y):
     import random
     rnd = random.Random(11); d = ImageDraw.Draw(L)
     path = [(x, y + 6 * math.sin(x / 70)) for x in range(int(xa) + 20, int(xb) - 19, 10)]
-    for end, sgn in ((xa + 30, 1), (xb - 30, -1)):        # the two ends droop over the sides
-        for k in range(1, 24): path.insert(0 if sgn == 1 else len(path), (end + sgn * 4 * math.sin(k / 4), y + k * 11))
     greens = [(0x1F, 0x4A, 0x2E), (0x2C, 0x5E, 0x38), (0x3B, 0x72, 0x43), (0x17, 0x3B, 0x25)]
     for _ in range(3):
         for (px, py) in path:
@@ -123,11 +121,14 @@ def garland(L, xa, xb, y):
             bx, by = px + rnd.uniform(-8, 8), py + rnd.uniform(-2, 8)
             d.ellipse((bx - 21, by - 21, bx + 21, by + 21), fill=(0xD9, 0x9A, 0x3A, 255), outline=(0x7A, 0x4E, 0x18, 255), width=3)
             d.ellipse((bx - 11, by - 12, bx - 3, by - 4), fill=(0xFF, 0xE6, 0xAE, 255))
-    for (px, py) in path[2::4]:                         # warm lights tucked in the branches
-        glow_dot(L, px, py, 13)
+    lights = []; i = rnd.randint(2, 6)                  # warm lights tucked in, uneven spacing and brightness
+    while i < len(path):
+        px, py = path[i]; lights.append((px + rnd.uniform(-8, 8), py + rnd.uniform(-14, 6), rnd.choice((.6, .8, 1, 1, 1.3, 1.7))))
+        i += rnd.randint(7, 15)
+    for (px, py, k) in lights: glow_dot(L, px, py, 12 * k, (255, 205 + int(20 * rnd.random()), 130))
     d = ImageDraw.Draw(L)
-    for (px, py) in path[2::4]:
-        d.ellipse((px - 7, py - 7, px + 7, py + 7), fill=(0xFF, 0xEE, 0xBB, 255))
+    for (px, py, k) in lights:
+        r = 4 + 2.5 * k; d.ellipse((px - r, py - r, px + r, py + r), fill=(0xFF, 0xEE, 0xBB, 255))
 
 def cabin_wall():
     """Horizontal wooden boards, like a cabin wall, drawn straight on (5.6 m x 4.2 m)."""
