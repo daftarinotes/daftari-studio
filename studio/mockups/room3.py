@@ -108,7 +108,7 @@ def build(wall='#EADBC5', left='#DCC9AE', fire_png='/tmp/fcv/fire2_cream.png', h
     # skirting boards so the walls sit on the floor
     for a, b in ((P(0, 0, 0), P(5.3, 0, 0)), (P(0, 0, 0), P(0, 2.6, 0))): pass
     # the window on the back wall, in perspective (its bottom runs parallel to the floor line)
-    wf = window_flat(wall); u0, u1, hb, ht = 1.45, 4.85, .86, 3.05
+    wf = window_flat(wall); u0, u1, hb, ht = 1.0, 4.95, .62, 3.3
     m = 60 / 1300 * (u1 - u0); sill = 60 / 1000 * (ht - hb)
     warp(im, wf, [P(u0 - m, 0, ht), P(u1 + m, 0, ht), P(u1 + m, 0, hb - sill), P(u0 - m, 0, hb - sill)])
     # firelight on the left wall and floor
@@ -124,8 +124,9 @@ def build(wall='#EADBC5', left='#DCC9AE', fire_png='/tmp/fcv/fire2_cream.png', h
     sc = hexc(stone); dark = tuple(int(c * .72) for c in sc)
     wood = (0x86, 0x4D, 0x27); wood_s = tuple(int(c * .7) for c in wood); wood_t = tuple(min(255, int(c * 1.2)) for c in wood)
     faces = []
-    faces += box_faces(art, (597, 370, 1321, 800), vv(1321), vv(597), hh(800), hh(370), .32, dark, sc, False)
-    faces += box_faces(art, (552, 800, 1334, 877), vv(1334), vv(552), 0, hh(800), .48, tuple(int(c * .55) for c in sc), sc, True)
+    STEP = .1
+    faces += box_faces(art, (597, 370, 1321, 800), vv(1321), vv(597), STEP, hh(370), .32, dark, sc, False)
+    faces += box_faces(art, (552, 800, 1334, 877), vv(1334), vv(552), 0, STEP, .48, tuple(int(c * .55) for c in sc), sc, True)
     faces += box_faces(art, (542, 320, 1363, 371), vv(1363), vv(542), hh(371), hh(320), .44, wood_s, wood_t, True)
     for kind, a, b in faces:
         if kind == 'poly': poly(im, a, b)
