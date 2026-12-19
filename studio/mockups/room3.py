@@ -4,7 +4,7 @@ Everything on the walls and floor is projected with that one camera, so the wind
 all line up with the floor lines. The fireplace is a set of boxes that stick out of the left wall."""
 import sys, math
 import numpy as np, cv2
-from PIL import Image, ImageDraw, ImageChops
+from PIL import Image, ImageDraw, ImageChops, ImageFilter
 sys.path.insert(0, '/tmp/fcv'); sys.path.insert(0, '/tmp/sh')
 import room as R
 from short import f, NUM, TXT
@@ -203,6 +203,11 @@ def build(wall='#EADBC5', left='#DCC9AE', fire_png='/tmp/fcv/fire2_cream.png', h
     da = np.array(deco); dk = (da[..., :3].astype(int).sum(-1) < 180) & (np.arange(da.shape[0])[:, None] > 150)
     da[dk, 3] = 0; deco = Image.fromarray(da, 'RGBA')          # drop the dark arch top that peeked over the shelf
     warp(im, deco, [P(.2, vv(542), hh(62)), P(.2, vv(1363), hh(62)), P(.2, vv(1363), hh(296)), P(.2, vv(542), hh(296))])
+    # an original hanging plant near the corner, hung from the ceiling
+    import plant as PL
+    pl = PL.plant(); sc_ = .74; pl = pl.resize((int(pl.width * sc_), int(pl.height * sc_)), Image.LANCZOS)
+    shp = Image.new('RGBA', pl.size, (20, 10, 5, 0)); shp.putalpha(pl.getchannel('A').point(lambda q: q * 60 // 255).filter(ImageFilter.GaussianBlur(10)))
+    im.alpha_composite(shp, (int(715 - pl.width / 2 + 22), 14)); im.alpha_composite(pl, (int(715 - pl.width / 2), 0))
     if frame_only: return im
     # rug on the floor, its edges follow the floor lines
     warp(im, rug_plaid(), [P(.62, .3, 0), P(4.5, .3, 0), P(4.5, 2.65, 0), P(.62, 2.65, 0)])
