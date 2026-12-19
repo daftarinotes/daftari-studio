@@ -172,13 +172,13 @@ def build(wall='#EADBC5', left='#DCC9AE', fire_png='/tmp/fcv/fire2_cream.png', h
     m = 60 / 1300 * (u1 - u0); sill = 60 / 1000 * (ht - hb)
     warp(im, wf, [P(u0 - m, 0, ht), P(u1 + m, 0, ht), P(u1 + m, 0, hb - sill), P(u0 - m, 0, hb - sill)])
     # firelight on the left wall and floor
-    fx, fy = P(.3, 1.55, .55)
+    fx, fy = P(.3, 1.4, .55)
     g = R.blurmask(lambda dd, s: dd.ellipse(((fx - 650) / s, (fy - 520) / s, (fx + 650) / s, (fy + 420) / s), fill=255), 40, .42)
     im = Image.composite(ImageChops.screen(im.convert('RGB'), Image.new('RGB', (W, H), hexc(glow))).convert('RGBA'), im, g)
     # the fireplace: boxes that stick out of the wall
     art = Image.open(fire_png).convert('RGBA')
     s = 2.15 / (1363 - 542)                         # metres per art pixel
-    vmid = 1.55
+    vmid = 1.4
     def vv(x): return vmid + (952 - x) * s          # art x -> v on the wall (art left = nearer to us)
     def hh(y): return (877 - y) * s
     sc = hexc(stone); dark = tuple(int(c * .72) for c in sc)
@@ -187,13 +187,22 @@ def build(wall='#EADBC5', left='#DCC9AE', fire_png='/tmp/fcv/fire2_cream.png', h
     STEP = .1
     faces += box_faces(art, (597, 370, 1321, 800), vv(1321), vv(597), STEP, hh(370), .32, dark, sc, False)
     faces += box_faces(art, (552, 800, 1334, 877), vv(1334), vv(552), 0, STEP, .48, tuple(int(c * .55) for c in sc), sc, True)
-    faces += box_faces(art, (542, 320, 1363, 371), vv(1363), vv(542), hh(371), hh(320), .44, wood_s, wood_t, True)
+    # the mantle shelf: a clean wooden box (front grain from the art, plain top and end)
+    mv0, mv1, mh0, mh1, md = vv(1350), vv(560), hh(366), hh(296), .44
+    side = [P(0, mv1, mh0), P(md, mv1, mh0), P(md, mv1, mh1), P(0, mv1, mh1)]
+    top = [P(0, mv1, mh1), P(md, mv1, mh1), P(md, mv0, mh1), P(0, mv0, mh1)]
+    front = [P(md, mv1, mh1), P(md, mv0, mh1), P(md, mv0, mh0), P(md, mv1, mh0)]
+    faces += [('poly', side, wood_s), ('poly', top, wood_t), ('warp', art.crop((700, 300, 1200, 362)).resize((1000, 120)), front),
+              ('line', front, None)]
     for kind, a, b in faces:
         if kind == 'poly': poly(im, a, b)
+        elif kind == 'line': ImageDraw.Draw(im).line(a + [a[0]], fill=INKC + (255,), width=3)
         else: warp(im, a, b)
     # the decorations stand on the mantle shelf
-    deco = art.crop((542, 62, 1363, 322))
-    warp(im, deco, [P(.2, vv(542), hh(62)), P(.2, vv(1363), hh(62)), P(.2, vv(1363), hh(322)), P(.2, vv(542), hh(322))])
+    deco = art.crop((542, 62, 1363, 296))
+    da = np.array(deco); dk = (da[..., :3].astype(int).sum(-1) < 180) & (np.arange(da.shape[0])[:, None] > 150)
+    da[dk, 3] = 0; deco = Image.fromarray(da, 'RGBA')          # drop the dark arch top that peeked over the shelf
+    warp(im, deco, [P(.2, vv(542), hh(62)), P(.2, vv(1363), hh(62)), P(.2, vv(1363), hh(296)), P(.2, vv(542), hh(296))])
     if frame_only: return im
     # rug on the floor, its edges follow the floor lines
     warp(im, rug_plaid(), [P(.62, .3, 0), P(4.5, .3, 0), P(4.5, 2.65, 0), P(.62, 2.65, 0)])
