@@ -80,6 +80,30 @@ def cabin_wall():
         y += bh
     return L
 
+def rug_plaid():
+    """A warm tartan rug (red, deep green, cream and gold) with a cream fringe, drawn straight on."""
+    w, h, fr = 1250, 900, 26
+    import numpy as np
+    sett = [((0x8E, 0x2B, 0x33), 70), ((0x23, 0x3F, 0x35), 46), ((0x8E, 0x2B, 0x33), 18), ((0xE9, 0xD9, 0xB8), 6),
+            ((0x8E, 0x2B, 0x33), 18), ((0x23, 0x3F, 0x35), 46), ((0x8E, 0x2B, 0x33), 40), ((0xD9, 0xA4, 0x41), 5)]
+    def stripes(n):
+        out = np.zeros((n, 3), float); i = 0
+        while i < n:
+            for c, wd in sett:
+                out[i:i + wd] = c; i += wd
+                if i >= n: break
+        return out[:n]
+    a = stripes(w)[None, :, :]; b = stripes(h - 2 * fr)[:, None, :]
+    yy, xx = np.mgrid[0:h - 2 * fr, 0:w]
+    twill = ((xx + yy) // 3) % 2                        # woven look: threads alternate
+    cols = np.where(twill[..., None] == 1, a, b) * .55 + (a + b) / 2 * .45
+    body = Image.fromarray(cols.clip(0, 255).astype('uint8'), 'RGB').convert('RGBA')
+    L = Image.new('RGBA', (w, h), (0, 0, 0, 0)); L.paste(body, (0, fr)); d = ImageDraw.Draw(L)
+    for x in range(4, w, 10):
+        d.line([(x, 0), (x, fr)], fill=(0xEC, 0xDF, 0xC6, 255), width=3); d.line([(x, h - fr), (x, h)], fill=(0xEC, 0xDF, 0xC6, 255), width=3)
+    d.rectangle((0, fr, w - 1, h - fr), outline=(0x5A, 0x1A, 0x22, 255), width=6)
+    return L
+
 def rug_flat():
     """A top-down rug (plum and rose with a cream border and a diamond in the middle)."""
     w, h = 1250, 900
@@ -172,7 +196,7 @@ def build(wall='#EADBC5', left='#DCC9AE', fire_png='/tmp/fcv/fire2_cream.png', h
     warp(im, deco, [P(.2, vv(542), hh(62)), P(.2, vv(1363), hh(62)), P(.2, vv(1363), hh(322)), P(.2, vv(542), hh(322))])
     if frame_only: return im
     # rug on the floor, its edges follow the floor lines
-    warp(im, rug_flat(), [P(.9, .45, 0), P(3.4, .45, 0), P(3.4, 2.25, 0), P(.9, 2.25, 0)])
+    warp(im, rug_plaid(), [P(.9, .45, 0), P(3.4, .45, 0), P(3.4, 2.25, 0), P(.9, 2.25, 0)])
     # the cat asleep on the rug by the fire
     cat = Image.open(cat_png); cat = cat.crop(cat.getbbox())
     cxp, cyp = P(1.45, 1.5, 0); cw = 340
