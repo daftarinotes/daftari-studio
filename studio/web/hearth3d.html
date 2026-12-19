@@ -4,7 +4,7 @@
 <script>
 /* Cozy fire scenes in the study buddy's style. ?brick | ?stove | ?cottage, colours in the hash.
    draw(t) loops every 8 s. */
-const T=THREE, V=T.Vector3, SCENE=(location.search.slice(1)||'brick');
+const QS=location.search.slice(1).split('&'), T=THREE, V=T.Vector3, SCENE=(QS[0]||'brick'), CAT=QS.find(q=>q.startsWith('cat'));
 const PAL=Object.assign({outer:'#E2552B',mid:'#F59A2E',inner:'#FFD166',core:'#FFF3C4',glow:'#FFB347',bark:'#6B4226',bark2:'#8A5A36',ring:'#D9A86C',
   brick:'#B5523F',brick2:'#9E4535',mortar:'#E9D8C4',wood:'#7A4E2E',wood2:'#5E3B22',stone:'#C9C0B2',metal:'#3A3633',body:'#7FB3A8',accent:'#D8635C',
   plaster:'#F1E4CF',rug:'#E9D2B8',books:['#3F6BC4','#D8635C','#E9C46A','#5D8A6B'],sparks:['#FFD166','#F59A2E','#FFF3C4']},
@@ -147,6 +147,30 @@ if(SCENE==='cottage'){
   const curve=new T.CatmullRomCurve3(garland.map(s=>new V(s.position.x,s.position.y+.14,.8)));const str=new T.Mesh(new T.TubeGeometry(curve,40,.008,4),basic(INK));scene.add(str);
   window.__garland=garland;
 }
+/* ---- a sleeping cat curled up on the hearth (?brick&cat or &cat=grey|black|ginger) ---- */
+let cat=null;
+if(CAT){
+  const C={ginger:['#C9763A','#94491F','#F6E2C8'],grey:['#8A9098','#5F656E','#E4E7EA'],black:['#3A3433','#2A2423','#F3EDE6']}[(CAT.split('=')[1]||'ginger')]||['#E39B5B','#C9773D','#FBE9D2'];
+  cat=new T.Group(); scene.add(cat);
+  const fur=mat(C[0]), dark=mat(C[1]), cream=mat(C[2]);
+  const body=ol(new T.Mesh(new T.SphereGeometry(.5,24,18),fur),1.04); body.scale.set(1.25,.55,.85); body.position.set(0,.27,0); cat.add(body);
+  const head=new T.Group(); head.position.set(-.42,.3,.42); cat.add(head);
+  const hd=ol(new T.Mesh(new T.SphereGeometry(.3,22,16),fur),1.05); hd.scale.set(1,.88,.95); head.add(hd);
+  for(const z of [-.13,.13]){const e=ol(new T.Mesh(new T.ConeGeometry(.09,.17,4),fur),1.08);e.position.set(.02,.25,z);e.rotation.set(z*1.6,0,.15);head.add(e);
+    const ei=new T.Mesh(new T.ConeGeometry(.05,.1,4),mat('#E7A1A0'));ei.position.set(-.025,.24,z*.98);ei.rotation.copy(e.rotation);head.add(ei)}
+  const muz=new T.Mesh(new T.SphereGeometry(.12,14,10),cream); muz.scale.set(.6,.62,1.15); muz.position.set(-.235,-.08,.0); head.add(muz);
+  const nose=new T.Mesh(new T.SphereGeometry(.025,8,6),mat('#D9787A')); nose.position.set(-.31,-.03,0); head.add(nose);
+  for(const z of [-.1,.1]){const ey=new T.Mesh(new T.TorusGeometry(.055,.014,6,12,Math.PI),basic(INK)); ey.position.set(-.275,.06,z*1.05); ey.rotation.set(0,-Math.PI/2+.25*Math.sign(z),Math.PI); head.add(ey)}  // closed eyes
+  head.rotation.set(0,1.15,-.08);   // face turned toward us, chin on the paws
+  // tail curled round the front, and two front paws, one of them twitches
+  const tc=new T.CatmullRomCurve3([new V(.6,.12,-.15),new V(.55,.08,.35),new V(.1,.07,.52),new V(-.35,.07,.5)]);
+  const tail=ol(new T.Mesh(new T.TubeGeometry(tc,24,.075,10),fur),1.06); cat.add(tail);
+  const tip=ol(new T.Mesh(new T.SphereGeometry(.085,12,10),dark),1.06); tip.position.set(-.35,.07,.5); cat.add(tip);
+  const paw=(z)=>{const g=new T.Group();g.position.set(-.48,.07,z);const l=ol(new T.Mesh(new T.CylinderGeometry(.065,.065,.24,10),cream),1.08);l.rotation.z=Math.PI/2;l.position.x=-.12;g.add(l);const toe=ol(new T.Mesh(new T.SphereGeometry(.075,12,10),cream),1.08);toe.position.x=-.25;toe.scale.set(1.1,.8,1);g.add(toe);cat.add(g);return g};
+  const p1=paw(.5), p2=paw(.28);
+  cat.userData={body,head,p1,tip};
+  cat.position.set(-1.45,0,.85); cat.rotation.y=.25; cat.scale.setScalar(1.25);
+}
 const cam=new T.PerspectiveCamera(30,16/9,.1,80);
 cam.position.set(target.x+R*Math.sin(yaw)*Math.cos(pitch),target.y+R*Math.sin(pitch),target.z+R*Math.cos(yaw)*Math.cos(pitch)); cam.lookAt(target);
 
@@ -160,6 +184,11 @@ function draw(t){
   for(const q of puffs){const u=q.userData,p=((t/LOOP)*2+u.ph)%1;q.position.set(u.x+Math.sin(p*5+u.ph*7)*.08,u.y+p*.9,u.z);q.scale.setScalar(.5+p*1.2);q.material.opacity=.7*Math.sin(Math.PI*p)}
   if(window.__garland) for(const s of window.__garland) s.rotation.z=.15*Math.sin(W(1)*t+s.userData.ph);
   fireLight.intensity=1.0+.2*Math.sin(W(5)*t)+.12*Math.sin(W(11)*t+1);
+  if(cat){const u=cat.userData;
+    u.body.scale.y=.55*(1+.035*Math.sin(W(2)*t));                         // slow breathing, 4 s a breath
+    const tw=t>5.0&&t<5.9?Math.sin((t-5.0)/.9*Math.PI*3)*Math.sin((t-5.0)/.9*Math.PI):0;   // a little dreaming kick once a loop
+    u.p1.rotation.set(0,.25*tw,.18*Math.abs(tw)); u.p1.position.x=-.48-.05*Math.abs(tw);
+    u.tip.position.y=.07+.03*Math.max(0,Math.sin(W(1)*t)); u.head.rotation.z=-.12+.015*Math.sin(W(2)*t+.6)}
   renderer.render(scene,cam);
 }
 window.draw=draw; draw(0);
