@@ -279,10 +279,20 @@ def build(wall='#EADBC5', left='#DCC9AE', fire_png='/tmp/fcv/fire2_cream.png', h
         elif kind == 'line': ImageDraw.Draw(im).line(a + [a[0]], fill=INKC + (255,), width=3)
         else: warp(im, a, b)
     # the decorations stand on the mantle shelf
-    deco = art.crop((542, 62, 1363, 296))
-    da = np.array(deco); dk = (da[..., :3].astype(int).sum(-1) < 180) & (np.arange(da.shape[0])[:, None] > 150)
-    da[dk, 3] = 0; deco = Image.fromarray(da, 'RGBA')          # drop the dark arch top that peeked over the shelf
-    warp(im, deco, [P(.2, vv(542), hh(62)), P(.2, vv(1363), hh(62)), P(.2, vv(1363), hh(296)), P(.2, vv(542), hh(296))])
+    # three pillar candles on the shelf (drawn, warm glow)
+    cpm = 600; cw_, ch_ = int(.6 * cpm), int(.5 * cpm); cl = Image.new('RGBA', (cw_, ch_), (0, 0, 0, 0))
+    for (cx0, hgt, wid, col) in ((75, .26, .13, (0xF4, 0xEA, 0xD6)), (185, .34, .14, (0xC8, 0x3A, 0x2E)), (290, .2, .12, (0xF4, 0xEA, 0xD6))):
+        hpx, wpx = int(hgt * cpm), int(wid * cpm); top = ch_ - hpx
+        glow_dot(cl, cx0, top - 22, 16, (255, 196, 110))
+        dc = ImageDraw.Draw(cl)
+        dc.rounded_rectangle((cx0 - wpx // 2, top, cx0 + wpx // 2, ch_ + 10), 8, fill=col + (255,), outline=INKC + (255,), width=4)
+        dc.rectangle((cx0 + wpx // 6, top + 6, cx0 + wpx // 2 - 5, ch_), fill=tuple(int(v * .86) for v in col) + (255,))
+        dc.ellipse((cx0 - wpx // 2 + 3, top - 7, cx0 + wpx // 2 - 3, top + 9), fill=tuple(min(255, v + 12) for v in col) + (255,), outline=INKC + (255,), width=3)
+        dc.line([(cx0, top), (cx0, top - 10)], fill=INKC + (255,), width=3)
+        dc.polygon([(cx0, top - 48), (cx0 + 11, top - 20), (cx0, top - 8), (cx0 - 11, top - 20)], fill=(0xFF, 0xB3, 0x40, 255))
+        dc.polygon([(cx0, top - 36), (cx0 + 5, top - 20), (cx0, top - 12), (cx0 - 5, top - 20)], fill=(0xFF, 0xF1, 0xB8, 255))
+    cv0 = vv(1150)
+    warp(im, cl, [P(.22, cv0 + .6, mh1 + .5), P(.22, cv0, mh1 + .5), P(.22, cv0, mh1), P(.22, cv0 + .6, mh1)])
     # a pine garland along the front edge of the mantle shelf
     PPM_G = 620; gl_w = int((mv1 - mv0 + .2) * PPM_G); gs = Image.new('RGBA', (gl_w, 300), (0, 0, 0, 0))
     garland(gs, 40, gl_w - 40, 150)
