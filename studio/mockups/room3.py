@@ -88,11 +88,21 @@ def box_faces(art, crop, v0, v1, h0, h1, dep, side_col, top_col, show_top):
     return out
 
 def build(wall='#EADBC5', left='#DCC9AE', fire_png='/tmp/fcv/fire2_cream.png', hog_png='/tmp/fcv/hogread_olive.png',
-          cat_png='/tmp/fcv/cat_ginger.png', glow='#F59A2E', stone='#D9C4A0', out='/tmp/fcv/corner.jpg', frame_only=False):
+          cat_png='/tmp/fcv/cat_ginger.png', glow='#F59A2E', stone='#D9C4A0', out='/tmp/fcv/corner.jpg', frame_only=False, paper=None):
     im = Image.new('RGBA', (W, H), hexc(wall) + (255,))
     cx_ = P(0, 0, 0)[0]
     # left wall (the corner is a straight up and down line)
     ImageDraw.Draw(im).polygon([(0, 0), (cx_, 0), P(0, 0, 0), P(0, 2.6, 0)], fill=hexc(left) + (255,))
+    if paper:                                       # plaid wallpaper on both walls, in perspective
+        t0 = Image.open('/home/claude/daftari-studio/studio/looks/%s/background.jpg' % paper).convert('RGB')
+        t0 = t0.resize((t0.width * 2 // 3, t0.height * 2 // 3), Image.LANCZOS); ppm_ = 300
+        for (wu, wh, quad, dim) in ((5.6, 4.2, [P(0, 0, 4.2), P(5.6, 0, 4.2), P(5.6, 0, 0), P(0, 0, 0)], 0),
+                                     (2.8, 4.2, [P(0, 2.8, 4.2), P(0, 0, 4.2), P(0, 0, 0), P(0, 2.8, 0)], .14)):
+            pp = Image.new('RGB', (int(wu * ppm_), int(wh * ppm_)))
+            for i in range(0, pp.width, t0.width):
+                for j in range(0, pp.height, t0.height): pp.paste(t0, (i, j))
+            if dim: pp = Image.blend(pp, Image.new('RGB', pp.size, (30, 18, 14)), dim)
+            warp(im, pp, quad)
     # floor: planks along the back wall, tiled so they stay crisp
     t = Image.open(R.PC + 'floor.jpg').convert('RGB').rotate(90, expand=True)
     t = t.resize((t.width * 2 // 3, t.height * 2 // 3), Image.LANCZOS)
@@ -157,4 +167,6 @@ def build(wall='#EADBC5', left='#DCC9AE', fire_png='/tmp/fcv/fire2_cream.png', h
     im.save(out, quality=90)
 
 if __name__ == '__main__':
-    build()
+    import sys as _s
+    if len(_s.argv) > 1: build(paper=_s.argv[1], out='/tmp/fcv/corner-%s.jpg' % _s.argv[1])
+    else: build()
