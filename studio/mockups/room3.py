@@ -196,7 +196,7 @@ def build(wall='#EADBC5', left='#DCC9AE', fire_png='/tmp/fcv/fire2_cream.png', h
     warp(im, deco, [P(.2, vv(542), hh(62)), P(.2, vv(1363), hh(62)), P(.2, vv(1363), hh(322)), P(.2, vv(542), hh(322))])
     if frame_only: return im
     # rug on the floor, its edges follow the floor lines
-    warp(im, rug_plaid(), [P(.9, .45, 0), P(3.4, .45, 0), P(3.4, 2.25, 0), P(.9, 2.25, 0)])
+    warp(im, rug_plaid(), [P(.62, .3, 0), P(4.5, .3, 0), P(4.5, 2.65, 0), P(.62, 2.65, 0)])
     # the cat asleep on the rug by the fire
     cat = Image.open(cat_png); cat = cat.crop(cat.getbbox())
     cxp, cyp = P(1.45, 1.5, 0); cw = 340
