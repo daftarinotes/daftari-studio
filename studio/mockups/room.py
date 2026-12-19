@@ -31,7 +31,7 @@ def floor():
     while x < W: band.paste(t.crop((0, 0, t.width, H - FLOOR)), (x, 0)); x += t.width
     return Image.blend(band, Image.new('RGB', band.size, (20, 12, 10)), .3)
 
-def night_outside(w, h, seed=3, houses=True):
+def night_outside(w, h, seed=3, houses=True, flakes=True):
     """A snowy night through the glass: deep blue sky, snowy hills, a few warm windows far away, falling snow."""
     rnd = random.Random(seed)
     im = Image.new('RGB', (w, h)); d = ImageDraw.Draw(im)
@@ -47,7 +47,7 @@ def night_outside(w, h, seed=3, houses=True):
             for tx in (w * .05, w * .3, w * .82, w * .92):
                 ty = h * yy + 10
                 for j in range(3): d.polygon([(tx - 34 + j * 7, ty - j * 26), (tx, ty - 60 - j * 26), (tx + 34 - j * 7, ty - j * 26)], fill=(0x2F, 0x4F, 0x4A))
-    for _ in range(140):
+    for _ in range(140 if flakes else 0):
         x, y, r = rnd.random() * w, rnd.random() * h, rnd.choice((2, 2, 3, 4))
         d.ellipse((x - r, y - r, x + r, y + r), fill=(0xF4, 0xF6, 0xFB))
     return im

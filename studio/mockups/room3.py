@@ -14,6 +14,8 @@ CAMH = 1.6
 CORNER = np.array([-1.70, -CAMH, 5.32])
 U = np.array([0.941, 0, -0.337]); V = np.array([-0.337, 0, -0.941]); UP = np.array([0, 1.0, 0])
 INKC = (0x2A, 0x1F, 0x1B)
+ANIM = {}      # settings for the moving version (anim.py)
+EXPORT = {}    # positions the moving version needs
 
 def P(u, v, h):
     p = CORNER + u * U + v * V + h * UP
@@ -47,7 +49,7 @@ def window_flat(wall, deco=True):
     wood = (0x5E, 0x3E, 0x2C, 255)
     d = ImageDraw.Draw(L); arch(d, 0, fill=wood)
     gm = Image.new('L', L.size, 0); arch(ImageDraw.Draw(gm), 46, fill=255)
-    sky = Image.new('RGBA', L.size, (0, 0, 0, 0)); sky.paste(R.night_outside(w, h, seed=5, houses=False).convert('RGBA'), (x0, top))
+    sky = Image.new('RGBA', L.size, (0, 0, 0, 0)); sky.paste((Image.new('RGBA', (w, h), (255, 0, 255, 255)) if ANIM.get('sky_key') else R.night_outside(w, h, seed=5, houses=False, flakes=not ANIM.get('no_flakes')).convert('RGBA')), (x0, top))
     L = Image.composite(sky, L, gm); d = ImageDraw.Draw(L)
     my = top + 470
     d.rectangle((cx - 18, top + 30, cx + 18, bot - 30), fill=wood, outline=INKC + (255,), width=4)
@@ -206,6 +208,7 @@ def box_faces(art, crop, v0, v1, h0, h1, dep, side_col, top_col, show_top):
     if show_top:
         out.append(('poly', [P(0, v1, h1), P(dep, v1, h1), P(dep, v0, h1), P(0, v0, h1)], top_col))
     front = [P(dep, v1, h1), P(dep, v0, h1), P(dep, v0, h0), P(dep, v1, h0)]   # art left = near side (bigger v)
+    EXPORT.setdefault('fronts', []).append((crop, front))
     out.append(('warp', art.crop(crop), front))
     return out
 
@@ -265,8 +268,8 @@ def build(wall='#EADBC5', left='#DCC9AE', fire_png='/tmp/fcv/fire2_cream.png', h
     wood = (0x86, 0x4D, 0x27); wood_s = tuple(int(c * .7) for c in wood); wood_t = tuple(min(255, int(c * 1.2)) for c in wood)
     faces = []
     STEP = .1
-    faces += box_faces(art, (597, 370, 1321, 800), vv(1321), vv(597), STEP, hh(370), .32, dark, sc, False)
     faces += box_faces(art, (552, 800, 1334, 877), vv(1334), vv(552), 0, STEP, .48, tuple(int(c * .55) for c in sc), sc, True)
+    faces += box_faces(art, (597, 370, 1321, 800), vv(1321), vv(597), STEP, hh(370), .32, dark, sc, False)
     # the mantle shelf: a clean wooden box (front grain from the art, plain top and end)
     mv0, mv1, mh0, mh1, md = vv(1350), vv(560), hh(366), hh(296), .44
     side = [P(0, mv1, mh0), P(md, mv1, mh0), P(md, mv1, mh1), P(0, mv1, mh1)]
@@ -311,7 +314,9 @@ def build(wall='#EADBC5', left='#DCC9AE', fire_png='/tmp/fcv/fire2_cream.png', h
     cxp, cyp = P(1.45, 1.5, 0); cw = 340
     cat = cat.resize((cw, round(cat.height * cw / cat.width)), Image.LANCZOS)
     sh = R.blurmask(lambda dd, s_: dd.ellipse(((cxp - cw * .45) / s_, (cyp - 25) / s_, (cxp + cw * .45) / s_, (cyp + 18) / s_), fill=255), 3, .45)
-    im.alpha_composite(Image.merge('RGBA', (*[Image.new('L', (W, H), 12)] * 3, sh))); im.alpha_composite(cat, (int(cxp - cw / 2), int(cyp + 8 - cat.height)))
+    EXPORT['cat'] = (cat, (int(cxp - cw / 2), int(cyp + 8 - cat.height)))
+    im.alpha_composite(Image.merge('RGBA', (*[Image.new('L', (W, H), 12)] * 3, sh)))
+    if not ANIM.get('skip_sprites'): im.alpha_composite(cat, (int(cxp - cw / 2), int(cyp + 8 - cat.height)))
     # a little side table next to the chair, with books and a glass of tea
     import sidetable as ST
     tb = ST.table(books=False); ts = 1.0; tb = tb.resize((int(tb.width * ts), int(tb.height * ts)), Image.LANCZOS)
@@ -322,8 +327,11 @@ def build(wall='#EADBC5', left='#DCC9AE', fire_png='/tmp/fcv/fire2_cream.png', h
     hog = Image.open(hog_png); hog = hog.crop(hog.getbbox()); hs = 600 / hog.height; hog = hog.resize((round(hog.width * hs), 600), Image.LANCZOS)
     hx, hy = 1100, 1010 - 600
     sh = R.blurmask(lambda dd, s_: dd.ellipse(((hx + 30) / s_, 975 / s_, (hx + hog.width - 30) / s_, 1025 / s_), fill=255), 4, .55)
-    im.alpha_composite(Image.merge('RGBA', (*[Image.new('L', (W, H), 12)] * 3, sh))); im.alpha_composite(hog, (hx, hy))
+    EXPORT['hog'] = (hx, hy, 600)
+    im.alpha_composite(Image.merge('RGBA', (*[Image.new('L', (W, H), 12)] * 3, sh)))
+    if not ANIM.get('skip_sprites'): im.alpha_composite(hog, (hx, hy))
     im = im.convert('RGB')
+    if ANIM.get('pre'): return im
     v = R.blurmask(lambda dd, s_: dd.ellipse((-200 / s_, -160 / s_, (W + 200) / s_, (H + 160) / s_), fill=255), 16, 1, 8)
     im = Image.composite(im, Image.new('RGB', (W, H), (12, 6, 6)), v.point(lambda p: int(130 + p * 125 / 255)))
     cx, cy, r = 345, 225, 150                      # timer on the wall above the mantle
