@@ -312,6 +312,12 @@ def build(wall='#EADBC5', left='#DCC9AE', fire_png='/tmp/fcv/fire2_cream.png', h
     cat = cat.resize((cw, round(cat.height * cw / cat.width)), Image.LANCZOS)
     sh = R.blurmask(lambda dd, s_: dd.ellipse(((cxp - cw * .45) / s_, (cyp - 25) / s_, (cxp + cw * .45) / s_, (cyp + 18) / s_), fill=255), 3, .45)
     im.alpha_composite(Image.merge('RGBA', (*[Image.new('L', (W, H), 12)] * 3, sh))); im.alpha_composite(cat, (int(cxp - cw / 2), int(cyp + 8 - cat.height)))
+    # a little side table next to the chair, with books and a glass of tea
+    import sidetable as ST
+    tb = ST.table(); ts = .8; tb = tb.resize((int(tb.width * ts), int(tb.height * ts)), Image.LANCZOS)
+    tx, tyb = 1745, 1012
+    sh = R.blurmask(lambda dd, s_: dd.ellipse(((tx - 105) / s_, (tyb - 22) / s_, (tx + 105) / s_, (tyb + 12) / s_), fill=255), 4, .5)
+    im.alpha_composite(Image.merge('RGBA', (*[Image.new('L', (W, H), 12)] * 3, sh))); im.alpha_composite(tb, (int(tx - tb.width / 2), int(tyb - tb.height + 8)))
     # the hedgehog in her armchair in front of the window, turned to the fire
     hog = Image.open(hog_png); hog = hog.crop(hog.getbbox()); hs = 600 / hog.height; hog = hog.resize((round(hog.width * hs), 600), Image.LANCZOS)
     hx, hy = 1100, 1010 - 600
