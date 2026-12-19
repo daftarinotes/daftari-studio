@@ -320,9 +320,12 @@ def build(wall='#EADBC5', left='#DCC9AE', fire_png='/tmp/fcv/fire2_cream.png', h
     im = im.convert('RGB')
     v = R.blurmask(lambda dd, s_: dd.ellipse((-200 / s_, -160 / s_, (W + 200) / s_, (H + 160) / s_), fill=255), 16, 1, 8)
     im = Image.composite(im, Image.new('RGB', (W, H), (12, 6, 6)), v.point(lambda p: int(130 + p * 125 / 255)))
-    d = ImageDraw.Draw(im); cx, cy, r = 150, 140, 88
-    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(0x26, 0x1C, 0x22)); d.arc((cx - r, cy - r, cx + r, cy + r), -90, 210, fill=(0xF3, 0xC9, 0x6B), width=9)
-    d.text((cx, cy - 8), '49:51', font=f(NUM, 46), fill=(0xFB, 0xF1, 0xEC), anchor='mm'); d.text((cx, cy + 38), 'focus', font=f(TXT, 25), fill=(0xFB, 0xF1, 0xEC), anchor='mm')
+    cx, cy, r = 345, 225, 150                      # timer on the wall above the mantle
+    sh = R.blurmask(lambda dd, s_: dd.ellipse(((cx - r + 8) / s_, (cy - r + 14) / s_, (cx + r + 8) / s_, (cy + r + 14) / s_), fill=255), 6, .5)
+    im = Image.composite(Image.new('RGB', (W, H), (10, 6, 4)), im, sh)
+    d = ImageDraw.Draw(im)
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(0x26, 0x1C, 0x22)); d.arc((cx - r + 4, cy - r + 4, cx + r - 4, cy + r - 4), -90, 210, fill=(0xF3, 0xC9, 0x6B), width=14)
+    d.text((cx, cy - 14), '49:51', font=f(NUM, 80), fill=(0xFB, 0xF1, 0xEC), anchor='mm'); d.text((cx, cy + 62), 'focus', font=f(TXT, 40), fill=(0xFB, 0xF1, 0xEC), anchor='mm')
     im.save(out, quality=90)
 
 if __name__ == '__main__':
