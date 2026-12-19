@@ -1,0 +1,159 @@
+"""Soaad's sketched corner room, now in real perspective. A simple camera model: the corner of the room is
+at the origin, u runs along the back wall (to the right), v along the left wall (toward us), h is height in metres.
+Everything on the walls and floor is projected with that one camera, so the window, rug, floor and fireplace
+all line up with the floor lines. The fireplace is a set of boxes that stick out of the left wall."""
+import sys, math
+import numpy as np, cv2
+from PIL import Image, ImageDraw, ImageChops
+sys.path.insert(0, '/tmp/fcv'); sys.path.insert(0, '/tmp/sh')
+import room as R
+from short import f, NUM, TXT
+W, H = 1920, 1080
+F, CX, CY = 1094.0, 960.0, 480.0
+CAMH = 1.6
+CORNER = np.array([-1.70, -CAMH, 5.32])
+U = np.array([0.941, 0, -0.337]); V = np.array([-0.337, 0, -0.941]); UP = np.array([0, 1.0, 0])
+INKC = (0x2A, 0x1F, 0x1B)
+
+def P(u, v, h):
+    p = CORNER + u * U + v * V + h * UP
+    return (CX + F * p[0] / p[2], CY - F * p[1] / p[2])
+
+def hexc(h): h = h.lstrip('#'); return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+def warp(dst, src, quad):
+    """Paste src (RGBA) onto dst so its corners land on quad = (TL, TR, BR, BL), true perspective."""
+    s = np.array(src.convert('RGBA')); h, w = s.shape[:2]
+    M = cv2.getPerspectiveTransform(np.float32([(0, 0), (w, 0), (w, h), (0, h)]), np.float32(quad))
+    o = cv2.warpPerspective(s, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=(0, 0, 0, 0))
+    dst.alpha_composite(Image.fromarray(o, 'RGBA'))
+
+def poly(dst, pts, col):
+    L = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(L)
+    d.polygon(pts, fill=col + (255,)); d.line(pts + [pts[0]], fill=INKC + (255,), width=3, joint='curve')
+    dst.alpha_composite(L)
+
+def window_flat(wall):
+    """The arched window drawn straight on, with its sill; it gets bent into perspective after."""
+    w, h, m = 1300, 1000, 60                       # m = how far the sill sticks out each side
+    L = Image.new('RGBA', (w + 2 * m, h + 60), (0, 0, 0, 0))
+    x0, x1, top, bot = m, m + w, 0, h
+    cx = (x0 + x1) / 2; rx = w / 2; ry = 430; cy = top + ry
+    def arch(d, inset, **kw):
+        pts = [(x0 + inset, bot - inset)]
+        for k in range(0, 181, 2):
+            a = math.radians(180 - k); pts.append((cx + (rx - inset) * math.cos(a), cy - (ry - inset) * math.sin(a)))
+        pts.append((x1 - inset, bot - inset)); d.polygon(pts, **kw)
+    wood = (0x5E, 0x3E, 0x2C, 255)
+    d = ImageDraw.Draw(L); arch(d, 0, fill=wood)
+    gm = Image.new('L', L.size, 0); arch(ImageDraw.Draw(gm), 46, fill=255)
+    sky = Image.new('RGBA', L.size, (0, 0, 0, 0)); sky.paste(R.night_outside(w, h, seed=5).convert('RGBA'), (x0, top))
+    L = Image.composite(sky, L, gm); d = ImageDraw.Draw(L)
+    my = top + 470
+    d.rectangle((cx - 18, top + 30, cx + 18, bot - 30), fill=wood, outline=INKC + (255,), width=4)
+    d.rectangle((x0 + 30, my - 18, x1 - 30, my + 18), fill=wood, outline=INKC + (255,), width=4)
+    arch(d, 0, outline=INKC + (255,), width=8); arch(d, 46, outline=INKC + (255,), width=5)
+    d.rounded_rectangle((0, bot - 10, w + 2 * m, bot + 50), 10, fill=(0x6E, 0x4A, 0x34, 255), outline=INKC + (255,), width=6)
+    return L
+
+def rug_flat():
+    """A top-down rug (plum and rose with a cream border and a diamond in the middle)."""
+    w, h = 1250, 900
+    L = Image.new('RGBA', (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(L)
+    fr = 24
+    for x in range(0, w, 9): d.line([(x, 0), (x, fr)], fill=(0xE9, 0xDA, 0xC0, 255), width=3); d.line([(x, h - fr), (x, h)], fill=(0xE9, 0xDA, 0xC0, 255), width=3)
+    d.rectangle((0, fr, w, h - fr), fill=(0x6A, 0x22, 0x3A, 255))
+    d.rectangle((26, fr + 26, w - 26, h - fr - 26), outline=(0xE9, 0xD3, 0xB0, 255), width=22)
+    d.rectangle((70, fr + 70, w - 70, h - fr - 70), outline=(0xB8, 0x4D, 0x5E, 255), width=14)
+    for k in range(0, w - 160, 46):                     # little diamonds in the border
+        x = 100 + k
+        for y in (fr + 37, h - fr - 37): d.polygon([(x, y - 8), (x + 8, y), (x, y + 8), (x - 8, y)], fill=(0xB8, 0x4D, 0x5E, 255))
+    cx, cy = w / 2, h / 2
+    for r, col in ((300, (0xB8, 0x4D, 0x5E)), (230, (0xE9, 0xD3, 0xB0)), (170, (0x3E, 0x5A, 0x5B)), (90, (0xF0, 0xB9, 0x5E))):
+        d.polygon([(cx, cy - r * .8), (cx + r, cy), (cx, cy + r * .8), (cx - r, cy)], fill=col + (255,))
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            d.polygon([(cx + sx * 470, cy + sy * 250), (cx + sx * 420, cy + sy * 200), (cx + sx * 470, cy + sy * 150), (cx + sx * 520, cy + sy * 200)], fill=(0xE9, 0xD3, 0xB0, 255))
+    return L
+
+def box_faces(art, crop, v0, v1, h0, h1, dep, side_col, top_col, show_top):
+    """A box sticking out of the left wall: front shows the art crop, plus the near side and the top."""
+    out = []
+    side = [P(0, v1, h0), P(dep, v1, h0), P(dep, v1, h1), P(0, v1, h1)]
+    out.append(('poly', side, side_col))
+    if show_top:
+        out.append(('poly', [P(0, v1, h1), P(dep, v1, h1), P(dep, v0, h1), P(0, v0, h1)], top_col))
+    front = [P(dep, v1, h1), P(dep, v0, h1), P(dep, v0, h0), P(dep, v1, h0)]   # art left = near side (bigger v)
+    out.append(('warp', art.crop(crop), front))
+    return out
+
+def build(wall='#EADBC5', left='#DCC9AE', fire_png='/tmp/fcv/fire2_cream.png', hog_png='/tmp/fcv/hogread_olive.png',
+          cat_png='/tmp/fcv/cat_ginger.png', glow='#F59A2E', stone='#D9C4A0', out='/tmp/fcv/corner.jpg', frame_only=False):
+    im = Image.new('RGBA', (W, H), hexc(wall) + (255,))
+    cx_ = P(0, 0, 0)[0]
+    # left wall (the corner is a straight up and down line)
+    ImageDraw.Draw(im).polygon([(0, 0), (cx_, 0), P(0, 0, 0), P(0, 2.6, 0)], fill=hexc(left) + (255,))
+    # floor: planks along the back wall, tiled so they stay crisp
+    t = Image.open(R.PC + 'floor.jpg').convert('RGB').rotate(90, expand=True)
+    t = t.resize((t.width * 2 // 3, t.height * 2 // 3), Image.LANCZOS)
+    U_, V_ = 5.6, 2.8; ppm = 520
+    fl = Image.new('RGB', (int(U_ * ppm), int(V_ * ppm)))
+    for i in range(0, fl.width, t.width):
+        for j in range(0, fl.height, t.height): fl.paste(t, (i, j))
+    fl = Image.blend(fl, Image.new('RGB', fl.size, (40, 24, 16)), .25)
+    warp(im, fl, [P(0, 0, 0), P(U_, 0, 0), P(U_, V_, 0), P(0, V_, 0)])
+    d = ImageDraw.Draw(im)
+    d.line([(cx_, 0), P(0, 0, 0)], fill=(0, 0, 0, 70), width=4)
+    d.line([P(0, 0, 0), P(5.3, 0, 0)], fill=(30, 18, 12, 220), width=5); d.line([P(0, 0, 0), P(0, 2.6, 0)], fill=(30, 18, 12, 220), width=5)
+    # skirting boards so the walls sit on the floor
+    for a, b in ((P(0, 0, 0), P(5.3, 0, 0)), (P(0, 0, 0), P(0, 2.6, 0))): pass
+    # the window on the back wall, in perspective (its bottom runs parallel to the floor line)
+    wf = window_flat(wall); u0, u1, hb, ht = 1.45, 4.85, .86, 3.05
+    m = 60 / 1300 * (u1 - u0); sill = 60 / 1000 * (ht - hb)
+    warp(im, wf, [P(u0 - m, 0, ht), P(u1 + m, 0, ht), P(u1 + m, 0, hb - sill), P(u0 - m, 0, hb - sill)])
+    # firelight on the left wall and floor
+    fx, fy = P(.3, 1.55, .55)
+    g = R.blurmask(lambda dd, s: dd.ellipse(((fx - 650) / s, (fy - 520) / s, (fx + 650) / s, (fy + 420) / s), fill=255), 40, .42)
+    im = Image.composite(ImageChops.screen(im.convert('RGB'), Image.new('RGB', (W, H), hexc(glow))).convert('RGBA'), im, g)
+    # the fireplace: boxes that stick out of the wall
+    art = Image.open(fire_png).convert('RGBA')
+    s = 2.15 / (1363 - 542)                         # metres per art pixel
+    vmid = 1.55
+    def vv(x): return vmid + (952 - x) * s          # art x -> v on the wall (art left = nearer to us)
+    def hh(y): return (877 - y) * s
+    sc = hexc(stone); dark = tuple(int(c * .72) for c in sc)
+    wood = (0x86, 0x4D, 0x27); wood_s = tuple(int(c * .7) for c in wood); wood_t = tuple(min(255, int(c * 1.2)) for c in wood)
+    faces = []
+    faces += box_faces(art, (597, 370, 1321, 800), vv(1321), vv(597), hh(800), hh(370), .32, dark, sc, False)
+    faces += box_faces(art, (552, 800, 1334, 877), vv(1334), vv(552), 0, hh(800), .48, tuple(int(c * .55) for c in sc), sc, True)
+    faces += box_faces(art, (542, 320, 1363, 371), vv(1363), vv(542), hh(371), hh(320), .44, wood_s, wood_t, True)
+    for kind, a, b in faces:
+        if kind == 'poly': poly(im, a, b)
+        else: warp(im, a, b)
+    # the decorations stand on the mantle shelf
+    deco = art.crop((542, 62, 1363, 322))
+    warp(im, deco, [P(.2, vv(542), hh(62)), P(.2, vv(1363), hh(62)), P(.2, vv(1363), hh(322)), P(.2, vv(542), hh(322))])
+    if frame_only: return im
+    # rug on the floor, its edges follow the floor lines
+    warp(im, rug_flat(), [P(.9, .45, 0), P(3.4, .45, 0), P(3.4, 2.25, 0), P(.9, 2.25, 0)])
+    # the cat asleep on the rug by the fire
+    cat = Image.open(cat_png); cat = cat.crop(cat.getbbox())
+    cxp, cyp = P(1.45, 1.5, 0); cw = 340
+    cat = cat.resize((cw, round(cat.height * cw / cat.width)), Image.LANCZOS)
+    sh = R.blurmask(lambda dd, s_: dd.ellipse(((cxp - cw * .45) / s_, (cyp - 25) / s_, (cxp + cw * .45) / s_, (cyp + 18) / s_), fill=255), 3, .45)
+    im.alpha_composite(Image.merge('RGBA', (*[Image.new('L', (W, H), 12)] * 3, sh))); im.alpha_composite(cat, (int(cxp - cw / 2), int(cyp + 8 - cat.height)))
+    # the hedgehog in her armchair in front of the window, turned to the fire
+    hog = Image.open(hog_png); hog = hog.crop(hog.getbbox()); hs = 600 / hog.height; hog = hog.resize((round(hog.width * hs), 600), Image.LANCZOS)
+    hx, hy = 1100, 1010 - 600
+    sh = R.blurmask(lambda dd, s_: dd.ellipse(((hx + 30) / s_, 975 / s_, (hx + hog.width - 30) / s_, 1025 / s_), fill=255), 4, .55)
+    im.alpha_composite(Image.merge('RGBA', (*[Image.new('L', (W, H), 12)] * 3, sh))); im.alpha_composite(hog, (hx, hy))
+    im = im.convert('RGB')
+    v = R.blurmask(lambda dd, s_: dd.ellipse((-200 / s_, -160 / s_, (W + 200) / s_, (H + 160) / s_), fill=255), 16, 1, 8)
+    im = Image.composite(im, Image.new('RGB', (W, H), (12, 6, 6)), v.point(lambda p: int(130 + p * 125 / 255)))
+    d = ImageDraw.Draw(im); cx, cy, r = 150, 140, 88
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(0x26, 0x1C, 0x22)); d.arc((cx - r, cy - r, cx + r, cy + r), -90, 210, fill=(0xF3, 0xC9, 0x6B), width=9)
+    d.text((cx, cy - 8), '49:51', font=f(NUM, 46), fill=(0xFB, 0xF1, 0xEC), anchor='mm'); d.text((cx, cy + 38), 'focus', font=f(TXT, 25), fill=(0xFB, 0xF1, 0xEC), anchor='mm')
+    im.save(out, quality=90)
+
+if __name__ == '__main__':
+    build()
