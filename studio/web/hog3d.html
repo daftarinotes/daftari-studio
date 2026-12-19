@@ -39,20 +39,20 @@ for(const [x,z] of [[-1.25,.9],[1.25,.9],[-1.25,-.9],[1.25,-.9]]){const l=ol(new
 
 /* ---- the hedgehog ---- */
 const hog=new T.Group(); root.add(hog); hog.position.set(-.05,1.42,.15);
-const body=ol(S(1,PAL.body,28,22),1.025); body.scale.set(1.02,1.0,.9); body.position.y=.95; hog.add(body);
-const belly=S(.8,'#F5E9D7',30,22); belly.scale.set(.95,.85,.32); belly.position.set(0,.85,.68); hog.add(belly);
-const tail=ol(S(.55,PAL.body),1.04); tail.scale.set(1.2,.75,.8); tail.position.set(-.95,.55,-.35); hog.add(tail);   // the soft cream tail at her side
+const body=ol(S(1,PAL.body,28,22),1.025); body.scale.set(1.24,1.16,1.08); body.position.y=1.08; hog.add(body);
+const belly=S(.8,'#F5E9D7',30,22); belly.scale.set(1.15,1.0,.38); belly.position.set(0,.98,.86); hog.add(belly);
+const tail=ol(S(.55,PAL.body),1.04); tail.scale.set(1.2,.75,.8); tail.position.set(-1.2,.6,-.35); hog.add(tail);   // the soft cream tail at her side
 // little twig spines on her sides
 const twig=mat('#5A3A26');
 function spine(x,y,z,rz,ry){const g=new T.Group();const a=new T.Mesh(new T.CylinderGeometry(.018,.018,.38,6),twig);a.position.y=.19;g.add(a);
   const b=new T.Mesh(new T.CylinderGeometry(.015,.015,.16,6),twig);b.position.set(.05,.28,0);b.rotation.z=-.7;g.add(b);
   g.position.set(x,y,z);g.rotation.set(0,ry,rz);hog.add(g)}
-spine(.98,1.05,.1,-1.2,0); spine(.95,.62,.15,-1.7,0); spine(-.98,1.05,.1,1.2,0); spine(-.92,.6,.2,1.8,0); spine(.6,.3,.55,-2.4,.3);
+spine(1.2,1.2,.1,-1.2,0); spine(1.16,.7,.15,-1.7,0); spine(-1.2,1.2,.1,1.2,0); spine(-1.12,.68,.2,1.8,0); spine(.74,.3,.68,-2.4,.3);
 // short round legs with pink feet, pointing forward
-for(const x of [-.4,.4]){const l=ol(S(.22,PAL.body),1.05);l.scale.set(1,.9,1.25);l.position.set(x,.22,.82);hog.add(l);
-  const ft=ol(S(.19,PAL.pink),1.06);ft.scale.set(1,.9,.8);ft.position.set(x,.2,1.1);hog.add(ft)}
+for(const x of [-.48,.48]){const l=ol(S(.25,PAL.body),1.05);l.scale.set(1,.9,1.25);l.position.set(x,.22,1.0);hog.add(l);
+  const ft=ol(S(.19,PAL.pink),1.06);ft.scale.set(1,.9,.8);ft.position.set(x,.2,1.3);hog.add(ft)}
 // head group: a round chestnut hood with her face set into it (no ring: the brown under her face is the hood)
-const head=new T.Group(); head.position.set(0,2.32,.28); hog.add(head);
+const head=new T.Group(); head.position.set(0,2.6,.34); hog.add(head);
 const prof=[[0,-1.0],[.5,-.95],[.84,-.76],[1.0,-.42],[1.02,-.08],[.94,.26],[.74,.56],[.47,.8],[.22,.97],[.08,1.07],[.02,1.14],[0,1.18]].map(([r,y])=>new T.Vector2(r,y));
 const hoodTex=tex(1024,512,(g,w,h)=>{g.fillStyle=PAL.hood;g.fillRect(0,0,w,h);g.strokeStyle='#E2A065';g.lineCap='round';
   let sd2=7;const r2=()=>{sd2=(sd2*16807)%2147483647;return sd2/2147483647};
@@ -67,12 +67,12 @@ function painted(r,fn){const g=new T.SphereGeometry(r,40,30);const n=g.attribute
   for(let i=0;i<n.count;i++){const c=fn(n.getX(i),n.getY(i),n.getZ(i));col.push(c.r,c.g,c.b)}
   g.setAttribute('color',new T.Float32BufferAttribute(col,3));return new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:(T.VertexColors!==undefined?T.VertexColors:true)}))}
 const mix=(c1,c2,t)=>new T.Color(c1).lerp(new T.Color(c2),Math.max(0,Math.min(1,t)));
-const face=ol(painted(.7,(x,y,z)=>mix('#F9F1E4','#E0D8CB',Math.pow(1-Math.max(0,z),1.6)*1.6)),1.008);
+const face=ol(painted(.7,(x,y,z)=>mix('#F2E4CF','#DCCBB3',Math.pow(1-Math.max(0,z),1.6)*1.6)),1.008);
 // (cream, softly greyer at the edges)
 face.scale.set(1.03,.82,.3); face.position.set(0,-.06,.86); head.add(face);
 const mask=painted(.5,(x,y,z)=>mix('#EED8B9','#D9C4A5',(.4-y)*.9)); mask.scale.set(1.04,.6,.2); mask.position.set(0,-.27,1.0);
 head.add(mask);   // beige oval, a bit darker at the bottom
-for(const x of [-.44,.44]){const e=ol(FS(.15,'#FBF3E9'),1.06);e.position.set(x*1.08,.4,.76);head.add(e);const ei=FS(.075,'#EDD8BA');ei.scale.z=.5;ei.position.set(x*1.08,.4,.88);head.add(ei)}
+for(const x of [-.44,.44]){const e=ol(FS(.15,'#F2E4CF'),1.06);e.position.set(x*1.08,.4,.76);head.add(e);const ei=FS(.075,'#EDD8BA');ei.scale.z=.5;ei.position.set(x*1.08,.4,.88);head.add(ei)}
 for(const x of [-.27,.27]){const ey=FS(.068,'#281B16');ey.scale.set(.85,1.15,.4);ey.position.set(x,-.2,1.11);head.add(ey);
   const ck=FS(.1,'#EC9D97');ck.scale.set(1.15,.75,.2);ck.position.set(x*1.75,-.28,1.1);head.add(ck)}
 const nose=ol(FS(.07,'#F3CEBA'),1.08); nose.scale.set(1.1,.85,.5); nose.position.set(0,-.27,1.13); head.add(nose);
@@ -80,7 +80,7 @@ for(const x of [-.026,.026]){const m=new T.Mesh(new T.TorusGeometry(.024,.007,6,
 head.rotation.x=.1; head.scale.setScalar(.95);
 
 // a proper open book in her lap: cover, two thick page blocks with lines, a spine
-const book=new T.Group(); book.position.set(0,.95,1.08); book.rotation.x=-.25; hog.add(book);
+const book=new T.Group(); book.position.set(0,1.05,1.34); book.rotation.x=-.25; hog.add(book);
 const cover=ol(new T.Mesh(new T.BoxGeometry(1.24,.04,.86),mat(PAL.book)),1.03); book.add(cover);
 const lines=tex(256,256,(g,w,h)=>{g.fillStyle=PAL.page;g.fillRect(0,0,w,h);g.fillStyle='#B9AA92';for(let i=0;i<9;i++)g.fillRect(26,26+i*24,w-52-((i*37)%70),6)});
 const edge=tex(64,16,(g,w,h)=>{g.fillStyle=PAL.page;g.fillRect(0,0,w,h);g.fillStyle='#D9CCB4';for(let y=2;y<h;y+=3)g.fillRect(0,y,w,1)});
@@ -93,16 +93,16 @@ const fp=new T.Mesh(new T.BoxGeometry(.56,.01,.78),new T.MeshBasicMaterial({map:
 // arms with an elbow joint: upper arm down her side, a round elbow, forearm up to the pink hand on the book
 function seg(a,b,r){const len=a.distanceTo(b);const m=ol(new T.Mesh(new T.CylinderGeometry(r,r,len,12),mat(PAL.body)),1.08);
   m.position.copy(a.clone().add(b).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new V(0,1,0),b.clone().sub(a).normalize());hog.add(m)}
-function arm(k){const sh=new V(.84*k,1.3,.45), el=new V(.92*k,.82,.82), hd=new V(.62*k,1.0,1.15);
+function arm(k){const sh=new V(1.0*k,1.45,.6), el=new V(1.1*k,.92,1.02), hd=new V(.66*k,1.1,1.4);
   seg(sh,el,.07); seg(el,hd,.068);
   const e=ol(S(.085,PAL.body),1.07);e.position.copy(el);hog.add(e);
   const h=ol(S(.12,PAL.pink),1.07);h.position.copy(hd);hog.add(h)}
 arm(-1); arm(1);
 
 root.rotation.y=parseFloat(Q.get('yaw')||'.75');
-const cam=new T.PerspectiveCamera(30,1,.1,80); cam.position.set(0,3.4,11.5); cam.lookAt(0,1.9,0);
+const cam=new T.PerspectiveCamera(30,1,.1,80); cam.position.set(0,3.9,13.2); cam.lookAt(0,2.35,0);
 function draw(t){
-  body.scale.y=1.0*(1+.012*Math.sin(W(2)*t)); head.position.y=2.32+.012*Math.sin(W(2)*t);
+  body.scale.y=1.0*(1+.012*Math.sin(W(2)*t)); head.position.y=2.6+.012*Math.sin(W(2)*t);
   const p=t>5&&t<6.2?(t-5)/1.2:0; fp.visible=p>0; flip.rotation.z=-Math.PI*(1-Math.cos(Math.PI*p))/2;   // turns a page once a loop
   renderer.render(scene,cam)}
 window.draw=draw; draw(0);
