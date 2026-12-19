@@ -41,6 +41,20 @@ for(const [x,z] of [[-1.55,1.1],[1.55,1.1],[-1.55,-1.1],[1.55,-1.1]]){const l=ol
 const hog=new T.Group(); root.add(hog); hog.position.set(-.05,1.42,.15);
 const body=ol(S(1,PAL.body,28,22),1.025); body.scale.set(1.24,1.16,1.08); body.position.y=1.08; hog.add(body);
 const belly=S(.8,'#F5E9D7',30,22); belly.scale.set(1.15,1.0,.38); belly.position.set(0,.98,.86); hog.add(belly);
+// her plaid shawl, like in her side-view clip: cream plaid with soft brick-red bands, green and gold lines,
+// over her shoulders and back and open at the front, with little red tassels along the edge
+const plaid=tex(512,512,(g,w,h)=>{g.fillStyle='#EEDCBC';g.fillRect(0,0,w,h);
+  g.globalAlpha=.72;g.fillStyle='#D9846A';for(const x of [40,200,360]){g.fillRect(x,0,90,h);g.fillRect(0,x,w,90)}
+  g.globalAlpha=.9;g.fillStyle='#6E8A5E';for(const x of [150,166,310,326,470,486]){g.fillRect(x,0,8,h);g.fillRect(0,x,w,8)}
+  g.fillStyle='#E3B54C';for(const x of [100,260,420]){g.fillRect(x,0,4,h);g.fillRect(0,x,w,4)}});
+plaid.wrapS=plaid.wrapT=T.RepeatWrapping; plaid.repeat.set(3,1.2);
+const shawl=new T.Group(); shawl.position.copy(body.position); shawl.scale.set(1.24*1.05,1.16*1.05,1.08*1.06); hog.add(shawl);
+const gap=.62, th0=.14*Math.PI, th1=.62*Math.PI;
+const sg=new T.SphereGeometry(1,64,24,Math.PI/2+gap,2*Math.PI-2*gap,th0,th1-th0);
+const sm=ol(new T.Mesh(sg,new T.MeshToonMaterial({color:'#fff',map:plaid,side:T.DoubleSide})),1.012); shawl.add(sm);
+for(let k=0;k<=34;k++){const phi=Math.PI/2+gap+(2*Math.PI-2*gap)*k/34, st=Math.sin(th1), y=Math.cos(th1);
+  const f=new T.Mesh(new T.CylinderGeometry(.012,.012,.16,6),mat('#B5513A'));
+  f.position.set(-Math.cos(phi)*st,y-.07,Math.sin(phi)*st); shawl.add(f)}
 const tail=ol(S(.55,PAL.body),1.04); tail.scale.set(1.2,.75,.8); tail.position.set(-1.2,.6,-.35); hog.add(tail);   // the soft cream tail at her side
 // little twig spines on her sides
 const twig=mat('#5A3A26');
