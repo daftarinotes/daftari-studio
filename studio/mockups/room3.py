@@ -60,22 +60,22 @@ def cabin_wall():
     """Horizontal wooden boards, like a cabin wall, drawn straight on (5.6 m x 4.2 m)."""
     import random
     rnd = random.Random(7); ppm = 300; w, h = int(5.6 * ppm), int(4.2 * ppm)
-    L = Image.new('RGB', (w, h), (0x3A, 0x22, 0x16)); d = ImageDraw.Draw(L)
-    bh = int(.21 * ppm); y = 0
-    tones = [(0x9A, 0x62, 0x3C), (0x8E, 0x58, 0x35), (0xA4, 0x6B, 0x42), (0x86, 0x52, 0x31)]
+    L = Image.new('RGB', (w, h), (0x24, 0x15, 0x0D)); d = ImageDraw.Draw(L)
+    bh = int(.33 * ppm); y = 0
+    tones = [(0x6E, 0x42, 0x28), (0x63, 0x3B, 0x24), (0x76, 0x48, 0x2C), (0x5A, 0x35, 0x20)]
     while y < h:
         x = -rnd.randint(0, 600)
         while x < w:
-            ln = rnd.randint(500, 1100); c = rnd.choice(tones)
+            ln = rnd.randint(900, 1700); c = rnd.choice(tones)
             d.rectangle((x + 3, y + 4, x + ln - 3, y + bh - 4), fill=c)
-            for _ in range(9):                         # wood grain
+            for _ in range(14):                        # wood grain
                 gy = y + rnd.randint(10, bh - 10); cc = tuple(max(0, v - rnd.randint(12, 26)) for v in c)
                 pts = [(xx, gy + 3 * math.sin(xx / rnd.randint(40, 90))) for xx in range(x + 8, x + ln - 8, 12)]
                 if len(pts) > 1: d.line(pts, fill=cc, width=2)
             if rnd.random() < .35:                     # a knot
                 kx, ky = x + rnd.randint(60, ln - 60), y + bh // 2 + rnd.randint(-10, 10)
-                d.ellipse((kx - 14, ky - 8, kx + 14, ky + 8), fill=tuple(v - 35 for v in c))
-            d.line([(x + 3, y + 6), (x + ln - 3, y + 6)], fill=tuple(min(255, v + 22) for v in c), width=3)   # lit top edge
+                d.ellipse((kx - 20, ky - 11, kx + 20, ky + 11), fill=tuple(v - 35 for v in c))
+            d.line([(x + 3, y + 6), (x + ln - 3, y + 6)], fill=tuple(min(255, v + 18) for v in c), width=4)   # lit top edge
             x += ln
         y += bh
     return L
