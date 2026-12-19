@@ -112,7 +112,7 @@ def garland(L, xa, xb, y):
                     tx, ty = bx + (ex - bx) * j / 7, by + (ey - by) * j / 7
                     for sd in (-1, 1):
                         na = a + sd * .9; d.line([(tx, ty), (tx + 15 * math.cos(na), ty + 15 * math.sin(na))], fill=rnd.choice(greens) + (255,), width=3)
-    picks = path[3::6]
+    picks = []                                          # no pinecones or baubles
     for i, (px, py) in enumerate(picks):
         k = i % 3
         if k == 0:                                      # pinecone
