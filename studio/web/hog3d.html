@@ -48,13 +48,18 @@ const plaid=tex(512,512,(g,w,h)=>{g.fillStyle='#EEDCBC';g.fillRect(0,0,w,h);
   g.globalAlpha=.9;g.fillStyle='#6E8A5E';for(const x of [150,166,310,326,470,486]){g.fillRect(x,0,8,h);g.fillRect(0,x,w,8)}
   g.fillStyle='#E3B54C';for(const x of [100,260,420]){g.fillRect(x,0,4,h);g.fillRect(0,x,w,4)}});
 plaid.wrapS=plaid.wrapT=T.RepeatWrapping; plaid.repeat.set(3,1.2);
-const shawl=new T.Group(); shawl.position.copy(body.position); shawl.scale.set(1.24*1.05,1.16*1.05,1.08*1.06); hog.add(shawl);
-const gap=.62, th0=.14*Math.PI, th1=.62*Math.PI;
-const sg=new T.SphereGeometry(1,64,24,Math.PI/2+gap,2*Math.PI-2*gap,th0,th1-th0);
-const sm=ol(new T.Mesh(sg,new T.MeshToonMaterial({color:'#fff',map:plaid,side:T.DoubleSide})),1.012); shawl.add(sm);
-for(let k=0;k<=34;k++){const phi=Math.PI/2+gap+(2*Math.PI-2*gap)*k/34, st=Math.sin(th1), y=Math.cos(th1);
-  const f=new T.Mesh(new T.CylinderGeometry(.012,.012,.16,6),mat('#B5513A'));
-  f.position.set(-Math.cos(phi)*st,y-.07,Math.sin(phi)*st); shawl.add(f)}
+// the plaid blanket laid over her lap and legs, falling over her knees, tassels along the front edge
+const drape=new T.CatmullRomCurve3([new V(0,.86,.72),new V(0,.66,1.05),new V(0,.6,1.38),new V(0,.4,1.6),new V(0,.18,1.66)]);
+const bg=new T.PlaneGeometry(2.5,1,30,24), bp=bg.attributes.position;
+for(let i=0;i<bp.count;i++){const x=bp.getX(i), u=bp.getY(i)+.5, c=drape.getPoint(1-u);
+  const legs=.09*(Math.exp(-((x-.48)**2)/.06)+Math.exp(-((x+.48)**2)/.06))*Math.sin(Math.PI*Math.min(1,(1-u)*1.6));
+  const sides=-.25*Math.max(0,Math.abs(x)-.9)**1.2;                          // the sides fall down a little
+  bp.setXYZ(i,x*(1-.08*(1-u)),c.y+legs+sides+.03*Math.sin(x*5+u*3),c.z+.04*Math.sin(x*3))}
+bg.computeVertexNormals();
+const blanket=ol(new T.Mesh(bg,new T.MeshToonMaterial({color:'#fff',map:plaid,side:T.DoubleSide})),1.0); hog.add(blanket);
+plaid.repeat.set(2.4,1.4);
+for(let k=0;k<=30;k++){const x=-1.25*(1-.08*0)+2.5*k/30, e=drape.getPoint(1);
+  const f=new T.Mesh(new T.CylinderGeometry(.013,.013,.16,6),mat('#B5513A')); f.position.set(x,e.y-.08+(-.25*Math.max(0,Math.abs(x)-.9)**1.2),e.z+.04*Math.sin(x*3)); hog.add(f)}
 const tail=ol(S(.55,PAL.body),1.04); tail.scale.set(1.2,.75,.8); tail.position.set(-1.2,.6,-.35); hog.add(tail);   // the soft cream tail at her side
 // little twig spines on her sides
 const twig=mat('#5A3A26');
@@ -64,7 +69,7 @@ function spine(x,y,z,rz,ry){const g=new T.Group();const a=new T.Mesh(new T.Cylin
 spine(1.2,1.2,.1,-1.2,0); spine(1.16,.7,.15,-1.7,0); spine(-1.2,1.2,.1,1.2,0); spine(-1.12,.68,.2,1.8,0); spine(.74,.3,.68,-2.4,.3);
 // short round legs with pink feet, pointing forward
 for(const x of [-.48,.48]){const l=ol(S(.25,PAL.body),1.05);l.scale.set(1,.9,1.25);l.position.set(x,.22,1.0);hog.add(l);
-  const ft=ol(S(.19,PAL.pink),1.06);ft.scale.set(1,.9,.8);ft.position.set(x,.2,1.3);hog.add(ft)}
+  const ft=ol(S(.19,PAL.pink),1.06);ft.scale.set(1,.9,.8);ft.position.set(x,.12,1.62);hog.add(ft)}
 // head group: a round chestnut hood with her face set into it (no ring: the brown under her face is the hood)
 const head=new T.Group(); head.position.set(0,2.6,.34); hog.add(head);
 const prof=[[0,-1.0],[.5,-.95],[.84,-.76],[1.0,-.42],[1.02,-.08],[.94,.26],[.74,.56],[.47,.8],[.22,.97],[.08,1.07],[.02,1.14],[0,1.18]].map(([r,y])=>new T.Vector2(r,y));
