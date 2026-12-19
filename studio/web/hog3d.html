@@ -1,0 +1,92 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent}canvas{display:block}</style></head><body>
+<canvas id="view" width="1080" height="1080" style="width:1080px;height:1080px"></canvas>
+<script src="three.min.js"></script>
+<script>
+/* Soaad's hedgehog study buddy (her original character, built to match her clips), sitting in her armchair
+   turned toward the fire, reading a book. ?yaw=0.8 turns the chair (radians). Colours in the hash.
+   draw(t) loops every 8 s: she breathes, and turns a page once a loop. */
+const T=THREE, V=T.Vector3, Q=new URLSearchParams(location.search);
+const PAL=Object.assign({chair:'#5E6B3A',chair2:'#4E5A30',leg:'#C89A5E',hood:'#86361B',hood2:'#6C2812',streak:'#D9935A',body:'#EEDCC4',face:'#F6EDDF',
+  cheek:'#F2A3A0',pink:'#EFA0A0',book:'#3F6B5A',page:'#FBF4E4',cushion:'#E9A7A0'},JSON.parse(decodeURIComponent(location.hash.slice(1)||'{}')));
+const INK='#2A1F1B', LOOP=8, W=k=>2*Math.PI*k/LOOP;
+const canvas=document.getElementById('view');
+const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(1);renderer.setSize(1080,1080,false);renderer.setClearColor(0,0);
+const scene=new T.Scene();
+const mat=(c,o)=>new T.MeshToonMaterial(Object.assign({color:c},o||{}));
+const basic=c=>new T.MeshBasicMaterial({color:c});
+const hull=new T.MeshBasicMaterial({color:INK,side:T.BackSide});
+const ol=(m,k=1.03)=>{const o=new T.Mesh(m.geometry,hull);o.scale.setScalar(k);m.add(o);return m};
+function tex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);return new T.CanvasTexture(c)}
+const S=(r,c,ws=20,hs=16)=>new T.Mesh(new T.SphereGeometry(r,ws,hs),mat(c));
+scene.add(new T.HemisphereLight('#ffffff','#d9cfbd',.7)); const sun=new T.DirectionalLight('#fff3e2',.35); sun.position.set(-4,6,5); scene.add(sun);
+
+const root=new T.Group(); scene.add(root);
+
+/* ---- her armchair: like the one in her clips, a soft rounded green chair on wooden legs ---- */
+const chair=new T.Group(); root.add(chair);
+const cm=mat(PAL.chair), cm2=mat(PAL.chair2);
+const rbox=(w,h,d,m,x,y,z,r=.18)=>{const g=new T.BoxGeometry(w,h,d,4,4,4);const p=g.attributes.position,v=new V();
+  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const ax=Math.max(0,Math.abs(v.x)-(w/2-r)),ay=Math.max(0,Math.abs(v.y)-(h/2-r)),az=Math.max(0,Math.abs(v.z)-(d/2-r));
+    const l=Math.hypot(ax,ay,az);if(l>0){const k=r/l;v.x=Math.sign(v.x)*((w/2-r)+ax*k);v.y=Math.sign(v.y)*((h/2-r)+ay*k);v.z=Math.sign(v.z)*((d/2-r)+az*k)}p.setXYZ(i,v.x,v.y,v.z)}
+  g.computeVertexNormals();const b=ol(new T.Mesh(g,m),1.02);b.position.set(x,y,z);chair.add(b);return b};
+rbox(2.9,.7,2.2,cm2,0,.75,0,.12);            // base
+rbox(2.5,.38,1.9,cm,0,1.28,.12,.16);          // seat cushion
+rbox(2.9,2.0,.55,cm,0,2.05,-.92,.22);          // back
+for(const x of [-1.32,1.32]){rbox(.48,.75,2.15,cm,x,1.5,.02,.2); const a=ol(new T.Mesh(new T.CylinderGeometry(.3,.3,2.15,20),cm),1.03);a.rotation.x=Math.PI/2;a.position.set(x,1.92,.02);chair.add(a)}
+for(const [x,z] of [[-1.25,.9],[1.25,.9],[-1.25,-.9],[1.25,-.9]]){const l=ol(new T.Mesh(new T.CylinderGeometry(.07,.05,.42,10),mat(PAL.leg)),1.1);l.position.set(x,.21,z);chair.add(l)}
+const cush=ol(S(.55,PAL.cushion),1.04); cush.scale.set(1.1,.9,.55); cush.position.set(1.0,1.9,-.55); cush.rotation.z=-.3; chair.add(cush);
+
+/* ---- the hedgehog ---- */
+const hog=new T.Group(); root.add(hog); hog.position.set(-.05,1.42,.15);
+const body=ol(S(1,PAL.body,28,22),1.025); body.scale.set(1.02,1.0,.9); body.position.y=.95; hog.add(body);
+const tail=ol(S(.55,PAL.body),1.04); tail.scale.set(1.2,.75,.8); tail.position.set(-.95,.55,-.35); hog.add(tail);   // the soft cream tail at her side
+// little twig spines on her sides
+const twig=mat('#5A3A26');
+function spine(x,y,z,rz,ry){const g=new T.Group();const a=new T.Mesh(new T.CylinderGeometry(.018,.018,.38,6),twig);a.position.y=.19;g.add(a);
+  const b=new T.Mesh(new T.CylinderGeometry(.015,.015,.16,6),twig);b.position.set(.05,.28,0);b.rotation.z=-.7;g.add(b);
+  g.position.set(x,y,z);g.rotation.set(0,ry,rz);hog.add(g)}
+spine(.98,1.05,.1,-1.2,0); spine(.95,.62,.15,-1.7,0); spine(-.98,1.05,.1,1.2,0); spine(-.92,.6,.2,1.8,0); spine(.6,.3,.55,-2.4,.3);
+// legs and pink feet
+for(const x of [-.38,.38]){const l=ol(new T.Mesh(new T.CylinderGeometry(.16,.15,.5,14),mat(PAL.body)),1.05);l.rotation.x=Math.PI/2-.2;l.position.set(x,.2,.85);hog.add(l);
+  const ft=ol(S(.17,PAL.pink),1.06);ft.scale.set(1,.85,1.15);ft.position.set(x,.13,1.15);hog.add(ft)}
+// head group: hood + face, tilted down to read
+const head=new T.Group(); head.position.set(0,1.95,.12); hog.add(head);
+const prof=[[0,-.62],[.62,-.62],[.92,-.42],[1.0,-.06],[.92,.32],[.7,.7],[.46,1.0],[.22,1.26],[.06,1.42],[0,1.48]].map(([r,y])=>new T.Vector2(r,y));
+const hoodTex=tex(512,512,(g,w,h)=>{g.fillStyle=PAL.hood;g.fillRect(0,0,w,h);g.strokeStyle=PAL.streak;g.lineCap='round';
+  for(let i=0;i<22;i++){const x=(i/22)*w+((i*37)%11);g.lineWidth=3+(i%3)*2;g.globalAlpha=.55+.3*((i*7)%3)/2;g.beginPath();g.moveTo(x,h*.08+((i*13)%40));g.quadraticCurveTo(x+12,h*.35,x+4,h*(.55+((i*5)%20)/100));g.stroke()}});
+const hood=ol(new T.Mesh(new T.LatheGeometry(prof,40),mat('#fff',{map:hoodTex})),1.02); hood.position.z=-.08; head.add(hood);
+const collar=ol(new T.Mesh(new T.TorusGeometry(.7,.17,12,36),mat(PAL.hood2)),1.03); collar.position.set(0,-.58,.28); collar.rotation.x=Math.PI/2-.15; collar.scale.set(1.15,1,1); head.add(collar);
+const face=ol(S(.62,PAL.face,26,20),1.025); face.scale.set(1.02,.94,.8); face.position.set(0,-.06,.66); head.add(face);
+for(const x of [-.42,.42]){const e=ol(S(.15,PAL.face),1.06);e.position.set(x,.5,.7);head.add(e);const ei=S(.075,'#E8D8C2');ei.position.set(x,.5,.82);head.add(ei)}
+const fz=1.1;
+for(const x of [-.2,.2]){const ey=S(.065,'#1E1614',12,10);ey.position.set(x,.06,fz);head.add(ey);const hl=new T.Mesh(new T.SphereGeometry(.018,8,6),basic('#fff'));hl.position.set(x+.015,.08,fz+.05);head.add(hl);
+  const ck=S(.12,'#F08C8C',14,10);ck.scale.set(1,.62,.35);ck.position.set(x*1.85,-.13,fz-.12);head.add(ck)}
+const mz=S(.12,'#FBF4EA',14,10); mz.scale.set(1,.7,.5); mz.position.set(0,-.08,fz+.02); head.add(mz);
+const nose=S(.04,'#8A5A48',10,8); nose.position.set(0,-.04,fz+.08); head.add(nose);
+const mouth=new T.Mesh(new T.TorusGeometry(.03,.009,6,10,Math.PI),basic(INK)); mouth.position.set(0,-.1,fz+.07); mouth.rotation.z=Math.PI; head.add(mouth);
+head.rotation.x=.12;   // looking down at her book
+
+// the book held in both hands
+const book=new T.Group(); book.position.set(0,.98,1.12); book.rotation.x=-.45; hog.add(book);
+const cover=ol(new T.Mesh(new T.BoxGeometry(1.0,.03,.7),mat(PAL.book)),1.04); book.add(cover);
+const pageL=new T.Mesh(new T.BoxGeometry(.47,.05,.64),mat(PAL.page)); pageL.position.set(-.245,.04,0); pageL.rotation.z=.12; book.add(pageL);
+const pageR=new T.Mesh(new T.BoxGeometry(.47,.05,.64),mat(PAL.page)); pageR.position.set(.245,.04,0); pageR.rotation.z=-.12; book.add(pageR);
+const lt=tex(256,256,(g,w,h)=>{g.fillStyle=PAL.page;g.fillRect(0,0,w,h);g.fillStyle='#BCAE98';for(let i=0;i<8;i++)g.fillRect(24,30+i*26,w-48-((i*31)%60),7)});
+for(const p of [pageL,pageR]){const tp=new T.Mesh(new T.PlaneGeometry(.42,.58),new T.MeshBasicMaterial({map:lt}));tp.rotation.x=-Math.PI/2;tp.position.y=.027;p.add(tp)}
+const flip=new T.Group(); flip.position.set(0,.07,0); book.add(flip);
+const fp=new T.Mesh(new T.BoxGeometry(.47,.012,.62),mat(PAL.page)); fp.position.x=.235; flip.add(fp);
+// arms: thin cream arms from her shoulders to pink hands at the book's edges
+function arm(sx,hx){const a=new V(sx,1.45,.45), b=new V(hx,1.02,1.25);const len=a.distanceTo(b);
+  const m=ol(new T.Mesh(new T.CylinderGeometry(.065,.065,len,10),mat(PAL.body)),1.08);m.position.copy(a.clone().add(b).multiplyScalar(.5));
+  m.quaternion.setFromUnitVectors(new V(0,1,0),b.clone().sub(a).normalize());hog.add(m);const hd=ol(S(.11,PAL.pink),1.08);hd.position.copy(b);hog.add(hd)}
+arm(-.75,-.52); arm(.75,.52);
+
+root.rotation.y=parseFloat(Q.get('yaw')||'.75');
+const cam=new T.PerspectiveCamera(30,1,.1,80); cam.position.set(0,3.4,11.5); cam.lookAt(0,1.9,0);
+function draw(t){
+  body.scale.y=1.0*(1+.012*Math.sin(W(2)*t)); head.position.y=1.95+.012*Math.sin(W(2)*t);
+  const p=t>5&&t<6.2?(t-5)/1.2:(t>=6.2?1:0); flip.rotation.z=-Math.PI*(p<1?(1-Math.cos(Math.PI*p))/2:0)*(t<6.2?1:0);   // turns a page once a loop
+  renderer.render(scene,cam)}
+window.draw=draw; draw(0);
+</script></body></html>
