@@ -73,10 +73,21 @@ for(const x of [-.48,.48]){const l=ol(S(.25,PAL.body),1.05);l.scale.set(1,.9,1.2
 // head group: a round chestnut hood with her face set into it (no ring: the brown under her face is the hood)
 const head=new T.Group(); head.position.set(0,2.6,.34); hog.add(head);
 const prof=[[0,-1.0],[.5,-.95],[.84,-.76],[1.0,-.42],[1.02,-.08],[.94,.26],[.74,.56],[.47,.8],[.22,.97],[.08,1.07],[.02,1.14],[0,1.18]].map(([r,y])=>new T.Vector2(r,y));
-const hoodTex=tex(1024,512,(g,w,h)=>{g.fillStyle=PAL.hood;g.fillRect(0,0,w,h);g.strokeStyle='#E2A065';g.lineCap='round';
+const hoodTex=tex(1024,512,(g,w,h)=>{g.fillStyle=PAL.hood;g.fillRect(0,0,w,h);
   let sd2=7;const r2=()=>{sd2=(sd2*16807)%2147483647;return sd2/2147483647};
-  for(let i=0;i<30;i++){const x=r2()*w, y0=h*(.04+r2()*.18), len=h*(.18+r2()*.32), bend=(r2()-.5)*30;
-    g.lineWidth=2+r2()*3;g.globalAlpha=.45+r2()*.45;g.beginPath();g.moveTo(x,y0);g.quadraticCurveTo(x+bend,y0+len*.5,x+bend*.4,y0+len);g.stroke()}});
+  // soft darker and lighter patches so the hood isn't one flat brown
+  for(let i=0;i<40;i++){g.globalAlpha=.06+r2()*.06;g.fillStyle=r2()<.5?'#6E2A14':'#A24A2A';g.beginPath();g.ellipse(r2()*w,r2()*h,20+r2()*60,10+r2()*40,r2()*3,0,7);g.fill()}
+  // hand-drawn streaks: tapered, wobbly, uneven, some broken into two
+  const stroke=(x,y0,len,bend,wmax,a)=>{const n=18;let px=x,py=y0;
+    for(let k=1;k<=n;k++){const t=k/n, wob=Math.sin(t*6+x)*1.2, x1=x+bend*Math.sin(t*Math.PI*.8)+wob, y1=y0+len*t;
+      const taper=Math.sin(Math.PI*Math.min(1,t*1.12))*(.85+.15*Math.sin(t*9+x));g.lineWidth=Math.max(.6,wmax*taper);
+      g.globalAlpha=a;g.beginPath();g.moveTo(px,py);g.lineTo(x1,y1);g.stroke();px=x1;py=y1}};
+  g.lineCap='round';
+  for(let i=0;i<40;i++){const x=r2()*w, y0=h*(.26+r2()*.08), len=h*(.1+r2()*.17), bend=(r2()-.5)*30, wm=4+r2()*6, a=.55+r2()*.45;
+    g.strokeStyle=r2()<.7?'#E2A065':'#C98250';
+    if(r2()<.3){stroke(x,y0,len*.45,bend*.5,wm,a);stroke(x+bend*.3,y0+len*.58,len*.4,bend*.5,wm*.8,a*.8)} else stroke(x,y0,len,bend,wm,a);
+    if(r2()<.25) stroke(x+5+r2()*6,y0+len*.1,len*.55,bend*.8,wm*.5,a*.6)}   // a thin second line beside some
+  g.globalAlpha=1});
 const hood=ol(new T.Mesh(new T.LatheGeometry(prof,48),mat('#fff',{map:hoodTex})),1.02); head.add(hood);
 // her face, in flat colours with no shading: a cream face, one beige oval behind the eyes, nose and mouth
 const flat=c=>new T.MeshBasicMaterial({color:c});
