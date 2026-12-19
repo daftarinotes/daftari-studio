@@ -30,11 +30,11 @@ const rbox=(w,h,d,m,x,y,z,r=.18)=>{const g=new T.BoxGeometry(w,h,d,4,4,4);const 
   for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const ax=Math.max(0,Math.abs(v.x)-(w/2-r)),ay=Math.max(0,Math.abs(v.y)-(h/2-r)),az=Math.max(0,Math.abs(v.z)-(d/2-r));
     const l=Math.hypot(ax,ay,az);if(l>0){const k=r/l;v.x=Math.sign(v.x)*((w/2-r)+ax*k);v.y=Math.sign(v.y)*((h/2-r)+ay*k);v.z=Math.sign(v.z)*((d/2-r)+az*k)}p.setXYZ(i,v.x,v.y,v.z)}
   g.computeVertexNormals();const b=ol(new T.Mesh(g,m),1.02);b.position.set(x,y,z);chair.add(b);return b};
-rbox(2.9,.7,2.2,cm2,0,.75,0,.12);            // base
-rbox(2.5,.38,1.9,cm,0,1.28,.12,.16);          // seat cushion
-rbox(2.9,2.0,.55,cm,0,2.05,-.92,.22);          // back
-for(const x of [-1.32,1.32]){rbox(.48,.75,2.15,cm,x,1.5,.02,.2); const a=ol(new T.Mesh(new T.CylinderGeometry(.3,.3,2.15,20),cm),1.03);a.rotation.x=Math.PI/2;a.position.set(x,1.92,.02);chair.add(a)}
-for(const [x,z] of [[-1.25,.9],[1.25,.9],[-1.25,-.9],[1.25,-.9]]){const l=ol(new T.Mesh(new T.CylinderGeometry(.07,.05,.42,10),mat(PAL.leg)),1.1);l.position.set(x,.21,z);chair.add(l)}
+rbox(3.6,.7,2.6,cm2,0,.75,0,.12);            // base
+rbox(3.0,.4,2.25,cm,0,1.3,.14,.16);           // seat cushion
+rbox(3.6,3.3,.62,cm,0,2.75,-1.1,.26);          // a tall back
+for(const x of [-1.6,1.6]){rbox(.56,.8,2.55,cm,x,1.52,.02,.22); const a=ol(new T.Mesh(new T.CylinderGeometry(.34,.34,2.55,20),cm),1.03);a.rotation.x=Math.PI/2;a.position.set(x,1.98,.02);chair.add(a)}
+for(const [x,z] of [[-1.55,1.1],[1.55,1.1],[-1.55,-1.1],[1.55,-1.1]]){const l=ol(new T.Mesh(new T.CylinderGeometry(.08,.06,.42,10),mat(PAL.leg)),1.1);l.position.set(x,.21,z);chair.add(l)}
 
 
 /* ---- the hedgehog ---- */
@@ -100,7 +100,7 @@ function arm(k){const sh=new V(1.0*k,1.45,.6), el=new V(1.1*k,.92,1.02), hd=new 
 arm(-1); arm(1);
 
 root.rotation.y=parseFloat(Q.get('yaw')||'.75');
-const cam=new T.PerspectiveCamera(30,1,.1,80); cam.position.set(0,3.9,13.2); cam.lookAt(0,2.35,0);
+const cam=new T.PerspectiveCamera(30,1,.1,80); cam.position.set(0,4.0,14.2); cam.lookAt(0,2.4,0);
 function draw(t){
   body.scale.y=1.0*(1+.012*Math.sin(W(2)*t)); head.position.y=2.6+.012*Math.sin(W(2)*t);
   const p=t>5&&t<6.2?(t-5)/1.2:0; fp.visible=p>0; flip.rotation.z=-Math.PI*(1-Math.cos(Math.PI*p))/2;   // turns a page once a loop
