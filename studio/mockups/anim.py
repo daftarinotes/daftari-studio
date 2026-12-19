@@ -46,9 +46,7 @@ SS = 2                                          # fire is drawn at 2x then scale
 FX0, FBASE = 365, 392
 # (colour, half width, height, x offset, phase) for each tongue, back to front, like the painted fire
 TONGUES = [((0xE2, 0x55, 0x2D), 52, 200, -62, .3), ((0xE2, 0x55, 0x2D), 70, 250, 0, 1.7), ((0xE2, 0x55, 0x2D), 52, 185, 66, 2.9),
-           ((0xF0, 0x96, 0x32), 44, 150, -38, 4.1), ((0xF0, 0x96, 0x32), 56, 190, 14, 5.3), ((0xF0, 0x96, 0x32), 40, 130, 52, .9),
-           ((0xFA, 0xC8, 0x64), 40, 125, -6, 2.2), ((0xFA, 0xC8, 0x64), 30, 90, 30, 3.6),
-           ((0xFF, 0xF0, 0xD7), 22, 62, 2, 4.8)]
+           ((0xF0, 0x96, 0x32), 44, 150, -38, 4.1), ((0xF0, 0x96, 0x32), 56, 190, 14, 5.3),            ((0xFA, 0xC8, 0x64), 40, 125, -6, 2.2),            ((0xFF, 0xF0, 0xD7), 22, 62, 2, 4.8)]
 rnd = random.Random(3)
 sparks = []                                    # (x, y, vx, vy, born, life, size)
 next_pop = 2.0
@@ -117,25 +115,25 @@ def fire_layer(t):
     if GLOWB is None:                                        # warm light the fire throws on the inside walls
         g = Image.new('L', L.size, 0); ImageDraw.Draw(g).ellipse(((FX0 - 190) * SS, (FBASE - 260) * SS, (FX0 + 190) * SS, (FBASE + 40) * SS), fill=255)
         GLOWB = g.filter(ImageFilter.GaussianBlur(60 * SS))
-    fl = .75 + .15 * math.sin(2 * math.pi * .8 * t) + .1 * math.sin(2 * math.pi * 1.9 * t + 1)
+    fl = .8 + .1 * math.sin(2 * math.pi * .5 * t) + .05 * math.sin(2 * math.pi * 1.1 * t + 1)
     gl = Image.new('RGBA', L.size, (0xFF, 0x8A, 0x2E, 0)); gl.putalpha(ImageChops.multiply(GLOWB.point(lambda q: int(q * .55 * fl)), FIREBOX.getchannel('A')))
     L.alpha_composite(gl); d = ImageDraw.Draw(L)
     logs(d, 0)
     for (col, w, h, ox, ph) in TONGUES:
-        n = 1 + .11 * math.sin(2 * math.pi * .8 * t + ph) + .07 * math.sin(2 * math.pi * 1.5 * t + ph * 2.3) + .04 * math.sin(2 * math.pi * 2.6 * t + ph * .7)
-        sway = 9 * math.sin(2 * math.pi * .5 * t + ph) + 4 * math.sin(2 * math.pi * 1.2 * t + ph)
-        tongue(L, FX0 + ox + 2 * math.sin(2 * math.pi * .7 * t + ph), FBASE, w * (1 + .04 * math.sin(2 * math.pi * 1.1 * t + ph)), h * n, sway, col)
+        n = 1 + .07 * math.sin(2 * math.pi * .5 * t + ph) + .04 * math.sin(2 * math.pi * .95 * t + ph * 2.3) + .02 * math.sin(2 * math.pi * 1.6 * t + ph * .7)
+        sway = 6 * math.sin(2 * math.pi * .33 * t + ph) + 2 * math.sin(2 * math.pi * .8 * t + ph)
+        tongue(L, FX0 + ox + 1.2 * math.sin(2 * math.pi * .45 * t + ph), FBASE, w * (1 + .025 * math.sin(2 * math.pi * .7 * t + ph)), h * n, sway, col)
     d = ImageDraw.Draw(L)
     logs(d, 1)
     # rising embers and the odd crackle pop
-    if rnd.random() < 2.2 / FPS:
+    if rnd.random() < 1.0 / FPS:
         sparks.append((FX0 + rnd.uniform(-60, 60), FBASE - rnd.uniform(100, 180), rnd.uniform(-8, 8), -rnd.uniform(25, 45), t, rnd.uniform(1.8, 3.2), rnd.uniform(2.5, 4)))
     if t >= next_pop:
         px, py = FX0 + rnd.uniform(-50, 50), FBASE - rnd.uniform(40, 110)
-        for _ in range(rnd.randint(4, 7)):
+        for _ in range(rnd.randint(2, 4)):
             a = rnd.uniform(-math.pi * .9, -math.pi * .1); sp = rnd.uniform(60, 130)
             sparks.append((px, py, sp * math.cos(a), sp * math.sin(a), t, rnd.uniform(.5, .9), rnd.uniform(2, 3.5)))
-        next_pop = t + rnd.uniform(2.5, 5.5)
+        next_pop = t + rnd.uniform(5, 9)
     SP = Image.new('RGBA', L.size, (0, 0, 0, 0)); ds = ImageDraw.Draw(SP)
     keep = []
     for (x, y, vx, vy, b, life, sz) in sparks:
@@ -237,7 +235,7 @@ def frame(t):
     fl = cv2.warpPerspective(fire_layer(t), MF, (QB[2] - QB[0], QB[3] - QB[1]), flags=cv2.INTER_LINEAR)
     blend_rgba(img, fl, QB[0], QB[1])
     snow(img, t)
-    a = .16 * math.sin(2 * math.pi * .45 * t) + .08 * math.sin(2 * math.pi * 1.1 * t + 1) + .05 * math.sin(2 * math.pi * 2.3 * t + 2)
+    a = .1 * math.sin(2 * math.pi * .3 * t) + .05 * math.sin(2 * math.pi * .7 * t + 1)
     img = glow(img, a)
     ci, cp = cat_frame(t); blend_rgba(img, ci, *cp)
     blend_rgba(img, hog_frame(t), hx, hy)
