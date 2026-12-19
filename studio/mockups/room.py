@@ -31,7 +31,7 @@ def floor():
     while x < W: band.paste(t.crop((0, 0, t.width, H - FLOOR)), (x, 0)); x += t.width
     return Image.blend(band, Image.new('RGB', band.size, (20, 12, 10)), .3)
 
-def night_outside(w, h, seed=3):
+def night_outside(w, h, seed=3, houses=True):
     """A snowy night through the glass: deep blue sky, snowy hills, a few warm windows far away, falling snow."""
     rnd = random.Random(seed)
     im = Image.new('RGB', (w, h)); d = ImageDraw.Draw(im)
@@ -39,7 +39,7 @@ def night_outside(w, h, seed=3):
     for k, (yy, col) in enumerate(((.62, (0x6F, 0x80, 0xA6)), (.72, (0xC9, 0xD4, 0xE6)), (.84, (0xEE, 0xF2, 0xF8)))):
         pts = [(0, h)] + [(x, h * yy + 18 * __import__('math').sin(x / (90 + 40 * k) + k)) for x in range(0, w + 20, 20)] + [(w, h)]
         d.polygon(pts, fill=col)
-        if k == 0:   # little houses with warm lit windows on the far hill
+        if k == 0 and houses:   # little houses with warm lit windows on the far hill
             for hx in (w * .15, w * .42, w * .6):
                 by = h * yy - 6; d.rectangle((hx, by - 46, hx + 60, by + 10), fill=(0x3A, 0x45, 0x63)); d.polygon([(hx - 8, by - 46), (hx + 30, by - 78), (hx + 68, by - 46)], fill=(0xE9, 0xEE, 0xF6))
                 d.rectangle((hx + 12, by - 30, hx + 26, by - 14), fill=(0xFF, 0xD2, 0x7A)); d.rectangle((hx + 36, by - 30, hx + 50, by - 14), fill=(0xFF, 0xD2, 0x7A))

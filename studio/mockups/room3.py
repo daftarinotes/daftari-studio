@@ -47,7 +47,7 @@ def window_flat(wall):
     wood = (0x5E, 0x3E, 0x2C, 255)
     d = ImageDraw.Draw(L); arch(d, 0, fill=wood)
     gm = Image.new('L', L.size, 0); arch(ImageDraw.Draw(gm), 46, fill=255)
-    sky = Image.new('RGBA', L.size, (0, 0, 0, 0)); sky.paste(R.night_outside(w, h, seed=5).convert('RGBA'), (x0, top))
+    sky = Image.new('RGBA', L.size, (0, 0, 0, 0)); sky.paste(R.night_outside(w, h, seed=5, houses=False).convert('RGBA'), (x0, top))
     L = Image.composite(sky, L, gm); d = ImageDraw.Draw(L)
     my = top + 470
     d.rectangle((cx - 18, top + 30, cx + 18, bot - 30), fill=wood, outline=INKC + (255,), width=4)
