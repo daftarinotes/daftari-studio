@@ -241,6 +241,12 @@ def build(wall='#EADBC5', left='#DCC9AE', fire_png='/tmp/fcv/fire2_cream.png', h
     d.line([P(0, 0, 0), P(5.3, 0, 0)], fill=(30, 18, 12, 220), width=5); d.line([P(0, 0, 0), P(0, 2.6, 0)], fill=(30, 18, 12, 220), width=5)
     # skirting boards so the walls sit on the floor
     for a, b in ((P(0, 0, 0), P(5.3, 0, 0)), (P(0, 0, 0), P(0, 2.6, 0))): pass
+    # a wooden skirting board along the bottom of the window wall
+    bh_, bd_ = .22, .04
+    face = [P(0, bd_, bh_), P(5.6, bd_, bh_), P(5.6, bd_, 0), P(0, bd_, 0)]
+    topf = [P(0, 0, bh_), P(5.6, 0, bh_), P(5.6, bd_, bh_), P(0, bd_, bh_)]
+    poly(im, face, (0x8A, 0x57, 0x33)); poly(im, topf, (0xB0, 0x78, 0x4C))
+    d = ImageDraw.Draw(im); d.line([P(0, bd_, bh_ * .55), P(5.6, bd_, bh_ * .55)], fill=(0x5E, 0x38, 0x20, 255), width=3)
     # the window on the back wall, in perspective (its bottom runs parallel to the floor line)
     wf = window_flat(wall); u0, u1, hb, ht = 1.0, 4.95, .62, 3.3
     m = 60 / 1300 * (u1 - u0); sill = EXTRA / 1000 * (ht - hb)
