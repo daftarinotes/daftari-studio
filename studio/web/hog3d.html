@@ -62,11 +62,11 @@ const hood=ol(new T.Mesh(new T.LatheGeometry(prof,48),mat('#fff',{map:hoodTex}))
 // her face, in flat colours with no shading: a cream face, one beige oval behind the eyes, nose and mouth
 const flat=c=>new T.MeshBasicMaterial({color:c});
 const FS=(r,c)=>new T.Mesh(new T.SphereGeometry(r,32,24),flat(c));
-const face=ol(FS(.7,'#FBF5EC'),1.018); face.scale.set(.93,.82,.3); face.position.set(0,-.06,.86); head.add(face);
-const mask=FS(.5,'#EBD6B9'); mask.scale.set(.9,.5,.2); mask.position.set(0,-.3,1.0); head.add(mask);
-for(const x of [-.44,.44]){const e=ol(FS(.15,'#FBF5EC'),1.06);e.position.set(x,.4,.76);head.add(e);const ei=FS(.075,'#E8D3B4');ei.scale.z=.5;ei.position.set(x,.4,.88);head.add(ei)}
+const face=ol(FS(.7,'#FBF5EC'),1.018); face.scale.set(1.03,.82,.3); face.position.set(0,-.06,.86); head.add(face);
+const mask=FS(.5,'#EBD6B9'); mask.scale.set(1.04,.5,.2); mask.position.set(0,-.3,1.0); head.add(mask);
+for(const x of [-.44,.44]){const e=ol(FS(.15,'#FBF5EC'),1.06);e.position.set(x*1.08,.4,.76);head.add(e);const ei=FS(.075,'#E8D3B4');ei.scale.z=.5;ei.position.set(x*1.08,.4,.88);head.add(ei)}
 for(const x of [-.27,.27]){const ey=FS(.068,'#1E1614');ey.scale.set(.85,1.15,.4);ey.position.set(x,-.2,1.11);head.add(ey);
-  const ck=FS(.1,'#F2A2A2');ck.scale.set(1.15,.75,.2);ck.position.set(x*1.62,-.28,1.1);head.add(ck)}
+  const ck=FS(.1,'#F2A2A2');ck.scale.set(1.15,.75,.2);ck.position.set(x*1.75,-.28,1.1);head.add(ck)}
 const nose=ol(FS(.07,'#F2B9AE'),1.08); nose.scale.set(1.1,.85,.5); nose.position.set(0,-.27,1.13); head.add(nose);
 for(const x of [-.026,.026]){const m=new T.Mesh(new T.TorusGeometry(.024,.007,6,10,Math.PI),flat('#5A3A30'));m.position.set(x,-.35,1.13);m.rotation.z=Math.PI;head.add(m)}
 head.rotation.x=.1; head.scale.setScalar(.95);
