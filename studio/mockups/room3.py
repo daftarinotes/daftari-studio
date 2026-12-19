@@ -33,10 +33,10 @@ def poly(dst, pts, col):
     d.polygon(pts, fill=col + (255,)); d.line(pts + [pts[0]], fill=INKC + (255,), width=3, joint='curve')
     dst.alpha_composite(L)
 
-def window_flat(wall):
+def window_flat(wall, deco=True):
     """The arched window drawn straight on, with its sill; it gets bent into perspective after."""
     w, h, m = 1300, 1000, 60                       # m = how far the sill sticks out each side
-    L = Image.new('RGBA', (w + 2 * m, h + 60), (0, 0, 0, 0))
+    L = Image.new('RGBA', (w + 2 * m, h + EXTRA), (0, 0, 0, 0))
     x0, x1, top, bot = m, m + w, 0, h
     cx = (x0 + x1) / 2; rx = w / 2; ry = 430; cy = top + ry
     def arch(d, inset, **kw):
@@ -54,7 +54,80 @@ def window_flat(wall):
     d.rectangle((x0 + 30, my - 18, x1 - 30, my + 18), fill=wood, outline=INKC + (255,), width=4)
     arch(d, 0, outline=INKC + (255,), width=8); arch(d, 46, outline=INKC + (255,), width=5)
     d.rounded_rectangle((0, bot - 10, w + 2 * m, bot + 50), 10, fill=(0x6E, 0x4A, 0x34, 255), outline=INKC + (255,), width=6)
+    if deco:
+        fairy_lights(L, [(cx + (rx - 14) * math.cos(math.radians(180 - k)), cy - (ry - 14) * math.sin(math.radians(180 - k))) for k in range(0, 181, 15)],
+                     [(x0 + 14, bot - 40)], [(x1 - 14, bot - 40)])
+        garland(L, 0, w + 2 * m, bot - 12)
     return L
+
+EXTRA = 300
+
+def glow_dot(L, x, y, r, col=(255, 214, 140)):
+    g = Image.new('RGBA', (int(r * 8), int(r * 8)), (0, 0, 0, 0)); dg = ImageDraw.Draw(g)
+    dg.ellipse((r * 1.5, r * 1.5, r * 6.5, r * 6.5), fill=col + (120,))
+    g = g.filter(ImageFilter.GaussianBlur(r * 1.1))
+    L.alpha_composite(g, (int(x - r * 4), int(y - r * 4)))
+
+def star(d, x, y, r, col):
+    pts = []
+    for k in range(10):
+        a = -math.pi / 2 + k * math.pi / 5; rr = r if k % 2 == 0 else r * .45
+        pts.append((x + rr * math.cos(a), y + rr * math.sin(a)))
+    d.polygon(pts, fill=col)
+
+def fairy_lights(L, arch_pts, left, right):
+    """Warm string lights draped in little swoops along the window frame, with star and round bulbs."""
+    anchors = left[::-1] + [(arch_pts[0][0], arch_pts[0][1] + 180)] + arch_pts + [(arch_pts[-1][0], arch_pts[-1][1] + 180)] + right
+    wire = []; bulbs = []
+    for (ax, ay), (bx, by) in zip(anchors, anchors[1:]):
+        for i in range(12):
+            t = i / 12; sag = math.sin(math.pi * t) * 34
+            wire.append((ax + (bx - ax) * t, ay + (by - ay) * t + sag))
+        for t, kind in ((.33, 'dot'), (.5, 'star'), (.67, 'dot')):
+            bulbs.append((ax + (bx - ax) * t, ay + (by - ay) * t + math.sin(math.pi * t) * 34 + 10, kind))
+    wire.append(anchors[-1])
+    d = ImageDraw.Draw(L); d.line(wire, fill=(0xF3, 0xE6, 0xCC, 255), width=4, joint='curve')
+    for x, y, kind in bulbs: glow_dot(L, x, y, 11)
+    d = ImageDraw.Draw(L)
+    for x, y, kind in bulbs:
+        if kind == 'star': star(d, x, y + 4, 17, (0xFF, 0xF0, 0xC8, 255))
+        else: d.ellipse((x - 7, y - 2, x + 7, y + 12), fill=(0xFF, 0xE6, 0xA6, 255))
+
+def garland(L, xa, xb, y):
+    """A pine garland lying along the sill, ends hanging down, with pinecones, gold baubles and warm lights."""
+    import random
+    rnd = random.Random(11); d = ImageDraw.Draw(L)
+    path = [(x, y + 6 * math.sin(x / 70)) for x in range(int(xa) + 20, int(xb) - 19, 10)]
+    for end, sgn in ((xa + 30, 1), (xb - 30, -1)):        # the two ends droop over the sides
+        for k in range(1, 24): path.insert(0 if sgn == 1 else len(path), (end + sgn * 4 * math.sin(k / 4), y + k * 11))
+    greens = [(0x1F, 0x4A, 0x2E), (0x2C, 0x5E, 0x38), (0x3B, 0x72, 0x43), (0x17, 0x3B, 0x25)]
+    for _ in range(3):
+        for (px, py) in path:
+            for _ in range(5):
+                a = rnd.uniform(0, 2 * math.pi); ln = rnd.uniform(30, 64)
+                bx, by = px + rnd.uniform(-10, 10), py + rnd.uniform(-18, 10)
+                ex, ey = bx + ln * math.cos(a), by + ln * math.sin(a) * .8
+                d.line([(bx, by), (ex, ey)], fill=rnd.choice(greens) + (255,), width=5)
+                for j in range(1, 7):                   # little needles off each twig
+                    tx, ty = bx + (ex - bx) * j / 7, by + (ey - by) * j / 7
+                    for sd in (-1, 1):
+                        na = a + sd * .9; d.line([(tx, ty), (tx + 15 * math.cos(na), ty + 15 * math.sin(na))], fill=rnd.choice(greens) + (255,), width=3)
+    picks = path[3::6]
+    for i, (px, py) in enumerate(picks):
+        k = i % 3
+        if k == 0:                                      # pinecone
+            cx_, cy_ = px + rnd.uniform(-8, 8), py + rnd.uniform(-4, 8)
+            d.ellipse((cx_ - 22, cy_ - 30, cx_ + 22, cy_ + 30), fill=(0x7A, 0x4A, 0x26, 255), outline=(0x3E, 0x24, 0x12, 255), width=3)
+            for r in (-16, -4, 8, 20): d.arc((cx_ - 20, cy_ + r - 12, cx_ + 20, cy_ + r + 12), 20, 160, fill=(0x4A, 0x2C, 0x16, 255), width=3)
+        elif k == 1:                                    # gold bauble
+            bx, by = px + rnd.uniform(-8, 8), py + rnd.uniform(-2, 8)
+            d.ellipse((bx - 21, by - 21, bx + 21, by + 21), fill=(0xD9, 0x9A, 0x3A, 255), outline=(0x7A, 0x4E, 0x18, 255), width=3)
+            d.ellipse((bx - 11, by - 12, bx - 3, by - 4), fill=(0xFF, 0xE6, 0xAE, 255))
+    for (px, py) in path[2::4]:                         # warm lights tucked in the branches
+        glow_dot(L, px, py, 13)
+    d = ImageDraw.Draw(L)
+    for (px, py) in path[2::4]:
+        d.ellipse((px - 7, py - 7, px + 7, py + 7), fill=(0xFF, 0xEE, 0xBB, 255))
 
 def cabin_wall():
     """Horizontal wooden boards, like a cabin wall, drawn straight on (5.6 m x 4.2 m)."""
@@ -169,7 +242,7 @@ def build(wall='#EADBC5', left='#DCC9AE', fire_png='/tmp/fcv/fire2_cream.png', h
     for a, b in ((P(0, 0, 0), P(5.3, 0, 0)), (P(0, 0, 0), P(0, 2.6, 0))): pass
     # the window on the back wall, in perspective (its bottom runs parallel to the floor line)
     wf = window_flat(wall); u0, u1, hb, ht = 1.0, 4.95, .62, 3.3
-    m = 60 / 1300 * (u1 - u0); sill = 60 / 1000 * (ht - hb)
+    m = 60 / 1300 * (u1 - u0); sill = EXTRA / 1000 * (ht - hb)
     warp(im, wf, [P(u0 - m, 0, ht), P(u1 + m, 0, ht), P(u1 + m, 0, hb - sill), P(u0 - m, 0, hb - sill)])
     # firelight on the left wall and floor
     fx, fy = P(.3, 1.4, .55)
