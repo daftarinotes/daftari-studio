@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 INK = (0x2A, 0x1F, 0x1B, 255)
 
-def table(S=2):
+def table(S=2, books=True):
     W, H = 360 * S, 560 * S
     L = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(L)
     cx = W // 2; ty = 250 * S; rx, ry = 150 * S, 38 * S; th = 18 * S
@@ -51,10 +51,11 @@ def table(S=2):
             yy = y0 + h * k / 4; d.line([(x0 + 4 * S, yy), (x0 + w - 4 * S, yy - depth)], fill=(0xC9, 0xBC, 0xA4, 255), width=S)
         d.polygon([(x0 - 6 * S, y0 - 2 * S), (x0 + w + 4 * S, y0 - depth - 2 * S), (x0 + w + 40 * S, y0 - depth - 30 * S), (x0 + 30 * S, y0 - 30 * S)], fill=cover, outline=INK, width=3 * S)
         d.polygon([(x0 - 6 * S, y0 - 2 * S), (x0 - 6 * S, y0 + h + 2 * S), (x0, y0 + h)], fill=cover, outline=INK, width=2 * S)
-    book(cx - 110 * S, ty - 14 * S, 150 * S, 22 * S, (0x2E, 0x3E, 0x5C, 255), 6 * S)
-    book(cx - 96 * S, ty - 44 * S, 128 * S, 20 * S, (0x7A, 0x2E, 0x2E, 255), 4 * S)
-    # saucer (white with coral ovals) and a tulip tea glass on top of the books
-    gx, gy = cx - 26 * S, ty - 82 * S
+    if books:
+        book(cx - 110 * S, ty - 14 * S, 150 * S, 22 * S, (0x2E, 0x3E, 0x5C, 255), 6 * S)
+        book(cx - 96 * S, ty - 44 * S, 128 * S, 20 * S, (0x7A, 0x2E, 0x2E, 255), 4 * S)
+    # saucer (white with coral ovals) and a tulip tea glass
+    gx, gy = (cx - 26 * S, ty - 82 * S) if books else (cx - 10 * S, ty - 2 * S)
     d.ellipse((gx - 56 * S, gy - 14 * S, gx + 56 * S, gy + 14 * S), fill=(0xF4, 0xEF, 0xE6, 255), outline=INK, width=3 * S)
     for k in range(6):
         a = math.pi * 2 * k / 6 + .3
