@@ -4,7 +4,7 @@
 <script>
 /* Cozy fire scenes in the study buddy's style. ?brick | ?stove | ?cottage, colours in the hash.
    draw(t) loops every 8 s. */
-const QS=location.search.slice(1).split('&'), T=THREE, V=T.Vector3, SCENE=(QS[0]||'brick'), CAT=QS.find(q=>q.startsWith('cat')), NOLOG=QS.includes('nolog'), FLAT=QS.includes('flat');
+const QS=location.search.slice(1).split('&'), T=THREE, V=T.Vector3, SCENE=(QS[0]||'brick'), CAT=QS.find(q=>q.startsWith('cat')), NOLOG=QS.includes('nolog'), NOKICK=QS.includes('nokick'), FLAT=QS.includes('flat');
 const PAL=Object.assign({outer:'#E2552B',mid:'#F59A2E',inner:'#FFD166',core:'#FFF3C4',glow:'#FFB347',bark:'#6B4226',bark2:'#8A5A36',ring:'#D9A86C',
   brick:'#B5523F',brick2:'#9E4535',mortar:'#E9D8C4',wood:'#7A4E2E',wood2:'#5E3B22',stone:'#C9C0B2',metal:'#3A3633',body:'#7FB3A8',accent:'#D8635C',
   plaster:'#F1E4CF',rug:'#E9D2B8',books:['#3F6BC4','#D8635C','#E9C46A','#5D8A6B'],sparks:['#FFD166','#F59A2E','#FFF3C4']},
@@ -195,7 +195,7 @@ function draw(t){
   fireLight.intensity=1.0+.2*Math.sin(W(5)*t)+.12*Math.sin(W(11)*t+1);
   if(cat){const u=cat.userData;
     u.body.scale.y=.55*(1+.035*Math.sin(W(2)*t));                         // slow breathing, 4 s a breath
-    const tw=t>5.0&&t<5.9?Math.sin((t-5.0)/.9*Math.PI*3)*Math.sin((t-5.0)/.9*Math.PI):0;   // a little dreaming kick once a loop
+    const tw=!NOKICK&&t>5.0&&t<5.9?Math.sin((t-5.0)/.9*Math.PI*3)*Math.sin((t-5.0)/.9*Math.PI):0;   // a little dreaming kick once a loop
     u.p1.rotation.set(0,.25*tw,.18*Math.abs(tw)); u.p1.position.x=-.48-.05*Math.abs(tw);
     u.tip.position.copy(window.__tail(t)); u.head.rotation.z=-.12+.015*Math.sin(W(2)*t+.6)}
   renderer.render(scene,cam);

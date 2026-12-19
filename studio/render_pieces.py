@@ -419,7 +419,7 @@ def main():
         out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
         fullday.render(a, out)
         return
-    if a.look.startswith(('simple-', 'fire-', 'cabin-', 'calm-', 'photo-')):
+    if a.look.startswith(('simple-', 'fire-', 'cabin-', 'calm-', 'photo-', 'corner-')):
         import simple
         out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
         if a.look.startswith('cabin-'):
@@ -428,6 +428,9 @@ def main():
         elif a.look.startswith('photo-'):
             import photocabin
             photocabin.render(a, out)
+        elif a.look.startswith('corner-'):
+            import corner
+            corner.render(a, out)
         elif a.look.startswith('calm-'):
             import calm
             calm.render(a, out)

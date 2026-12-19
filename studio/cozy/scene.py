@@ -2,12 +2,41 @@
 at the origin, u runs along the back wall (to the right), v along the left wall (toward us), h is height in metres.
 Everything on the walls and floor is projected with that one camera, so the window, rug, floor and fireplace
 all line up with the floor lines. The fireplace is a set of boxes that stick out of the left wall."""
-import sys, math
+import json, math, random
+from pathlib import Path
 import numpy as np, cv2
-from PIL import Image, ImageDraw, ImageChops, ImageFilter
-sys.path.insert(0, '/tmp/fcv'); sys.path.insert(0, '/tmp/sh')
-import room as R
-from short import f, NUM, TXT
+from PIL import Image, ImageDraw, ImageChops, ImageFilter, ImageEnhance
+
+STUDIO = Path(__file__).resolve().parent.parent
+PC = str(STUDIO / 'assets/photocabin') + '/'
+FIRE_ART = STUDIO / 'assets/cozy/fireplace.png'
+
+
+class R:   # small helpers (they were in the first sketch's room.py)
+    PC = PC
+
+    @staticmethod
+    def blurmask(draw_fn, blur, amt=1.0, scale=4):
+        m = Image.new('L', (1920 // scale, 1080 // scale), 0); draw_fn(ImageDraw.Draw(m), scale)
+        return m.filter(ImageFilter.GaussianBlur(blur)).resize((1920, 1080), Image.BILINEAR).point(lambda p: int(p * amt))
+
+    @staticmethod
+    def night_outside(w, h, seed=3, houses=False, flakes=True):
+        """A snowy night through the glass: deep blue sky, snowy hills and pine trees."""
+        rnd = random.Random(seed)
+        im = Image.new('RGB', (w, h)); d = ImageDraw.Draw(im)
+        for y in range(h): t = y / h; d.line((0, y, w, y), fill=(int(18 + 22 * t), int(28 + 30 * t), int(58 + 40 * t)))
+        for k, (yy, col) in enumerate(((.62, (0x6F, 0x80, 0xA6)), (.72, (0xC9, 0xD4, 0xE6)), (.84, (0xEE, 0xF2, 0xF8)))):
+            pts = [(0, h)] + [(x, h * yy + 18 * math.sin(x / (90 + 40 * k) + k)) for x in range(0, w + 20, 20)] + [(w, h)]
+            d.polygon(pts, fill=col)
+            if k == 1:   # snowy pine trees
+                for tx in (w * .05, w * .3, w * .82, w * .92):
+                    ty = h * yy + 10
+                    for j in range(3): d.polygon([(tx - 34 + j * 7, ty - j * 26), (tx, ty - 60 - j * 26), (tx + 34 - j * 7, ty - j * 26)], fill=(0x2F, 0x4F, 0x4A))
+        for _ in range(140 if flakes else 0):
+            x, y, r = rnd.random() * w, rnd.random() * h, rnd.choice((2, 2, 3, 4))
+            d.ellipse((x - r, y - r, x + r, y + r), fill=(0xF4, 0xF6, 0xFB))
+        return im
 W, H = 1920, 1080
 F, CX, CY = 1094.0, 960.0, 480.0
 CAMH = 1.6
@@ -212,24 +241,57 @@ def box_faces(art, crop, v0, v1, h0, h1, dep, side_col, top_col, show_top):
     out.append(('warp', art.crop(crop), front))
     return out
 
-def build(wall='#EADBC5', left='#DCC9AE', fire_png='/tmp/fcv/fire2_cream.png', hog_png='/tmp/fcv/hogread_olive.png',
-          cat_png='/tmp/fcv/cat_ginger.png', glow='#F59A2E', stone='#D9C4A0', out='/tmp/fcv/corner.jpg', frame_only=False, paper=None, cabin=False):
+def brick_wall():
+    """Red-brown bricks with pale mortar, drawn straight on (2.8 m x 4.2 m), each brick a little different."""
+    rnd = random.Random(9); ppm = 300; w, h = int(2.8 * ppm), int(4.2 * ppm)
+    L = Image.new('RGB', (w, h), (0xC4, 0xB0, 0x98)); d = ImageDraw.Draw(L)
+    bw, bh, gap = int(.22 * ppm), int(.075 * ppm), 5
+    tones = [(0x9A, 0x4A, 0x38), (0x8A, 0x40, 0x30), (0xA8, 0x56, 0x40), (0x7E, 0x3A, 0x2C), (0x94, 0x50, 0x3A)]
+    for r_ in range(h // bh + 1):
+        off = -(bw // 2) * (r_ % 2)
+        for c_ in range(w // bw + 2):
+            x0, y0 = off + c_ * bw + gap // 2, r_ * bh + gap // 2
+            col = rnd.choice(tones); col = tuple(max(0, min(255, v + rnd.randint(-8, 8))) for v in col)
+            d.rectangle((x0, y0, x0 + bw - gap, y0 + bh - gap), fill=col)
+            d.line([(x0, y0 + 1), (x0 + bw - gap, y0 + 1)], fill=tuple(min(255, v + 18) for v in col), width=2)
+    return L
+
+
+def left_wall(name):
+    """The wall behind the fireplace: a plaid or photo look (tiled like wallpaper), a colour from
+    palettes.json (painted), or brick."""
+    ppm = 300; w, h = int(2.8 * ppm), int(4.2 * ppm)
+    if name == 'brick':
+        return ImageEnhance.Brightness(brick_wall()).enhance(.9)
+    pals = json.loads((STUDIO / 'simple/palettes.json').read_text())
+    if name in pals:
+        c = pals[name]['bg'].lstrip('#'); rgb = tuple(int(c[i:i + 2], 16) for i in (0, 2, 4))
+        im = Image.new('RGB', (w, h), rgb)
+        n = Image.effect_noise((w // 2, h // 2), 18).resize((w, h))
+        return Image.blend(Image.blend(im, Image.merge('RGB', (n, n, n)), .04), Image.new('RGB', (w, h), (30, 18, 14)), .1)
+    d = STUDIO / 'looks' / name
+    bgs = sorted(d.glob('background.*')) if d.is_dir() else []
+    if not bgs:
+        raise SystemExit(f'unknown wall {name}: brick, a colour from palettes.json or a look folder')
+    t0 = Image.open(bgs[0]).convert('RGB')
+    t0 = t0.resize((max(1, t0.width * 2 // 3), max(1, t0.height * 2 // 3)), Image.LANCZOS)
+    pp = Image.new('RGB', (w, h))
+    for i in range(0, w, t0.width):
+        for j in range(0, h, t0.height): pp.paste(t0, (i, j))
+    return Image.blend(pp, Image.new('RGB', pp.size, (30, 18, 14)), .14)
+
+
+def build(wall_name, fire_png=FIRE_ART, glow='#F59A2E', stone='#D9C4A0', sky_key=False, no_flakes=True):
+    """The room without the cat, the hedgehog, the timer or the vignette (the moving version adds those).
+    Returns an RGB picture; EXPORT gets the positions the moving version needs."""
+    ANIM.clear(); EXPORT.clear(); ANIM.update(sky_key=sky_key, no_flakes=no_flakes)
+    wall = '#EADBC5'
     im = Image.new('RGBA', (W, H), hexc(wall) + (255,))
     cx_ = P(0, 0, 0)[0]
-    # left wall (the corner is a straight up and down line)
-    ImageDraw.Draw(im).polygon([(0, 0), (cx_, 0), P(0, 0, 0), P(0, 2.6, 0)], fill=hexc(left) + (255,))
-    if paper:                                       # plaid wallpaper on both walls, in perspective
-        t0 = Image.open('/home/claude/daftari-studio/studio/looks/%s/background.jpg' % paper).convert('RGB')
-        t0 = t0.resize((t0.width * 2 // 3, t0.height * 2 // 3), Image.LANCZOS); ppm_ = 300
-        walls = [] if cabin else [(5.6, 4.2, [P(0, 0, 4.2), P(5.6, 0, 4.2), P(5.6, 0, 0), P(0, 0, 0)], 0)]
-        for (wu, wh, quad, dim) in walls + [
-                                     (2.8, 4.2, [P(0, 2.8, 4.2), P(0, 0, 4.2), P(0, 0, 0), P(0, 2.8, 0)], .14)]:
-            pp = Image.new('RGB', (int(wu * ppm_), int(wh * ppm_)))
-            for i in range(0, pp.width, t0.width):
-                for j in range(0, pp.height, t0.height): pp.paste(t0, (i, j))
-            if dim: pp = Image.blend(pp, Image.new('RGB', pp.size, (30, 18, 14)), dim)
-            warp(im, pp, quad)
-    if cabin: warp(im, cabin_wall(), [P(0, 0, 4.2), P(5.6, 0, 4.2), P(5.6, 0, 0), P(0, 0, 0)])
+    # the wall behind the fireplace, in perspective (the wallpaper angles with the wall)
+    warp(im, left_wall(wall_name), [P(0, 2.8, 4.2), P(0, 0, 4.2), P(0, 0, 0), P(0, 2.8, 0)])
+    # the window wall: horizontal cabin boards
+    warp(im, cabin_wall(), [P(0, 0, 4.2), P(5.6, 0, 4.2), P(5.6, 0, 0), P(0, 0, 0)])
     # floor: planks along the back wall, tiled so they stay crisp
     t = Image.open(R.PC + 'floor.jpg').convert('RGB').rotate(90, expand=True)
     t = t.resize((t.width * 2 // 3, t.height * 2 // 3), Image.LANCZOS)
@@ -302,47 +364,26 @@ def build(wall='#EADBC5', left='#DCC9AE', fire_png='/tmp/fcv/fire2_cream.png', h
     top_h, bot_h = mh1 - .015 + 150 / PPM_G, mh1 - .015 - 150 / PPM_G
     warp(im, gs, [P(md + .01, mv1 + .1, top_h), P(md + .01, mv0 - .1, top_h), P(md + .01, mv0 - .1, bot_h), P(md + .01, mv1 + .1, bot_h)])
     # an original hanging plant near the corner, hung from the ceiling
-    import plant as PL
+    from cozy import plant as PL
     pl = PL.plant(); sc_ = .74; pl = pl.resize((int(pl.width * sc_), int(pl.height * sc_)), Image.LANCZOS)
     shp = Image.new('RGBA', pl.size, (20, 10, 5, 0)); shp.putalpha(pl.getchannel('A').point(lambda q: q * 60 // 255).filter(ImageFilter.GaussianBlur(10)))
     im.alpha_composite(shp, (int(715 - pl.width / 2 + 22), 14)); im.alpha_composite(pl, (int(715 - pl.width / 2), 0))
-    if frame_only: return im
     # rug on the floor, its edges follow the floor lines
     warp(im, rug_plaid(), [P(.62, .3, 0), P(4.5, .3, 0), P(4.5, 2.65, 0), P(.62, 2.65, 0)])
-    # the cat asleep on the rug by the fire
-    cat = Image.open(cat_png); cat = cat.crop(cat.getbbox())
+    # where the cat sleeps on the rug by the fire (the moving version draws her)
     cxp, cyp = P(1.45, 1.5, 0); cw = 340
-    cat = cat.resize((cw, round(cat.height * cw / cat.width)), Image.LANCZOS)
+    EXPORT['cat'] = (cxp, cyp, cw)
     sh = R.blurmask(lambda dd, s_: dd.ellipse(((cxp - cw * .45) / s_, (cyp - 25) / s_, (cxp + cw * .45) / s_, (cyp + 18) / s_), fill=255), 3, .45)
-    EXPORT['cat'] = (cat, (int(cxp - cw / 2), int(cyp + 8 - cat.height)))
     im.alpha_composite(Image.merge('RGBA', (*[Image.new('L', (W, H), 12)] * 3, sh)))
-    if not ANIM.get('skip_sprites'): im.alpha_composite(cat, (int(cxp - cw / 2), int(cyp + 8 - cat.height)))
     # a little side table next to the chair, with books and a glass of tea
-    import sidetable as ST
+    from cozy import sidetable as ST
     tb = ST.table(books=False); ts = 1.0; tb = tb.resize((int(tb.width * ts), int(tb.height * ts)), Image.LANCZOS)
     tx, tyb = 1690, 1030
     sh = R.blurmask(lambda dd, s_: dd.ellipse(((tx - 135) / s_, (tyb - 26) / s_, (tx + 135) / s_, (tyb + 14) / s_), fill=255), 4, .5)
     im.alpha_composite(Image.merge('RGBA', (*[Image.new('L', (W, H), 12)] * 3, sh))); im.alpha_composite(tb, (int(tx - tb.width / 2), int(tyb - tb.height + 8)))
-    # the hedgehog in her armchair in front of the window, turned to the fire
-    hog = Image.open(hog_png); hog = hog.crop(hog.getbbox()); hs = 600 / hog.height; hog = hog.resize((round(hog.width * hs), 600), Image.LANCZOS)
-    hx, hy = 1100, 1010 - 600
-    sh = R.blurmask(lambda dd, s_: dd.ellipse(((hx + 30) / s_, 975 / s_, (hx + hog.width - 30) / s_, 1025 / s_), fill=255), 4, .55)
+    # where the hedgehog sits in her armchair (the moving version draws her), and her shadow
+    hx, hy, hw = 1100, 1010 - 600, 481
     EXPORT['hog'] = (hx, hy, 600)
+    sh = R.blurmask(lambda dd, s_: dd.ellipse(((hx + 30) / s_, 975 / s_, (hx + hw - 30) / s_, 1025 / s_), fill=255), 4, .55)
     im.alpha_composite(Image.merge('RGBA', (*[Image.new('L', (W, H), 12)] * 3, sh)))
-    if not ANIM.get('skip_sprites'): im.alpha_composite(hog, (hx, hy))
-    im = im.convert('RGB')
-    if ANIM.get('pre'): return im
-    v = R.blurmask(lambda dd, s_: dd.ellipse((-200 / s_, -160 / s_, (W + 200) / s_, (H + 160) / s_), fill=255), 16, 1, 8)
-    im = Image.composite(im, Image.new('RGB', (W, H), (12, 6, 6)), v.point(lambda p: int(130 + p * 125 / 255)))
-    cx, cy, r = 345, 225, 150                      # timer on the wall above the mantle
-    sh = R.blurmask(lambda dd, s_: dd.ellipse(((cx - r + 8) / s_, (cy - r + 14) / s_, (cx + r + 8) / s_, (cy + r + 14) / s_), fill=255), 6, .5)
-    im = Image.composite(Image.new('RGB', (W, H), (10, 6, 4)), im, sh)
-    d = ImageDraw.Draw(im)
-    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(0x26, 0x1C, 0x22)); d.arc((cx - r + 4, cy - r + 4, cx + r - 4, cy + r - 4), -90, 210, fill=(0xF3, 0xC9, 0x6B), width=14)
-    d.text((cx, cy - 14), '49:51', font=f(NUM, 80), fill=(0xFB, 0xF1, 0xEC), anchor='mm'); d.text((cx, cy + 62), 'focus', font=f(TXT, 40), fill=(0xFB, 0xF1, 0xEC), anchor='mm')
-    im.save(out, quality=90)
-
-if __name__ == '__main__':
-    import sys as _s
-    if len(_s.argv) > 1: build(paper=_s.argv[1], cabin='cabin' in _s.argv, out='/tmp/fcv/corner-%s%s.jpg' % (_s.argv[1], '-cabin' if 'cabin' in _s.argv else ''))
-    else: build()
+    return im.convert('RGB')
