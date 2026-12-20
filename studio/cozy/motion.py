@@ -80,8 +80,16 @@ class Frame:
     """left=True: a smaller window on the left and the timer outside it on the right (like the Photo cabin's
     window only). Otherwise the window is centred and the timer stays on the wall inside the room."""
     def __init__(self, bg_name, left=False):
-        self.on = bool(bg_name); self.left = left
+        self.on = bool(bg_name); self.left = left; self.panel = left == 'panel'
         if not self.on:
+            return
+        if self.panel:                       # the room fills the right 3/4, the timer has the left 1/4 to itself
+            self.PW = W // 4
+            self.cx0 = 170                   # which part of the room shows (keeps the fireplace and the chair)
+            self.bg = self.background(bg_name)
+            sh = np.zeros((H, 40), np.float32)
+            for i in range(40): sh[:, i] = .45 * (1 - i / 40) ** 2
+            self.shade = sh[..., None]
             return
         self.S = .72 if left else .8
         sw, sh = round(W * self.S), round(H * self.S)
@@ -109,7 +117,8 @@ class Frame:
             h, l, sat = colorsys.rgb_to_hls(*[v / 255 for v in base])
             glow = tuple(int(v * 255) for v in colorsys.hls_to_rgb(h, min(1, l + .1 if l < .5 else l - .08), sat))
             m = Image.new('L', (W // 4, H // 4), 0)
-            ImageDraw.Draw(m).ellipse(((self.x - 160) // 4, (self.y - 80) // 4, (self.x + self.w + 160) // 4, (self.y + self.h + 80) // 4), fill=190)
+            if self.panel: ImageDraw.Draw(m).ellipse((-40, (H // 2 - 300) // 4, (self.PW + 160) // 4, (H // 2 + 300) // 4), fill=150)
+            else: ImageDraw.Draw(m).ellipse(((self.x - 160) // 4, (self.y - 80) // 4, (self.x + self.w + 160) // 4, (self.y + self.h + 80) // 4), fill=190)
             m = m.filter(ImageFilter.GaussianBlur(40)).resize((W, H), Image.BILINEAR)
             bg = Image.composite(Image.new('RGB', (W, H), glow), bg, m)
         else:
@@ -119,6 +128,8 @@ class Frame:
             t = Path(__import__('tempfile').mkdtemp()) / 'p.png'; rp.make_background(rp.load_look(name), str(t))
             bg = ImageEnhance.Brightness(Image.open(t).convert('RGB')).enhance(.8)
         bg = bg.convert('RGBA')
+        if self.panel:
+            return np.array(bg.convert('RGB'))
         sh = Image.new('L', (W // 2, H // 2), 0)
         ImageDraw.Draw(sh).rectangle(((self.x + 10) // 2, (self.y + 30) // 2, (self.x + self.w + 30) // 2, (self.y + self.h + 70) // 2), fill=160)
         bg.alpha_composite(Image.merge('RGBA', (*[Image.new('L', (W, H), 8)] * 3, sh.filter(ImageFilter.GaussianBlur(16)).resize((W, H), Image.BILINEAR))))
@@ -142,6 +153,12 @@ class Frame:
     def apply(self, room):
         if not self.on:
             return room
+        if self.panel:
+            out = self.bg.copy()
+            out[:, self.PW:] = room[:, self.cx0:self.cx0 + W - self.PW]
+            reg = out[:, self.PW:self.PW + 40].astype(np.float32)
+            out[:, self.PW:self.PW + 40] = (reg * (1 - self.shade)).astype(np.uint8)     # a soft edge where the room starts
+            return out
         out = self.bg.copy()
         out[self.y:self.y + self.h, self.x:self.x + self.w] = cv2.resize(room, (self.w, self.h), interpolation=cv2.INTER_AREA)
         ys, xs = self.ys, self.xs
@@ -152,6 +169,8 @@ class Frame:
     def timer_geom(self):
         if not self.on:
             return TC, TR
+        if self.panel:
+            return (self.PW // 2, H // 2), 175
         if self.left:                        # outside the window, in the middle of the space on the right
             right = self.x + self.w + 34 + 40
             return ((right + W) // 2, self.y + self.h // 2 + 40), TR
@@ -167,8 +186,8 @@ class Corner:
         dark = art.getpixel((597 + 220, 370 + 200))[:3]
         ImageDraw.Draw(art).rectangle((597 + 195, 370 + 88, 597 + 512, 370 + 412), fill=dark + (255,))
         art.save(self.tmp / 'fire_noflame.png')
-        key = np.array(SC.build(wall, fire_png=self.tmp / 'fire_noflame.png', sky_key=True))
-        self.base = np.array(SC.build(wall, fire_png=self.tmp / 'fire_noflame.png'))
+        key = np.array(SC.build(wall, fire_png=self.tmp / 'fire_noflame.png', sky_key=True, table=left != 'panel'))
+        self.base = np.array(SC.build(wall, fire_png=self.tmp / 'fire_noflame.png', table=left != 'panel'))
         self.ex = dict(SC.EXPORT)
         glass = (np.abs(key.astype(int) - self.base.astype(int)).sum(-1) > 30)
         self.glass = glass.astype(np.uint8) * 255

@@ -281,7 +281,7 @@ def left_wall(name):
     return Image.blend(pp, Image.new('RGB', pp.size, (30, 18, 14)), .14)
 
 
-def build(wall_name, fire_png=FIRE_ART, glow='#F59A2E', stone='#D9C4A0', sky_key=False, no_flakes=True):
+def build(wall_name, fire_png=FIRE_ART, glow='#F59A2E', stone='#D9C4A0', sky_key=False, no_flakes=True, table=True):
     """The room without the cat, the hedgehog, the timer or the vignette (the moving version adds those).
     Returns an RGB picture; EXPORT gets the positions the moving version needs."""
     ANIM.clear(); EXPORT.clear(); ANIM.update(sky_key=sky_key, no_flakes=no_flakes)
@@ -376,11 +376,12 @@ def build(wall_name, fire_png=FIRE_ART, glow='#F59A2E', stone='#D9C4A0', sky_key
     sh = R.blurmask(lambda dd, s_: dd.ellipse(((cxp - cw * .45) / s_, (cyp - 25) / s_, (cxp + cw * .45) / s_, (cyp + 18) / s_), fill=255), 3, .45)
     im.alpha_composite(Image.merge('RGBA', (*[Image.new('L', (W, H), 12)] * 3, sh)))
     # a little side table next to the chair, with books and a glass of tea
-    from cozy import sidetable as ST
-    tb = ST.table(books=False); ts = 1.0; tb = tb.resize((int(tb.width * ts), int(tb.height * ts)), Image.LANCZOS)
-    tx, tyb = 1690, 1030
-    sh = R.blurmask(lambda dd, s_: dd.ellipse(((tx - 135) / s_, (tyb - 26) / s_, (tx + 135) / s_, (tyb + 14) / s_), fill=255), 4, .5)
-    im.alpha_composite(Image.merge('RGBA', (*[Image.new('L', (W, H), 12)] * 3, sh))); im.alpha_composite(tb, (int(tx - tb.width / 2), int(tyb - tb.height + 8)))
+    if table:
+        from cozy import sidetable as ST
+        tb = ST.table(books=False); ts = 1.0; tb = tb.resize((int(tb.width * ts), int(tb.height * ts)), Image.LANCZOS)
+        tx, tyb = 1690, 1030
+        sh = R.blurmask(lambda dd, s_: dd.ellipse(((tx - 135) / s_, (tyb - 26) / s_, (tx + 135) / s_, (tyb + 14) / s_), fill=255), 4, .5)
+        im.alpha_composite(Image.merge('RGBA', (*[Image.new('L', (W, H), 12)] * 3, sh))); im.alpha_composite(tb, (int(tx - tb.width / 2), int(tyb - tb.height + 8)))
     # where the hedgehog sits in her armchair (the moving version draws her), and her shadow
     hx, hy, hw = 1100, 1010 - 600, 481
     EXPORT['hog'] = (hx, hy, 600)

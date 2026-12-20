@@ -11,6 +11,8 @@ Look names: corner-<wall>[_on_<bg>]
           a look folder (plaid or photo), or planks (the cabin's outside plank wall, like the Photo cabin).
   _left   (after _on_<bg>) a smaller window on the left with the timer outside it on the right,
           like the Photo cabin's window only.
+  _panel  (after _on_<bg>) no window: the room fills the right 3/4 of the screen and the timer has the
+          left 1/4, on <bg>.
 Examples: corner-green-plaid, corner-brick, corner-velvet_on_night, corner-brick_on_planks_left
 """
 import subprocess, tempfile
@@ -42,8 +44,8 @@ def write_loop(room, out, seconds=LOOP):
 
 def render(a, out):
     look, _, on = a.look.partition('_on_')
-    left = on.endswith('_left')
-    if left: on = on[:-len('_left')]
+    left = 'panel' if on.endswith('_panel') else on.endswith('_left')
+    if left: on = on[:-len('_panel' if left == 'panel' else '_left')]
     wall = look.split('-', 1)[1] if '-' in look else ''
     if not wall:
         raise SystemExit('corner looks: corner-<wall>[_on_<bg>], e.g. corner-brick or corner-green-plaid_on_night')
