@@ -77,13 +77,15 @@ def blend_rgba(img, rgba, x0, y0):
 
 # ---------------------------------------------------------------- the frame around the room (optional)
 class Frame:
-    S = .8                                   # the room is shown at 80 % inside the window
-    def __init__(self, bg_name):
-        self.on = bool(bg_name)
+    """left=True: a smaller window on the left and the timer outside it on the right (like the Photo cabin's
+    window only). Otherwise the window is centred and the timer stays on the wall inside the room."""
+    def __init__(self, bg_name, left=False):
+        self.on = bool(bg_name); self.left = left
         if not self.on:
             return
+        self.S = .72 if left else .8
         sw, sh = round(W * self.S), round(H * self.S)
-        self.x, self.y, self.w, self.h = (W - sw) // 2, (H - sh) // 2 - 22, sw, sh
+        self.x, self.y, self.w, self.h = (90 if left else (W - sw) // 2), (H - sh) // 2 - 22, sw, sh
         self.bg = self.background(bg_name)
         self.over = self.frame_layer()
         a = np.array(self.over); self.ys, self.xs = np.where(a[..., 3] > 0)
@@ -150,12 +152,15 @@ class Frame:
     def timer_geom(self):
         if not self.on:
             return TC, TR
+        if self.left:                        # outside the window, in the middle of the space on the right
+            right = self.x + self.w + 34 + 40
+            return ((right + W) // 2, self.y + self.h // 2 + 40), TR
         return (round(self.x + TC[0] * self.S), round(self.y + TC[1] * self.S)), round(TR * self.S)
 
 
 # ---------------------------------------------------------------- the moving room
 class Corner:
-    def __init__(self, wall, tmp, fps, frame_bg=''):
+    def __init__(self, wall, tmp, fps, frame_bg='', left=False):
         self.fps, self.tmp = fps, Path(tmp)
         # the fireplace picture without its painted flames (the moving fire replaces them)
         art = Image.open(SC.FIRE_ART).convert('RGBA')
@@ -168,7 +173,7 @@ class Corner:
         glass = (np.abs(key.astype(int) - self.base.astype(int)).sum(-1) > 30)
         self.glass = glass.astype(np.uint8) * 255
         gy, gx = np.where(glass); self.gb = (gx.min(), gy.min(), gx.max() + 1, gy.max() + 1)
-        self.fr = Frame(frame_bg)
+        self.fr = Frame(frame_bg, left)
         self._fire_setup(); self._snow_setup(); self._light_setup()
         self.r3 = render_3d(self.tmp, fps)
         self._hog_setup(); self._cat_setup()

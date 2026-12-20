@@ -9,7 +9,9 @@ Look names: corner-<wall>[_on_<bg>]
           (plaid or photo), tiled like wallpaper and angled with the wall.
   _on_<bg>  put the whole room inside a wooden picture window on <bg>: a colour from palettes.json,
           a look folder (plaid or photo), or planks (the cabin's outside plank wall, like the Photo cabin).
-Examples: corner-green-plaid, corner-brick, corner-velvet_on_night, corner-brick_on_planks
+  _left   (after _on_<bg>) a smaller window on the left with the timer outside it on the right,
+          like the Photo cabin's window only.
+Examples: corner-green-plaid, corner-brick, corner-velvet_on_night, corner-brick_on_planks_left
 """
 import subprocess, tempfile
 from pathlib import Path
@@ -40,12 +42,14 @@ def write_loop(room, out, seconds=LOOP):
 
 def render(a, out):
     look, _, on = a.look.partition('_on_')
+    left = on.endswith('_left')
+    if left: on = on[:-len('_left')]
     wall = look.split('-', 1)[1] if '-' in look else ''
     if not wall:
         raise SystemExit('corner looks: corner-<wall>[_on_<bg>], e.g. corner-brick or corner-green-plaid_on_night')
     tmp = Path(tempfile.mkdtemp())
     rp.progress('Building the room', 1)
-    room = Corner(wall, tmp, FPS, on)
+    room = Corner(wall, tmp, FPS, on, left)
     timer = Timer(room.fr)
     total = a.rounds * (a.focus + a.brk) - (a.brk if a.no_last_break else 0)
     length = {60: '1 hour', 90: '1.5 hours', 120: '2 hours', 150: '2.5 hours', 180: '3 hours', 210: '3.5 hours', 240: '4 hours'}.get(total, '')
