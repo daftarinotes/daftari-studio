@@ -80,7 +80,7 @@ class Frame:
     """left=True: a smaller window on the left and the timer outside it on the right (like the Photo cabin's
     window only). Otherwise the window is centred and the timer stays on the wall inside the room."""
     def __init__(self, bg_name, left=False):
-        self.on = bool(bg_name); self.left = left; self.panel = left == 'panel'
+        self.on = bool(bg_name); self.left = left; self.panel = left in ('panel', 'panel_right'); self.pright = left == 'panel_right'
         if not self.on:
             return
         if self.panel:                       # the room fills the right 3/4, the timer has the left 1/4 to itself
@@ -117,7 +117,9 @@ class Frame:
             h, l, sat = colorsys.rgb_to_hls(*[v / 255 for v in base])
             glow = tuple(int(v * 255) for v in colorsys.hls_to_rgb(h, min(1, l + .1 if l < .5 else l - .08), sat))
             m = Image.new('L', (W // 4, H // 4), 0)
-            if self.panel: ImageDraw.Draw(m).ellipse((-40, (H // 2 - 300) // 4, (self.PW + 160) // 4, (H // 2 + 300) // 4), fill=150)
+            if self.panel:
+                px = W - self.PW if self.pright else 0
+                ImageDraw.Draw(m).ellipse(((px - 160) // 4, (H // 2 - 300) // 4, (px + self.PW + 160) // 4, (H // 2 + 300) // 4), fill=150)
             else: ImageDraw.Draw(m).ellipse(((self.x - 160) // 4, (self.y - 80) // 4, (self.x + self.w + 160) // 4, (self.y + self.h + 80) // 4), fill=190)
             m = m.filter(ImageFilter.GaussianBlur(40)).resize((W, H), Image.BILINEAR)
             bg = Image.composite(Image.new('RGB', (W, H), glow), bg, m)
@@ -154,10 +156,15 @@ class Frame:
         if not self.on:
             return room
         if self.panel:
-            out = self.bg.copy()
-            out[:, self.PW:] = room[:, self.cx0:self.cx0 + W - self.PW]
-            reg = out[:, self.PW:self.PW + 40].astype(np.float32)
-            out[:, self.PW:self.PW + 40] = (reg * (1 - self.shade)).astype(np.uint8)     # a soft edge where the room starts
+            out = self.bg.copy(); rw = W - self.PW
+            if self.pright:                  # room on the left, timer panel on the right
+                out[:, :rw] = room[:, self.cx0:self.cx0 + rw]
+                reg = out[:, rw - 40:rw].astype(np.float32)
+                out[:, rw - 40:rw] = (reg * (1 - self.shade[:, ::-1])).astype(np.uint8)
+            else:
+                out[:, self.PW:] = room[:, self.cx0:self.cx0 + rw]
+                reg = out[:, self.PW:self.PW + 40].astype(np.float32)
+                out[:, self.PW:self.PW + 40] = (reg * (1 - self.shade)).astype(np.uint8)     # a soft edge where the room starts
             return out
         out = self.bg.copy()
         out[self.y:self.y + self.h, self.x:self.x + self.w] = cv2.resize(room, (self.w, self.h), interpolation=cv2.INTER_AREA)
@@ -170,7 +177,7 @@ class Frame:
         if not self.on:
             return TC, TR
         if self.panel:
-            return (self.PW // 2, H // 2), 175
+            return ((W - self.PW // 2) if self.pright else self.PW // 2, H // 2), 175
         if self.left:                        # outside the window, in the middle of the space on the right
             right = self.x + self.w + 34 + 40
             return ((right + W) // 2, self.y + self.h // 2 + 40), TR
@@ -186,8 +193,8 @@ class Corner:
         dark = art.getpixel((597 + 220, 370 + 200))[:3]
         ImageDraw.Draw(art).rectangle((597 + 195, 370 + 88, 597 + 512, 370 + 412), fill=dark + (255,))
         art.save(self.tmp / 'fire_noflame.png')
-        key = np.array(SC.build(wall, fire_png=self.tmp / 'fire_noflame.png', sky_key=True, table=left != 'panel'))
-        self.base = np.array(SC.build(wall, fire_png=self.tmp / 'fire_noflame.png', table=left != 'panel'))
+        key = np.array(SC.build(wall, fire_png=self.tmp / 'fire_noflame.png', sky_key=True, table=left not in ('panel', 'panel_right')))
+        self.base = np.array(SC.build(wall, fire_png=self.tmp / 'fire_noflame.png', table=left not in ('panel', 'panel_right')))
         self.ex = dict(SC.EXPORT)
         glass = (np.abs(key.astype(int) - self.base.astype(int)).sum(-1) > 30)
         self.glass = glass.astype(np.uint8) * 255
