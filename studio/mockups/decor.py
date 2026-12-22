@@ -44,7 +44,23 @@ def floor(room):
 def room_layer(wall, kind):
     room = PC.wall_img(wall).convert('RGBA')
     floor(room)
-    if V == 'hearth':          # brick fireplace with a stained-glass lamp, velvet pillows on the floor
+    if V.startswith('mix'):      # mix-<panel 0/1>-<painting cur/above>-<table 0/1>
+        _, pan, pai, tab = V.split('-')
+        if pan == '1': wainscot(room)
+        if pai == 'cur': PC.put(room, 'frame.png', 470, 190, w=150, top=True, shadow=.35)
+        else: PC.put(room, 'frame.png', 1000, 392, w=110, top=True, shadow=.35)
+        put(room, 'bunting', 1040, 112, w=400, top=True, shadow=.25)
+        put(room, 'fireplace_brick', 1000, 800, w=340)
+        if tab == '1':
+            put(room, 'table_wood', 1238, 812, h=175, bright=1, shadow=.4)
+            put(room, 'lamp_tiffany', 1238, 652, h=140, shadow=.25)
+            room = PC.add_light(room, 1238, 570, 120, (255, 190, 120), 26).convert('RGBA')
+            put(room, 'pillows', 1200, 915, w=185)
+        else:
+            put(room, 'pillows', 1235, 905, w=200)
+        PC.put(room, 'rug.png', 560, 910, w=640, shadow=0)
+        room = PC.add_light(room, 1000, 705, 150, (255, 150, 70), 34)
+    elif V == 'hearth':          # brick fireplace with a stained-glass lamp, velvet pillows on the floor
         wainscot(room)
         put(room, 'bunting', 1120, 140, w=520, top=True, shadow=.25)
         PC.put(room, 'frame.png', 470, 190, w=150, top=True, shadow=.35)
@@ -88,15 +104,18 @@ _front = PC.front_layer
 def front_layer(snow, clear=False):
     """For the parlour: curtains hang inside the window, at the edges of the glass."""
     f = _front(snow, clear)
-    if V == 'parlour':
+    if V == 'parlour' or V.startswith('mix'):
         x0, y0, x1, y1 = 300, 135, 1380, 910
         sw = Image.open(C / 'valance.png').convert('RGBA'); sw = sw.resize((x1 - x0 + 40, 330))
         sw = ImageEnhance.Brightness(sw).enhance(.8)
         cur = Image.open(C / 'curtain_damask.png').convert('RGBA'); cur = cur.resize((int(cur.width * 740 / cur.height), 740))
         cur = ImageEnhance.Brightness(cur).enhance(.78)
         layer = Image.new('RGBA', f.size, (0, 0, 0, 0))
-        layer.alpha_composite(cur, (x1 - cur.width + 40, y1 - 740))
-        layer.alpha_composite(sw, (x0 - 20, y0 - 10))
+        if V.startswith('mix'):
+            cur = cur.resize((int(cur.width * .62), cur.height)); layer.alpha_composite(cur, (x1 - 120, y1 - 740))       # only the right curtain, partly behind the frame
+        else:
+            layer.alpha_composite(cur, (x1 - cur.width + 40, y1 - 740))
+            layer.alpha_composite(sw, (x0 - 20, y0 - 10))
         layer.alpha_composite(f)                       # the window frame stays on top
         return layer
     return f
