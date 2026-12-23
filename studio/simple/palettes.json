@@ -542,5 +542,92 @@
     "#FFD166"
    ]
   }
+ },
+ "mauve": {
+  "name": "Dusty mauve",
+  "bg": "#5C3F4A",
+  "disc": "#6E4B59",
+  "track": [
+   "#F0D3C9",
+   0.2
+  ],
+  "acc": "#F0D3C9",
+  "ink": "#F6ECE6",
+  "soft": [
+   "#D8C2C6",
+   1
+  ],
+  "night": true,
+  "fire": {
+   "brick": [
+    "#8C566B",
+    "#835164"
+   ],
+   "mortar": "#A37888",
+   "stone": "#926476",
+   "flame": [
+    "#E2552B",
+    "#F59A2E",
+    "#FFD166"
+   ]
+  }
+ },
+ "eucalyptus": {
+  "name": "Eucalyptus",
+  "bg": "#3D4A41",
+  "disc": "#4B5B50",
+  "track": [
+   "#EBD3C4",
+   0.2
+  ],
+  "acc": "#EBD3C4",
+  "ink": "#F6ECE6",
+  "soft": [
+   "#C4CCC2",
+   1
+  ],
+  "night": true,
+  "fire": {
+   "brick": [
+    "#587661",
+    "#526E5A"
+   ],
+   "mortar": "#778F7F",
+   "stone": "#667C6D",
+   "flame": [
+    "#E2552B",
+    "#F59A2E",
+    "#FFD166"
+   ]
+  }
+ },
+ "mocha": {
+  "name": "Mocha rose",
+  "bg": "#4A3536",
+  "disc": "#5C4243",
+  "track": [
+   "#EBC6B4",
+   0.2
+  ],
+  "acc": "#EBC6B4",
+  "ink": "#F6ECE6",
+  "soft": [
+   "#D3BFBB",
+   1
+  ],
+  "night": true,
+  "fire": {
+   "brick": [
+    "#794E50",
+    "#6F484A"
+   ],
+   "mortar": "#946A6C",
+   "stone": "#7F5B5D",
+   "flame": [
+    "#E2552B",
+    "#F59A2E",
+    "#FFD166"
+   ]
+  }
  }
 }
