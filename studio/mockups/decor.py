@@ -44,7 +44,14 @@ def floor(room):
 def room_layer(wall, kind):
     room = PC.wall_img(wall).convert('RGBA')
     floor(room)
-    if V.startswith('mix'):      # mix-<panel 0/1>-<painting cur/above>-<table 0/1>
+    if V.startswith('sketch'):   # Soaad's sketch: big fireplace, bunting right over the mantle, kilim pillows on the floor
+        if V.endswith('panel'): wainscot(room)
+        put(room, 'fireplace_brick', 1090, 805, w=440)
+        put(room, 'bunting', 1090, 160, w=420, top=True, shadow=.25)
+        put(room, 'pillows_kilim', 1225, 918, w=240)
+        PC.put(room, 'rug.png', 560, 910, w=640, shadow=0)
+        room = PC.add_light(room, 1090, 700, 170, (255, 150, 70), 36)
+    elif V.startswith('mix'):      # mix-<panel 0/1>-<painting cur/above>-<table 0/1>
         _, pan, pai, tab = V.split('-')
         if pan == '1': wainscot(room)
         if pai == 'cur': PC.put(room, 'frame.png', 470, 190, w=150, top=True, shadow=.35)
