@@ -1,0 +1,45 @@
+{
+  "name": "Winter pines",
+  "background": "background.png",
+  "crop": 1.0,
+  "papers": [
+    "#eef9f9",
+    "#c1e1e1",
+    "#c1e1c9",
+    "#c1e1e0",
+    "#c1e1e1",
+    "#c1e1e1",
+    "#e5f3f3",
+    "#f4fbfb",
+    "#3f8383",
+    "#3f834f",
+    "#3f8380",
+    "#3f8283"
+  ],
+  "ink_on_light": [
+    "#293d2e",
+    "#3f8383",
+    "#3f834f",
+    "#293d2e",
+    "#3f8380"
+  ],
+  "ink_on_dark": [
+    "#eef9f9",
+    "#e5f3f3",
+    "#f9f1dc"
+  ],
+  "strip_ink": "#293d2e",
+  "dot_colors": [
+    "#c1e1e1",
+    "#c1e1c9",
+    "#c1e1e0",
+    "#c1e1e1",
+    "#c1e1e1",
+    "#e5f3f3"
+  ],
+  "hog_speed": 0.8,
+  "tile": "repeat",
+  "tile_h": 540,
+  "room_scale": 0.5,
+  "room_light": 0.82
+}

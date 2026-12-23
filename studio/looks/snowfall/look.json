@@ -1,0 +1,45 @@
+{
+  "name": "Snowfall",
+  "background": "background.png",
+  "crop": 1.0,
+  "papers": [
+    "#eef9f4",
+    "#c1d2e1",
+    "#c1d2e1",
+    "#c1d3e1",
+    "#c1d5e1",
+    "#d2c2eb",
+    "#e5f3ec",
+    "#f4fbf7",
+    "#3f6283",
+    "#3f6383",
+    "#3f6583",
+    "#3f6983"
+  ],
+  "ink_on_light": [
+    "#223344",
+    "#3f6283",
+    "#3f6383",
+    "#223344",
+    "#3f6583"
+  ],
+  "ink_on_dark": [
+    "#eef9f4",
+    "#e5f3ec",
+    "#f9f1dc"
+  ],
+  "strip_ink": "#223344",
+  "dot_colors": [
+    "#c1d2e1",
+    "#c1d2e1",
+    "#c1d3e1",
+    "#c1d5e1",
+    "#d2c2eb",
+    "#e5f3ec"
+  ],
+  "hog_speed": 0.8,
+  "tile": "repeat",
+  "tile_h": 480,
+  "room_scale": 0.5,
+  "room_light": 0.82
+}

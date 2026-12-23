@@ -107,11 +107,54 @@ def dot_garden(c):
         c.set_source_rgb(*r.choice([ROSE2, SAGE2, HONEY])); c.arc(r.uniform(0, T), r.uniform(0, T), r.uniform(3, 5), 0, 2 * math.pi); c.fill()
 
 
+
+PINE, PINE2, FROST, SNOWBG = rgb('#4F6B5A'), rgb('#7E9A86'), rgb('#9DB0C2'), rgb('#EEF1F1')
+
+
+def pine(c, x, y, h, col, snow=True):
+    """A simple pine: three stacked triangles, a tiny trunk, a little snow on the tips."""
+    w = h * .62
+    c.set_source_rgb(*rgb('#7A5A44')); c.rectangle(x - h * .05, y - h * .1, h * .1, h * .12); c.fill()
+    for k in range(3):
+        top = y - h * (.42 + k * .28); base = y - h * (.08 + k * .26); ww = w * (1 - k * .24) / 2
+        c.move_to(x, top); c.line_to(x + ww, base); c.line_to(x - ww, base); c.close_path(); c.set_source_rgb(*col); c.fill()
+        if snow:
+            c.move_to(x, top); c.line_to(x + ww * .32, top + (base - top) * .32); c.line_to(x - ww * .32, top + (base - top) * .32)
+            c.close_path(); c.set_source_rgb(1, 1, 1); c.fill()
+
+
+def flake(c, x, y, r, col):
+    c.set_source_rgb(*col); c.set_line_width(max(1.4, r * .18)); c.set_line_cap(cairo.LINE_CAP_ROUND)
+    for k in range(3):
+        a = k * math.pi / 3; c.move_to(x - r * math.cos(a), y - r * math.sin(a)); c.line_to(x + r * math.cos(a), y + r * math.sin(a)); c.stroke()
+
+
+def winter_pines(c):
+    r = random.Random(9)
+    for (x, y, h) in [(90, 250, 150), (390, 250, 130), (240, 550, 140), (540, 550, 155)]:    # half-drop
+        pine(c, x, y, h, r.choice([PINE, PINE2, PINE]))
+    for (x, y) in [(240, 120), (540, 140), (90, 420), (390, 430), (160, 330), (470, 340), (320, 20), (20, 20)]:
+        flake(c, x + r.uniform(-10, 10), y + r.uniform(-10, 10), r.uniform(9, 14), FROST)
+    for k in range(16):
+        c.set_source_rgb(*FROST); c.arc(r.uniform(0, T), r.uniform(0, T), r.uniform(2.5, 4), 0, 2 * math.pi); c.fill()
+
+
+def snowfall(c):
+    r = random.Random(4)
+    for i in range(6):
+        for j in range(6):
+            x = i * 100 + (50 if j % 2 else 0) + r.uniform(-14, 14); y = j * 100 + r.uniform(-14, 14)
+            if (i + j) % 3 == 0: flake(c, x, y, 12, FROST)
+            else: c.set_source_rgb(*FROST); c.arc(x, y, r.uniform(3, 5), 0, 2 * math.pi); c.fill()
+
+
 WALLS = {
     'sprig-paper': ('Sprig paper', sprig_paper, PAPER, 540),
     'notebook-bloom': ('Notebook bloom', notebook_bloom, CREAM, 480),
     'ticking-buds': ('Ticking buds', ticking_buds, PAPER, 540),
     'dot-garden': ('Dot garden', dot_garden, rgb('#F3EBDC'), 600),
+    'winter-pines': ('Winter pines', winter_pines, SNOWBG, 540),
+    'snowfall': ('Snowfall', snowfall, rgb('#F1F3F2'), 480),
 }
 
 if __name__ == '__main__':
