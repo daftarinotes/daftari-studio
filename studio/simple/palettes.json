@@ -426,5 +426,121 @@
     "#FFF6E0"
    ]
   }
+ },
+ "slate": {
+  "name": "Slate blue",
+  "bg": "#2D3B47",
+  "disc": "#394B5A",
+  "track": [
+   "#EBD9AE",
+   0.2
+  ],
+  "acc": "#EBD9AE",
+  "ink": "#F4EADB",
+  "soft": [
+   "#C2C8CC",
+   1
+  ],
+  "night": true,
+  "fire": {
+   "brick": [
+    "#446077",
+    "#3E586E"
+   ],
+   "mortar": "#5E7C95",
+   "stone": "#516A7F",
+   "flame": [
+    "#E2552B",
+    "#F59A2E",
+    "#FFD166"
+   ]
+  }
+ },
+ "olive": {
+  "name": "Olive branch",
+  "bg": "#3F4130",
+  "disc": "#50533D",
+  "track": [
+   "#EBD9AE",
+   0.2
+  ],
+  "acc": "#EBD9AE",
+  "ink": "#F4EADB",
+  "soft": [
+   "#C9C6B0",
+   1
+  ],
+  "night": true,
+  "fire": {
+   "brick": [
+    "#6A6F4A",
+    "#626544"
+   ],
+   "mortar": "#868A66",
+   "stone": "#727657",
+   "flame": [
+    "#E2552B",
+    "#F59A2E",
+    "#FFD166"
+   ]
+  }
+ },
+ "teal": {
+  "name": "Deep teal",
+  "bg": "#1F3A3D",
+  "disc": "#294D51",
+  "track": [
+   "#E8C98E",
+   0.2
+  ],
+  "acc": "#E8C98E",
+  "ink": "#F4EADB",
+  "soft": [
+   "#B4C4C0",
+   1
+  ],
+  "night": true,
+  "fire": {
+   "brick": [
+    "#336A70",
+    "#2E6066"
+   ],
+   "mortar": "#4A8A92",
+   "stone": "#3E747A",
+   "flame": [
+    "#E2552B",
+    "#F59A2E",
+    "#FFD166"
+   ]
+  }
+ },
+ "walnut": {
+  "name": "Walnut",
+  "bg": "#2E221C",
+  "disc": "#413028",
+  "track": [
+   "#E8B77A",
+   0.2
+  ],
+  "acc": "#E8B77A",
+  "ink": "#F4EADB",
+  "soft": [
+   "#CDBBAA",
+   1
+  ],
+  "night": true,
+  "fire": {
+   "brick": [
+    "#5E4233",
+    "#543B2E"
+   ],
+   "mortar": "#7D5D4C",
+   "stone": "#674C3F",
+   "flame": [
+    "#E2552B",
+    "#F59A2E",
+    "#FFD166"
+   ]
+  }
  }
 }
