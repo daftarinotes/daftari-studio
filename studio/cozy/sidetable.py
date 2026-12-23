@@ -5,7 +5,9 @@ from PIL import Image, ImageDraw, ImageFilter
 
 INK = (0x2A, 0x1F, 0x1B, 255)
 
-def table(S=2, books=True):
+def table(S=2, books=True, tea=True, old_books=False, lamp_side=False):
+    """old_books: a stack of old leather books (drawn, after a photo Soaad liked) on the left of the top.
+    lamp_side: leave the right side free for the lamp, so the tea moves to the middle."""
     W, H = 360 * S, 560 * S
     L = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(L)
     cx = W // 2; ty = 250 * S; rx, ry = 150 * S, 38 * S; th = 18 * S
@@ -54,8 +56,27 @@ def table(S=2, books=True):
     if books:
         book(cx - 110 * S, ty - 14 * S, 150 * S, 22 * S, (0x2E, 0x3E, 0x5C, 255), 6 * S)
         book(cx - 96 * S, ty - 44 * S, 128 * S, 20 * S, (0x7A, 0x2E, 0x2E, 255), 4 * S)
+    if old_books:
+        def leather(x0, y0, w, h, dep, col, band):
+            # a closed book seen from the front: spine face, page block on the right, the cover on top
+            dark = tuple(int(c * .72) for c in col[:3]) + (255,)
+            d.polygon([(x0, y0), (x0 + w, y0), (x0 + w + dep, y0 - dep * .55), (x0 + dep, y0 - dep * .55)], fill=dark, outline=INK, width=2 * S)   # top cover
+            d.rectangle((x0, y0, x0 + w, y0 + h), fill=col, outline=INK, width=2 * S)                                                                  # spine
+            d.polygon([(x0 + w, y0), (x0 + w + dep, y0 - dep * .55), (x0 + w + dep, y0 + h - dep * .55), (x0 + w, y0 + h)], fill=(0xEE, 0xE0, 0xC0, 255), outline=INK, width=2 * S)
+            for k in range(1, 3): d.line([(x0 + w + 2 * S, y0 + h * k / 3), (x0 + w + dep - 2 * S, y0 + h * k / 3 - dep * .55)], fill=(0xC8, 0xB6, 0x92, 255), width=S)
+            for fx in (.18, .82):                                                                                                                         # gold bands
+                d.line([(x0 + w * fx, y0 + 2 * S), (x0 + w * fx, y0 + h - 2 * S)], fill=band, width=3 * S)
+            d.rectangle((x0 + w * .38, y0 + h * .3, x0 + w * .62, y0 + h * .7), outline=band, width=2 * S)
+        bx = cx - 128 * S; by = ty + 6 * S
+        for (w, h, col, off) in ((118, 26, (0x6E, 0x42, 0x24, 255), 0), (104, 22, (0x8A, 0x3A, 0x2C, 255), 6), (110, 24, (0x9A, 0x62, 0x34, 255), -4), (92, 20, (0x5A, 0x4A, 0x3A, 255), 10)):
+            by -= h * S; leather(bx + off * S, by, w * S, h * S, 22 * S, col, (0xD8, 0xB0, 0x5A, 255))
+    if not tea:
+        return L.resize((W // S, H // S), Image.LANCZOS)
     # saucer (white with coral ovals) and a tulip tea glass
-    gx, gy = (cx - 26 * S, ty - 82 * S) if books else (cx - 10 * S, ty - 2 * S)
+    if old_books:
+        gx, gy = (cx + 52 * S, ty + 4 * S) if not lamp_side else (cx + 18 * S, ty + 10 * S)
+    else:
+        gx, gy = (cx - 26 * S, ty - 82 * S) if books else (cx - 10 * S, ty - 2 * S)
     d.ellipse((gx - 56 * S, gy - 14 * S, gx + 56 * S, gy + 14 * S), fill=(0xF4, 0xEF, 0xE6, 255), outline=INK, width=3 * S)
     for k in range(6):
         a = math.pi * 2 * k / 6 + .3

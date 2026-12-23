@@ -443,8 +443,8 @@ def build(wall_name, fire_png=FIRE_ART, glow='#F59A2E', stone='#D9C4A0', sky_key
     im.alpha_composite(Image.merge('RGBA', (*[Image.new('L', (W, H), 12)] * 3, sh)))
     # a little side table next to the chair, with books and a glass of tea
     if table:
-        from cozy import sidetable as ST
-        tb = ST.table(books=False); ts = 1.0; tb = tb.resize((int(tb.width * ts), int(tb.height * ts)), Image.LANCZOS)
+        from cozy import sidetable as ST, extras as XT
+        tb = ST.table(books=False, tea='notea' not in XT.ON, old_books='books' in XT.ON, lamp_side=any(k.startswith('lamp') for k in XT.ON)); ts = 1.0; tb = tb.resize((int(tb.width * ts), int(tb.height * ts)), Image.LANCZOS)
         tx, tyb = 1690, 1030
         sh = R.blurmask(lambda dd, s_: dd.ellipse(((tx - 135) / s_, (tyb - 26) / s_, (tx + 135) / s_, (tyb + 14) / s_), fill=255), 4, .5)
         im.alpha_composite(Image.merge('RGBA', (*[Image.new('L', (W, H), 12)] * 3, sh))); im.alpha_composite(tb, (int(tx - tb.width / 2), int(tyb - tb.height + 8)))
