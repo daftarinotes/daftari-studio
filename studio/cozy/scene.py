@@ -44,6 +44,8 @@ CORNER = np.array([-1.70, -CAMH, 5.32])
 U = np.array([0.941, 0, -0.337]); V = np.array([-0.337, 0, -0.941]); UP = np.array([0, 1.0, 0])
 INKC = (0x2A, 0x1F, 0x1B)
 ANIM = {}      # settings for the moving version (anim.py)
+OUTSIDE = {}   # name: a real picture view outside the window (studio/make_outside.py), instead of the drawn night
+HERE_OUT = Path(__file__).resolve().parent.parent / 'assets/outside'
 EXPORT = {}    # positions the moving version needs
 
 def P(u, v, h):
@@ -78,7 +80,7 @@ def window_flat(wall, deco=True):
     wood = (0x5E, 0x3E, 0x2C, 255)
     d = ImageDraw.Draw(L); arch(d, 0, fill=wood)
     gm = Image.new('L', L.size, 0); arch(ImageDraw.Draw(gm), 46, fill=255)
-    sky = Image.new('RGBA', L.size, (0, 0, 0, 0)); sky.paste((Image.new('RGBA', (w, h), (255, 0, 255, 255)) if ANIM.get('sky_key') else R.night_outside(w, h, seed=5, houses=False, flakes=not ANIM.get('no_flakes')).convert('RGBA')), (x0, top))
+    sky = Image.new('RGBA', L.size, (0, 0, 0, 0)); sky.paste((Image.new('RGBA', (w, h), (255, 0, 255, 255)) if ANIM.get('sky_key') else (Image.open(HERE_OUT / f"{OUTSIDE['name']}.png").convert('RGBA').resize((w, h)) if OUTSIDE.get('name') else R.night_outside(w, h, seed=5, houses=False, flakes=not ANIM.get('no_flakes')).convert('RGBA'))), (x0, top))
     L = Image.composite(sky, L, gm); d = ImageDraw.Draw(L)
     my = top + 470
     d.rectangle((cx - 18, top + 30, cx + 18, bot - 30), fill=wood, outline=INKC + (255,), width=4)

@@ -23,6 +23,9 @@ import render_pieces as rp
 import simple as sp
 import cabin
 from cozy.motion import Corner, Timer, LOOP
+from cozy import scene as SC
+
+HERE = Path(__file__).resolve().parent
 
 W, H, FPS = 1920, 1080, rp.FPS
 P = cabin.P
@@ -43,6 +46,11 @@ def write_loop(room, out, seconds=LOOP):
 
 
 def render(a, out):
+    import re
+    m = re.search(r'_out([a-z]+(?:-[a-z]+)*)', a.look)          # a real picture outside the window (make_outside.py)
+    if m and (HERE / f'assets/outside/{m.group(1)}.png').exists():
+        SC.OUTSIDE['name'] = m.group(1)
+    if m: a.look = a.look.replace(m.group(0), '')
     look, _, on = a.look.partition('_on_')
     left = next((k for k in ('panel_right', 'panel', 'left') if on.endswith('_' + k)), False)
     if left: on = on[:-len(left) - 1]
