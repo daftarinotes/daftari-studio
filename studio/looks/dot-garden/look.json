@@ -1,0 +1,45 @@
+{
+  "name": "Dot garden",
+  "background": "background.png",
+  "crop": 1.0,
+  "papers": [
+    "#f9f5ee",
+    "#ead9b8",
+    "#f2dcb1",
+    "#edd8b5",
+    "#ebdab7",
+    "#ead9b8",
+    "#f3eee5",
+    "#fbf9f4",
+    "#9a7228",
+    "#a5771d",
+    "#a17121",
+    "#9d7425"
+  ],
+  "ink_on_light": [
+    "#4a291c",
+    "#9a7228",
+    "#a5771d",
+    "#4a291c",
+    "#a17121"
+  ],
+  "ink_on_dark": [
+    "#f9f5ee",
+    "#f3eee5",
+    "#f9f1dc"
+  ],
+  "strip_ink": "#4a291c",
+  "dot_colors": [
+    "#ead9b8",
+    "#f2dcb1",
+    "#edd8b5",
+    "#ebdab7",
+    "#ead9b8",
+    "#f3eee5"
+  ],
+  "hog_speed": 0.8,
+  "tile": "repeat",
+  "tile_h": 600,
+  "room_scale": 0.5,
+  "room_light": 0.82
+}

@@ -1,0 +1,45 @@
+{
+  "name": "Sprig paper",
+  "background": "background.png",
+  "crop": 1.0,
+  "papers": [
+    "#f9f5ee",
+    "#ecd9b7",
+    "#f3d8b0",
+    "#eed9b4",
+    "#eddab5",
+    "#ecd8b6",
+    "#f3eee5",
+    "#fbf8f4",
+    "#9e7324",
+    "#a5701d",
+    "#a4731e",
+    "#a27520"
+  ],
+  "ink_on_light": [
+    "#2f3f27",
+    "#9e7324",
+    "#a5701d",
+    "#2f3f27",
+    "#a4731e"
+  ],
+  "ink_on_dark": [
+    "#f9f5ee",
+    "#f3eee5",
+    "#f9f1dc"
+  ],
+  "strip_ink": "#2f3f27",
+  "dot_colors": [
+    "#ecd9b7",
+    "#f3d8b0",
+    "#eed9b4",
+    "#eddab5",
+    "#ecd8b6",
+    "#f3eee5"
+  ],
+  "hog_speed": 0.8,
+  "tile": "repeat",
+  "tile_h": 540,
+  "room_scale": 0.5,
+  "room_light": 0.82
+}

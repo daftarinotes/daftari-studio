@@ -1,0 +1,45 @@
+{
+  "name": "Notebook bloom",
+  "background": "background.png",
+  "crop": 1.0,
+  "papers": [
+    "#f9f5ee",
+    "#f2dcb0",
+    "#f4dcaf",
+    "#f4e2af",
+    "#f4deaf",
+    "#eedbb4",
+    "#f3eee5",
+    "#fbf9f4",
+    "#a5781d",
+    "#a5761d",
+    "#a5821d",
+    "#a57b1d"
+  ],
+  "ink_on_light": [
+    "#49271d",
+    "#a5781d",
+    "#a5761d",
+    "#49271d",
+    "#a5821d"
+  ],
+  "ink_on_dark": [
+    "#f9f5ee",
+    "#f3eee5",
+    "#f9f1dc"
+  ],
+  "strip_ink": "#49271d",
+  "dot_colors": [
+    "#f2dcb0",
+    "#f4dcaf",
+    "#f4e2af",
+    "#f4deaf",
+    "#eedbb4",
+    "#f3eee5"
+  ],
+  "hog_speed": 0.8,
+  "tile": "repeat",
+  "tile_h": 480,
+  "room_scale": 0.5,
+  "room_light": 0.82
+}
