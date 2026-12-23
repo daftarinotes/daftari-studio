@@ -40,7 +40,7 @@ def _basket():
 def room_extras(im, P, warp, s=None):
     """Things in the room itself, placed with the camera P and bent into place with warp."""
     if 'logs' in ON:                                       # standing on the floor in the corner, facing us at an angle
-        b = _basket(); u, v, wd, ht = .55, .6, .98, .86
+        b = _basket(); u, v, wd, ht = .6, .6, .84, .74
         sh = Image.new('L', im.size, 0); x0, y0 = P(u - .05, v + .1, 0); x1, y1 = P(u + wd + .05, v + .1, 0)
         ImageDraw.Draw(sh).ellipse((x0, y0 - 16, x1, y1 + 16), fill=90)
         im.alpha_composite(Image.merge('RGBA', (*[Image.new('L', im.size, 10)] * 3, sh.filter(ImageFilter.GaussianBlur(12)))))

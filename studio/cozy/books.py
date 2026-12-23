@@ -46,12 +46,12 @@ def sill_books(L, x0, x1, sill_y, seed=12):
     rnd = random.Random(seed); d = ImageDraw.Draw(L)
     x = x0 + 64; order = [0, 2, 1, 3, 4, 6, 0, 5, 7, 2, 8, 1, 3]
     for k, ci in enumerate(order):
-        w = rnd.randint(18, 26); h = rnd.randint(108, 148)
+        w = rnd.randint(21, 31); h = rnd.randint(128, 176)
         spine(d, x, sill_y, w, h, LEATHER[ci], rnd); x += w + rnd.choice((0, 0, 1))
-    spine(d, x + 14, sill_y, 22, 132, LEATHER[3], rnd, lean=.3)
-    sx = x + 92; by = sill_y
-    for (w, h, ci) in ((138, 24, 1), (124, 21, 2), (110, 19, 4)):
-        lying(d, sx + (138 - w) // 2, by, w, h, LEATHER[ci], rnd); by -= h
+    spine(d, x + 16, sill_y, 26, 156, LEATHER[3], rnd, lean=.3)
+    sx = x + 108; by = sill_y
+    for (w, h, ci) in ((164, 28, 1), (148, 25, 2), (130, 22, 4)):
+        lying(d, sx + (164 - w) // 2, by, w, h, LEATHER[ci], rnd); by -= h
 
 
 def sill_photo_books(L, x0, x1, sill_y):

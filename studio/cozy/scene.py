@@ -210,7 +210,17 @@ def photo_boards():
 def brick_fire_art(out):
     """The fireplace picture with its cream surround and hearth turned into bricks; the shading, outlines,
     arch and fire stay. Saved to out and returned."""
-    art = Image.open(FIRE_ART).convert('RGBA'); a = np.asarray(art).astype(np.float32)
+    art = Image.open(FIRE_ART).convert('RGBA')
+    # first take the star garland off: redraw the top of the arch and the plain surround behind where it hung
+    lay = art.copy(); d = ImageDraw.Draw(lay); y0, y1 = 362, 486; ink = INKC + (255,)
+    wood = (162, 88, 41, 255); dk = (46, 37, 34, 255)
+    d.rectangle((597, y0, 1321, y1), fill=(255, 235, 176, 255))
+    d.ellipse((757, 350, 1141, 590), fill=wood, outline=ink, width=4); d.rectangle((757, 470, 1141, y1), fill=wood)
+    d.line([(757, 470), (757, y1)], fill=ink, width=4); d.line([(1141, 470), (1141, y1)], fill=ink, width=4)
+    d.ellipse((783, 378, 1113, 578), fill=dk, outline=ink, width=3); d.rectangle((783, 478, 1113, y1), fill=dk)
+    d.line([(783, 478), (783, y1)], fill=ink, width=3); d.line([(1113, 478), (1113, y1)], fill=ink, width=3)
+    art.paste(lay.crop((0, y0, art.width, y1)), (0, y0))
+    a = np.asarray(art).astype(np.float32)
     r, g, b, al = a[..., 0], a[..., 1], a[..., 2], a[..., 3]
     cream = (al > 200) & (r > 190) & (g > 170) & (b > 110) & (r - b < 110) & (r - b > 20)
     yy, xx = np.mgrid[0:art.height, 0:art.width]
@@ -295,12 +305,24 @@ def rug_flat():
             d.polygon([(cx + sx * 470, cy + sy * 250), (cx + sx * 420, cy + sy * 200), (cx + sx * 470, cy + sy * 150), (cx + sx * 520, cy + sy * 200)], fill=(0xE9, 0xD3, 0xB0, 255))
     return L
 
+def _brick_face(w_m, h_m, light):
+    """A piece of brick wall w_m x h_m metres, a little darker or lighter (for the sides of the brick fireplace)."""
+    b = brick_wall(); ppm = 300
+    piece = b.crop((0, 0, max(8, int(w_m * ppm)), max(8, int(h_m * ppm))))
+    return ImageEnhance.Brightness(piece).enhance(light).convert('RGBA')
+
+
 def box_faces(art, crop, v0, v1, h0, h1, dep, side_col, top_col, show_top):
     """A box sticking out of the left wall: front shows the art crop, plus the near side and the top."""
     out = []
     side = [P(0, v1, h0), P(dep, v1, h0), P(dep, v1, h1), P(0, v1, h1)]
-    out.append(('poly', side, side_col))
-    if show_top:
+    if RUSTIC.get('on'):                                  # brick sides and top for the brick fireplace
+        out.append(('warp', _brick_face(dep, h1 - h0, .72), [P(0, v1, h1), P(dep, v1, h1), P(dep, v1, h0), P(0, v1, h0)]))
+        if show_top:
+            out.append(('warp', _brick_face(dep, v1 - v0, .9), [P(0, v1, h1), P(dep, v1, h1), P(dep, v0, h1), P(0, v0, h1)]))
+    else:
+        out.append(('poly', side, side_col))
+    if show_top and not RUSTIC.get('on'):
         out.append(('poly', [P(0, v1, h1), P(dep, v1, h1), P(dep, v0, h1), P(0, v0, h1)], top_col))
     front = [P(dep, v1, h1), P(dep, v0, h1), P(dep, v0, h0), P(dep, v1, h0)]   # art left = near side (bigger v)
     EXPORT.setdefault('fronts', []).append((crop, front))
