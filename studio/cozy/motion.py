@@ -22,6 +22,18 @@ FONT_TXT = str(STUDIO / 'assets/fonts/ZenKakuGothicNew-Bold.ttf')
 TC, TR = (345, 225), 150                    # the timer on the wall above the mantle (full screen)
 
 
+CHAIRS = {   # armchair colours (corner looks with _chair<name>): seat, shade side, legs
+    'leather': ('#7A4A2C', '#5E3820', '#4A3020'), 'oxblood': ('#6E2A2C', '#561E22', '#4A3020'),
+    'mustard': ('#B8892E', '#97701F', '#6A4A2A'), 'linen': ('#D6C8AC', '#BCAD90', '#6A4A2A'),
+    'navy': ('#2F3E56', '#243046', '#6A4A2A'), 'sage': ('#8A9A78', '#748463', '#6A4A2A')}
+
+
+def CHQ():
+    import os, json, urllib.parse
+    c = CHAIRS.get(os.environ.get('DS_CHAIR', ''))
+    return ('#' + urllib.parse.quote(json.dumps({'chair': c[0], 'chair2': c[1], 'leg': c[2]}))) if c else ''
+
+
 SHQ = ('&shawl=' + __import__('os').environ['DS_SHAWL']) if __import__('os').environ.get('DS_SHAWL') else ''
 
 
@@ -43,9 +55,9 @@ def render_3d(tmp, fps):
         def grab(name):
             url = p.evaluate("document.getElementById('view').toDataURL('image/png')")
             (tmp / name).write_bytes(base64.b64decode(url.split(',')[1])); return tmp / name
-        p.goto((web / 'hog3d.html').as_uri() + '?yaw=-0.7&layer=chair' + SHQ); p.wait_for_timeout(600)
+        p.goto((web / 'hog3d.html').as_uri() + '?yaw=-0.7&layer=chair' + SHQ + CHQ()); p.wait_for_timeout(600)
         p.evaluate('draw(0)'); out['chair'] = grab('chair.png')
-        p.goto((web / 'hog3d.html').as_uri() + '?yaw=-0.7&layer=front' + SHQ); p.wait_for_timeout(600)
+        p.goto((web / 'hog3d.html').as_uri() + '?yaw=-0.7&layer=front' + SHQ + CHQ()); p.wait_for_timeout(600)
         for i in range(nflip):
             p.evaluate(f'draw({5 + 1.2 * i / (nflip - 1)})'); out['fronts'].append(grab(f'front_{i:02d}.png'))
         p.set_viewport_size({'width': 1920, 'height': 1080})

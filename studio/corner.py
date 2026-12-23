@@ -15,7 +15,7 @@ Look names: corner-<wall>[_on_<bg>]
           left 1/4, on <bg>. _panel_right: the room on the left 3/4, the timer on the right 1/4.
 Examples: corner-green-plaid, corner-brick, corner-velvet_on_night, corner-brick_on_planks_left
 """
-import subprocess, tempfile
+import os, subprocess, tempfile
 from pathlib import Path
 from PIL import Image
 
@@ -55,6 +55,8 @@ def render(a, out):
     for x in re.findall(r'_x(logs|lampamber|lamppetal|books|notea|sillbooks|sillphoto)', a.look):   # small extras (cozy/extras.py)
         XT.ON.add(x)
     a.look = re.sub(r'_x(logs|lampamber|lamppetal|books|notea|sillbooks|sillphoto)', '', a.look)
+    mc = re.search(r'_chair([a-z]+)', a.look)                   # the armchair's colour (cozy/motion.py CHAIRS)
+    if mc: os.environ['DS_CHAIR'] = mc.group(1); a.look = a.look.replace(mc.group(0), '')
     if '_rustic' in a.look:                                      # real wood boards and a brick fireplace
         a.look = a.look.replace('_rustic', ''); SC.RUSTIC['on'] = True
         bf = Path(tempfile.mkdtemp()) / 'fireplace_brick.png'; SC.brick_fire_art(bf); SC.FIRE_ART = bf
