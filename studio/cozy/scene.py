@@ -93,6 +93,8 @@ def window_flat(wall, deco=True):
     d.rectangle((cx - 18, top + 30, cx + 18, bot - 30), fill=wood, outline=INKC + (255,), width=4)
     d.rectangle((x0 + 30, my - 18, x1 - 30, my + 18), fill=wood, outline=INKC + (255,), width=4)
     arch(d, 0, outline=INKC + (255,), width=8); arch(d, 46, outline=INKC + (255,), width=5)
+    from cozy import extras as XT
+    XT.window_extras(L, cx, my, x0, x1, top, bot); d = ImageDraw.Draw(L)
     d.rounded_rectangle((0, bot - 10, w + 2 * m, bot + 50), 10, fill=(0x6E, 0x4A, 0x34, 255), outline=INKC + (255,), width=6)
     if deco:
         # (the string lights around the window were taken off on 23 Dec; fairy_lights() is kept in case they come back)
@@ -425,6 +427,8 @@ def build(wall_name, fire_png=FIRE_ART, glow='#F59A2E', stone='#D9C4A0', sky_key
     if LIGHT:                                             # the string lights shine on the walls, glass and mantle (screen = light adds up
         acc = np.clip(sum(x.astype(np.float32) for x in LIGHT), 0, 255).astype(np.uint8)          # softly); things in front come after
         im = ImageChops.screen(im.convert('RGB'), Image.fromarray(acc)).convert('RGBA')
+    from cozy import extras as XT
+    XT.room_extras(im, P, warp)
     # an original hanging plant near the corner, hung from the ceiling
     from cozy import plant as PL
     pl = PL.plant(); sc_ = .74; pl = pl.resize((int(pl.width * sc_), int(pl.height * sc_)), Image.LANCZOS)
@@ -444,6 +448,7 @@ def build(wall_name, fire_png=FIRE_ART, glow='#F59A2E', stone='#D9C4A0', sky_key
         tx, tyb = 1690, 1030
         sh = R.blurmask(lambda dd, s_: dd.ellipse(((tx - 135) / s_, (tyb - 26) / s_, (tx + 135) / s_, (tyb + 14) / s_), fill=255), 4, .5)
         im.alpha_composite(Image.merge('RGBA', (*[Image.new('L', (W, H), 12)] * 3, sh))); im.alpha_composite(tb, (int(tx - tb.width / 2), int(tyb - tb.height + 8)))
+        if 'lamp' in XT.ON: XT.table_lamp(im, tx + 95, 722)
     # where the hedgehog sits in her armchair (the moving version draws her), and her shadow
     hx, hy, hw = 1100, 1010 - 600, 481
     EXPORT['hog'] = (hx, hy, 600)
