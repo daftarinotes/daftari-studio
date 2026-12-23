@@ -52,3 +52,17 @@ def sill_books(L, x0, x1, sill_y, seed=12):
     sx = x + 92; by = sill_y
     for (w, h, ci) in ((138, 24, 1), (124, 21, 2), (110, 19, 4)):
         lying(d, sx + (138 - w) // 2, by, w, h, LEATHER[ci], rnd); by -= h
+
+
+def sill_photo_books(L, x0, x1, sill_y):
+    """The photo version: two rows of Soaad's book photos (assets/cozy/books), cut out, standing on the left of the
+    sill at real size (about 35 cm tall), a little shaded to sit in the room's evening light."""
+    from pathlib import Path
+    from PIL import Image, ImageEnhance
+    here = Path(__file__).resolve().parent.parent / 'assets/cozy/books'
+    x = x0 + 64
+    for name, h in (('rackham', 178), ('classics', 160)):
+        b = Image.open(here / f'{name}.png').convert('RGBA'); w = int(b.width * h / b.height)
+        b = b.resize((w, h), Image.LANCZOS); a = b.getchannel('A')
+        b = ImageEnhance.Brightness(b).enhance(.82); b.putalpha(a)
+        L.alpha_composite(b, (int(x), int(sill_y - h))); x += w + 6

@@ -99,7 +99,10 @@ def window_flat(wall, deco=True):
     if deco:
         # (the string lights around the window were taken off on 23 Dec; fairy_lights() is kept in case they come back)
         from cozy import extras as XT
-        if 'sillbooks' in XT.ON:                     # books on the sill instead of the pine garland
+        if 'sillphoto' in XT.ON:                     # the photo version of the sill books
+            from cozy.books import sill_photo_books
+            sill_photo_books(L, 0, w + 2 * m, bot - 10)
+        elif 'sillbooks' in XT.ON:                   # books on the sill instead of the pine garland
             from cozy.books import sill_books
             sill_books(L, 0, w + 2 * m, bot - 10)
         else:
