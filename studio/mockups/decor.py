@@ -44,7 +44,18 @@ def floor(room):
 def room_layer(wall, kind):
     room = PC.wall_img(wall).convert('RGBA')
     floor(room)
-    if V.startswith('three'):    # like the 2nd sketch, no pillows, a rug in front of the fireplace
+    if V.startswith('nofire'):   # no fireplace: garland, and optionally panelling and a pillow pile on the floor
+        import os; G = os.environ.get('GARLAND', 'bunting_knit')
+        if 'panel' in V: wainscot(room)
+        gw, gy = (550, 92) if G == 'bunting_knit' else (540, 100)
+        put(room, G, 555, gy, w=gw, top=True, shadow=.25)
+        put(room, G, 1125, gy, w=gw, top=True, shadow=.25)
+        PC.put(room, 'rug.png', 560, 910, w=640, shadow=0)
+        if 'pillows' in V:
+            put(room, 'pillows_kilim', 1125, 905, w=430, shadow=.5, bright=1.08)
+        else:
+            PC.put(room, 'rug.png', 1125, 920, w=470, shadow=0)
+    elif V.startswith('three'):    # like the 2nd sketch, no pillows, a rug in front of the fireplace
         if V.endswith('panel'): wainscot(room)
         import os; G = os.environ.get('GARLAND', 'bunting')
         if G == 'bunting_wood':     # one string sagging across the window: left half as is, right half mirrored
