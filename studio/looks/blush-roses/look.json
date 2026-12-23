@@ -1,0 +1,45 @@
+{
+  "name": "Blush roses",
+  "background": "background.jpg",
+  "crop": 1.0,
+  "papers": [
+    "#f9f7ee",
+    "#e1dbc1",
+    "#e1dbc1",
+    "#e1d9c1",
+    "#e1d4c1",
+    "#e1d7c1",
+    "#f3f0e5",
+    "#fbfaf4",
+    "#83773f",
+    "#83763f",
+    "#83723f",
+    "#83663f"
+  ],
+  "ink_on_light": [
+    "#402628",
+    "#83773f",
+    "#83763f",
+    "#402628",
+    "#83723f"
+  ],
+  "ink_on_dark": [
+    "#f9f7ee",
+    "#f3f0e5",
+    "#f9f1dc"
+  ],
+  "strip_ink": "#402628",
+  "dot_colors": [
+    "#e1dbc1",
+    "#e1dbc1",
+    "#e1d9c1",
+    "#e1d4c1",
+    "#e1d7c1",
+    "#f3f0e5"
+  ],
+  "hog_speed": 0.8,
+  "tile": "mirror",
+  "tile_h": 1080,
+  "room_scale": 0.6,
+  "room_light": 0.8
+}

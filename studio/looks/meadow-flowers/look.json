@@ -1,0 +1,45 @@
+{
+  "name": "Meadow flowers",
+  "background": "background.jpg",
+  "crop": 1.0,
+  "papers": [
+    "#f9f6ee",
+    "#f4dfaf",
+    "#f4e0af",
+    "#f4e1af",
+    "#f4e1af",
+    "#ecdeb6",
+    "#f3efe5",
+    "#fbf9f4",
+    "#a57c1d",
+    "#a57e1d",
+    "#a5801d",
+    "#a57f1d"
+  ],
+  "ink_on_light": [
+    "#423c24",
+    "#a57c1d",
+    "#a57e1d",
+    "#423c24",
+    "#a5801d"
+  ],
+  "ink_on_dark": [
+    "#f9f6ee",
+    "#f3efe5",
+    "#f9f1dc"
+  ],
+  "strip_ink": "#423c24",
+  "dot_colors": [
+    "#f4dfaf",
+    "#f4e0af",
+    "#f4e1af",
+    "#f4e1af",
+    "#ecdeb6",
+    "#f3efe5"
+  ],
+  "hog_speed": 0.8,
+  "tile": "mirror",
+  "tile_h": 1080,
+  "room_scale": 0.5,
+  "room_light": 0.8
+}

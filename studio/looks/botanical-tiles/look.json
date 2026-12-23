@@ -1,0 +1,45 @@
+{
+  "name": "Botanical tiles",
+  "background": "background.jpg",
+  "crop": 1.0,
+  "papers": [
+    "#f9f4ee",
+    "#f1d6b2",
+    "#ebd5b7",
+    "#e7d5bb",
+    "#e2d4c0",
+    "#e3d3bf",
+    "#f3ede5",
+    "#fbf8f4",
+    "#a56b1d",
+    "#9d6a25",
+    "#93692f",
+    "#896839"
+  ],
+  "ink_on_light": [
+    "#413825",
+    "#a56b1d",
+    "#9d6a25",
+    "#413825",
+    "#93692f"
+  ],
+  "ink_on_dark": [
+    "#f9f4ee",
+    "#f3ede5",
+    "#f9f1dc"
+  ],
+  "strip_ink": "#413825",
+  "dot_colors": [
+    "#f1d6b2",
+    "#ebd5b7",
+    "#e7d5bb",
+    "#e2d4c0",
+    "#e3d3bf",
+    "#f3ede5"
+  ],
+  "hog_speed": 0.8,
+  "tile": "mirror",
+  "tile_h": 1080,
+  "room_scale": 0.5,
+  "room_light": 0.8
+}

@@ -1,0 +1,45 @@
+{
+  "name": "Vintage vine",
+  "background": "background.jpg",
+  "crop": 1.0,
+  "papers": [
+    "#f9f6ee",
+    "#e9dcba",
+    "#eaddb8",
+    "#e7dbbb",
+    "#eddfb6",
+    "#e4dabe",
+    "#f3efe5",
+    "#fbf9f4",
+    "#97792b",
+    "#9a7c28",
+    "#93772e",
+    "#a08122"
+  ],
+  "ink_on_light": [
+    "#413625",
+    "#97792b",
+    "#9a7c28",
+    "#413625",
+    "#93772e"
+  ],
+  "ink_on_dark": [
+    "#f9f6ee",
+    "#f3efe5",
+    "#f9f1dc"
+  ],
+  "strip_ink": "#413625",
+  "dot_colors": [
+    "#e9dcba",
+    "#eaddb8",
+    "#e7dbbb",
+    "#eddfb6",
+    "#e4dabe",
+    "#f3efe5"
+  ],
+  "hog_speed": 0.8,
+  "tile": "repeat",
+  "tile_h": 720,
+  "room_scale": 0.6,
+  "room_light": 0.8
+}

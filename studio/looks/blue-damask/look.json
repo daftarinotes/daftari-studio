@@ -1,0 +1,45 @@
+{
+  "name": "Blue damask",
+  "background": "background.jpg",
+  "crop": 1.0,
+  "papers": [
+    "#f1f9ee",
+    "#e1d5c1",
+    "#e1d8c1",
+    "#e1d6c1",
+    "#e1d4c1",
+    "#e1d7c1",
+    "#e8f3e5",
+    "#f5fbf4",
+    "#836a3f",
+    "#836f3f",
+    "#836c3f",
+    "#83663f"
+  ],
+  "ink_on_light": [
+    "#403726",
+    "#836a3f",
+    "#836f3f",
+    "#403726",
+    "#836c3f"
+  ],
+  "ink_on_dark": [
+    "#f1f9ee",
+    "#e8f3e5",
+    "#f9f1dc"
+  ],
+  "strip_ink": "#403726",
+  "dot_colors": [
+    "#e1d5c1",
+    "#e1d8c1",
+    "#e1d6c1",
+    "#e1d4c1",
+    "#e1d7c1",
+    "#e8f3e5"
+  ],
+  "hog_speed": 0.8,
+  "tile": "mirror",
+  "tile_h": 1080,
+  "room_scale": 0.5,
+  "room_light": 0.8
+}

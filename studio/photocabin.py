@@ -106,7 +106,11 @@ def wall_img(wall):
     if wall in pals:
         return Image.new('RGB', (W, H), mute(pals[wall]['bg']))
     if (HERE / 'looks' / wall / 'look.json').exists():
-        t = Path(tempfile.mkdtemp()) / 'p.png'; rp.make_background(rp.load_look(wall), str(t))
+        t = Path(tempfile.mkdtemp()) / 'p.png'; lk = rp.load_look(wall)
+        if lk.get('tile'):                       # wallpaper: tiled at room size, a little softer light than plaid
+            rp.make_background(lk, str(t), float(lk.get('room_scale', .5)))
+            return ImageEnhance.Brightness(Image.open(t).convert('RGB')).enhance(float(lk.get('room_light', .72)))
+        rp.make_background(lk, str(t))
         p = Image.open(t).convert('RGB').resize((W // 2, H // 2), Image.LANCZOS)   # fabric seen from a distance
         room = Image.new('RGB', (W, H))
         for ty in range(0, H, p.height):

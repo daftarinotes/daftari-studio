@@ -1,0 +1,45 @@
+{
+  "name": "Almond blossom",
+  "background": "background.jpg",
+  "crop": 1.0,
+  "papers": [
+    "#eef9f7",
+    "#e1d6c1",
+    "#e1d9c1",
+    "#e1d6c1",
+    "#e1e1c1",
+    "#c2ebc3",
+    "#e5f3f1",
+    "#f4fbfa",
+    "#836c3f",
+    "#83723f",
+    "#836b3f",
+    "#83833f"
+  ],
+  "ink_on_light": [
+    "#3f3f27",
+    "#836c3f",
+    "#83723f",
+    "#3f3f27",
+    "#836b3f"
+  ],
+  "ink_on_dark": [
+    "#eef9f7",
+    "#e5f3f1",
+    "#f9f1dc"
+  ],
+  "strip_ink": "#3f3f27",
+  "dot_colors": [
+    "#e1d6c1",
+    "#e1d9c1",
+    "#e1d6c1",
+    "#e1e1c1",
+    "#c2ebc3",
+    "#e5f3f1"
+  ],
+  "hog_speed": 0.8,
+  "tile": "mirror",
+  "tile_h": 1080,
+  "room_scale": 1.0,
+  "room_light": 0.8
+}

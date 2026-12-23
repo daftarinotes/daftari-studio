@@ -43,11 +43,49 @@ def load_look(name):
     return look
 
 
-def make_background(look, path):
+def wallpaper(src, tile_h, mode):
+    """Cover 1920x1080 with a wallpaper picture, one copy tile_h tall.
+    repeat: the picture is a seamless tile, so it is just repeated.
+    mirror: every other copy sideways is flipped (flip-flop) so the sides meet without a seam,
+    and the rows overlap a little with a soft blend so the top and bottom meet gently too."""
+    import numpy as np
+    s = tile_h / src.height
+    t = src.resize((max(1, round(src.width * s)), max(1, round(tile_h))), Image.LANCZOS)
+    tw, th = t.size
+    if mode == 'repeat':
+        bg = Image.new('RGB', (W, H))
+        for y in range(0, H, th):
+            for x in range(0, W, tw):
+                bg.paste(t, (x, y))
+        return bg
+    row = Image.new('RGB', (W + 2 * tw, th)); x, flip = 0, False
+    while x < row.width:
+        row.paste(ImageOps.mirror(t) if flip else t, (x, 0)); x += tw; flip = not flip
+    ov = max(8, th // 12)                                  # the soft overlap between rows
+    a = np.asarray(row).astype(np.float32); out = np.zeros((H + th, W, 3), np.float32)
+    ramp = np.linspace(0, 1, ov, dtype=np.float32)[:, None, None]
+    y, k = 0, 0
+    while y < H:
+        r = a[:, (k % 2) * (tw // 2):(k % 2) * (tw // 2) + W]             # shift each row half a copy so the joins don't line up
+        if y == 0:
+            out[:th] = r
+        else:
+            out[y:y + ov] = out[y:y + ov] * (1 - ramp) + r[:ov] * ramp
+            out[y + ov:y + th] = r[ov:]
+        y += th - ov; k += 1
+    return Image.fromarray(out[:H, :W].clip(0, 255).astype('uint8'))
+
+
+def make_background(look, path, scale=1.0):
     """Fill 1920x1080: take a horizontal band of the photo (look.crop of
     its height), scale it to 1080 tall, and repeat it sideways with every
-    other copy mirrored, so the plaid continues without a seam."""
+    other copy mirrored, so the plaid continues without a seam.
+    Wallpaper looks (look.tile = repeat or mirror) are tiled instead, one copy look.tile_h
+    tall (times scale: the room walls use a smaller scale, as if seen from further away)."""
     src = Image.open(look['dir'] / look['background']).convert('RGB')
+    if look.get('tile'):
+        wallpaper(src, float(look.get('tile_h', H)) * scale, look['tile']).save(path)
+        return
     w, h = src.size
     bh = max(1, round(h * float(look.get('crop', 1.0))))
     y0 = (h - bh) // 2
