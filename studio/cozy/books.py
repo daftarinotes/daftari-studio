@@ -61,7 +61,7 @@ def sill_photo_books(L, x0, x1, sill_y):
     from PIL import Image, ImageEnhance
     here = Path(__file__).resolve().parent.parent / 'assets/cozy/books'
     x = x0 + 64
-    for name, h in (('rackham', 178), ('classics', 160)):
+    for name, h in (('rackham', 212), ('classics', 192)):
         b = Image.open(here / f'{name}.png').convert('RGBA'); w = int(b.width * h / b.height)
         b = b.resize((w, h), Image.LANCZOS); a = b.getchannel('A')
         b = ImageEnhance.Brightness(b).enhance(.82); b.putalpha(a)
