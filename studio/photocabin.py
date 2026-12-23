@@ -14,7 +14,8 @@ Look names: photo-<wall>-<rain|snow|clear>  (clear: a calm night, no rain or sno
   the background too, not just the window. Example: photo-calm-fall-snow_on_navy_all
   <wall> is a colour from simple/palettes.json (painted as a muted, matte
   wall) or a plaid look folder (used as wallpaper).
-  add _nook (knit pennants) or _nookp (patchwork fabric garland) at the very end for the reading nook
+  add _nook (knit pennants), _nookp (patchwork fabric garland) or _nookn (no garland) at the very end for the reading nook
+  (and _hearth, _hearthp, _hearthn for the fireplace room)
   decor (Soaad, 23 Dec): wood panelling on the lower wall, a garland across the top of each pane, and a
   big pile of kilim pillows on the floor on the right instead of the lamp and bookshelf.
   Example: photo-green-plaid-snow_on_pine_all_nook
@@ -125,7 +126,7 @@ WCROP = (230, 60, 1220, 940)                 # the window frame, cut out of the 
 # Same place and size as in the full scene (Soaad, 16 Dec: calmer for the eyes than the big window on the right).
 FX, FY, FW, FH = WCROP
 FRAME = {'bg': None, 'all': False}
-DECOR = {'kind': ''}   # '' (classic), nook / nookp (reading nook), hearth / hearthp (fireplace); p = patchwork garland   # all: the rain/snow falls over the whole screen                         # path of the background picture when the window-only option is on
+DECOR = {'kind': ''}   # '' (classic), nook / nookp (reading nook), hearth / hearthp / hearthn (fireplace); p = patchwork garland, n = no garland   # all: the rain/snow falls over the whole screen                         # path of the background picture when the window-only option is on
 
 
 def frame_bg(name, out):
@@ -201,8 +202,9 @@ def nook_layer(wall, kind):
     fl = fl.transform((W, H - FL), Image.QUAD, (300, 0, -500, 900, W + 500, 900, W - 300, 0), Image.BICUBIC)
     room.paste(fl, (0, FL)); room.alpha_composite(Image.new('RGBA', (W, 16), (30, 18, 10, 255)), (0, FL - 10))
     g, gw, gy = ('bunting_knit', 550, 92) if not DECOR['kind'].endswith('p') else ('bunting_1w', 525, 132)
-    put_decor(room, g, 555, gy, gw, top=True, shadow=.25)
-    put_decor(room, g, 1128, gy, gw, top=True, shadow=.25)
+    if not DECOR['kind'].endswith('n'):                     # n = no garland
+        put_decor(room, g, 555, gy, gw, top=True, shadow=.25)
+        put_decor(room, g, 1128, gy, gw, top=True, shadow=.25)
     put(room, 'rug.png', 560, 910, w=640, shadow=0)
     if nook:
         put_decor(room, 'pillows_kilim', 1125, 905, 430, bright=1.08, shadow=.5)
@@ -464,7 +466,7 @@ def welcome_piece(tmp, out, first_focus):
 
 def render(a, out):
     look = a.look
-    for k in ('nookp', 'nook', 'hearthp', 'hearth'):
+    for k in ('nookp', 'nookn', 'nook', 'hearthp', 'hearthn', 'hearth'):
         if look.endswith('_' + k):
             DECOR['kind'] = k; look = look[:-len(k) - 1]; break
     look, _, on = look.partition('_on_')
