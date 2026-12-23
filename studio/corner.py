@@ -51,6 +51,9 @@ def render(a, out):
     if m and (HERE / f'assets/outside/{m.group(1)}.png').exists():
         SC.OUTSIDE['name'] = m.group(1)
     if m: a.look = a.look.replace(m.group(0), '')
+    if '_rustic' in a.look:                                      # real wood boards and a brick fireplace
+        a.look = a.look.replace('_rustic', ''); SC.RUSTIC['on'] = True
+        bf = Path(tempfile.mkdtemp()) / 'fireplace_brick.png'; SC.brick_fire_art(bf); SC.FIRE_ART = bf
     look, _, on = a.look.partition('_on_')
     left = next((k for k in ('panel_right', 'panel', 'left') if on.endswith('_' + k)), False)
     if left: on = on[:-len(left) - 1]

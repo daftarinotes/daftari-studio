@@ -5,7 +5,7 @@ all line up with the floor lines. The fireplace is a set of boxes that stick out
 import json, math, random
 from pathlib import Path
 import numpy as np, cv2
-from PIL import Image, ImageDraw, ImageChops, ImageFilter, ImageEnhance
+from PIL import Image, ImageDraw, ImageChops, ImageFilter, ImageEnhance, ImageOps
 
 STUDIO = Path(__file__).resolve().parent.parent
 PC = str(STUDIO / 'assets/photocabin') + '/'
@@ -163,8 +163,43 @@ def garland(L, xa, xb, y):
     for (px, py, k) in lights:
         r = 4 + 2.5 * k; d.ellipse((px - r, py - r, px + r, py + r), fill=(0xFF, 0xEE, 0xBB, 255))
 
+RUSTIC = {}   # on: real wood photo boards on the window wall and a brick fireplace (corner looks with _rustic)
+
+
+def photo_boards():
+    """The window wall from a real wood photo (assets/photocabin/wood_outside.jpg), boards turned to run sideways."""
+    ppm = 300; w, h = int(5.6 * ppm), int(4.2 * ppm)
+    t = Image.open(STUDIO / 'assets/photocabin/wood_outside.jpg').convert('RGB').rotate(90, expand=True)
+    t = t.resize((int(t.width * .62), int(t.height * .62)), Image.LANCZOS)
+    L = Image.new('RGB', (w, h))
+    for j, y in enumerate(range(0, h, t.height)):
+        for x in range(-(j % 2) * t.width // 2, w, t.width):
+            L.paste(t if j % 2 == 0 else ImageOps.mirror(t), (x, y))
+    return ImageEnhance.Brightness(L).enhance(.9)
+
+
+def brick_fire_art(out):
+    """The fireplace picture with its cream surround and hearth turned into bricks; the shading, outlines,
+    arch and fire stay. Saved to out and returned."""
+    art = Image.open(FIRE_ART).convert('RGBA'); a = np.asarray(art).astype(np.float32)
+    r, g, b, al = a[..., 0], a[..., 1], a[..., 2], a[..., 3]
+    cream = (al > 200) & (r > 190) & (g > 170) & (b > 110) & (r - b < 110) & (r - b > 20)
+    yy, xx = np.mgrid[0:art.height, 0:art.width]
+    cream &= (yy > 360) & (xx > 540) & (xx < 1345)                     # the surround and the hearth, not the mantle things
+    br = brick_wall(); br = br.resize((int(br.width * 1.3), int(br.height * 1.3)), Image.LANCZOS)
+    tile = Image.new('RGB', art.size)
+    for x in range(0, art.width, br.width):
+        for y in range(0, art.height, br.height): tile.paste(br, (x, y))
+    t = np.asarray(tile).astype(np.float32)
+    lum = (r * .3 + g * .59 + b * .11); shade = np.clip(lum / np.percentile(lum[cream], 80), .55, 1.1)[..., None]
+    m = cv2.GaussianBlur(cream.astype(np.float32), (3, 3), 0)[..., None]
+    a[..., :3] = a[..., :3] * (1 - m) + (t * shade) * m
+    out_im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA'); out_im.save(out); return out_im
+
+
 def cabin_wall():
     """Horizontal wooden boards, like a cabin wall, drawn straight on (5.6 m x 4.2 m)."""
+    if RUSTIC.get('on'): return photo_boards()
     import random
     rnd = random.Random(7); ppm = 300; w, h = int(5.6 * ppm), int(4.2 * ppm)
     L = Image.new('RGB', (w, h), (0x24, 0x15, 0x0D)); d = ImageDraw.Draw(L)
@@ -280,7 +315,9 @@ def left_wall(name):
     pp = Image.new('RGB', (w, h))
     for i in range(0, w, t0.width):
         for j in range(0, h, t0.height): pp.paste(t0, (i, j))
-    return Image.blend(pp, Image.new('RGB', pp.size, (30, 18, 14)), .14)
+    lj = json.loads((d / 'look.json').read_text()) if (d / 'look.json').exists() else {}
+    dim = .3 if lj.get('tile') else .14                        # light wallpapers get a little evening shade, like the rest of the room
+    return Image.blend(pp, Image.new('RGB', pp.size, (30, 18, 14)), dim)
 
 
 def build(wall_name, fire_png=FIRE_ART, glow='#F59A2E', stone='#D9C4A0', sky_key=False, no_flakes=True, table=True):
@@ -328,6 +365,7 @@ def build(wall_name, fire_png=FIRE_ART, glow='#F59A2E', stone='#D9C4A0', sky_key
     vmid = 1.4
     def vv(x): return vmid + (952 - x) * s          # art x -> v on the wall (art left = nearer to us)
     def hh(y): return (877 - y) * s
+    if RUSTIC.get('on'): stone = '#8E4634'          # brick sides for the brick fireplace
     sc = hexc(stone); dark = tuple(int(c * .72) for c in sc)
     wood = (0x86, 0x4D, 0x27); wood_s = tuple(int(c * .7) for c in wood); wood_t = tuple(min(255, int(c * 1.2)) for c in wood)
     faces = []
