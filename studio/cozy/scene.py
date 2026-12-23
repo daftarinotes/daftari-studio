@@ -95,8 +95,7 @@ def window_flat(wall, deco=True):
     arch(d, 0, outline=INKC + (255,), width=8); arch(d, 46, outline=INKC + (255,), width=5)
     d.rounded_rectangle((0, bot - 10, w + 2 * m, bot + 50), 10, fill=(0x6E, 0x4A, 0x34, 255), outline=INKC + (255,), width=6)
     if deco:
-        fairy_lights(L, [(cx + (rx - 14) * math.cos(math.radians(180 - k)), cy - (ry - 14) * math.sin(math.radians(180 - k))) for k in range(0, 181, 15)],
-                     [(x0 + 14, bot - 40)], [(x1 - 14, bot - 40)])
+        # (the string lights around the window were taken off on 23 Dec; fairy_lights() is kept in case they come back)
         garland(L, 0, w + 2 * m, bot - 12)
     return L
 
