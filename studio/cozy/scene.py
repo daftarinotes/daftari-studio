@@ -60,6 +60,13 @@ def warp(dst, src, quad):
     M = cv2.getPerspectiveTransform(np.float32([(0, 0), (w, 0), (w, h), (0, h)]), np.float32(quad))
     o = cv2.warpPerspective(s, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=(0, 0, 0, 0))
     dst.alpha_composite(Image.fromarray(o, 'RGBA'))
+    g = GLOWS.pop(id(src), None)
+    if g is not None and g[1] is src:                     # this layer has bulbs: bend their light the same way and keep it
+        gl = cv2.warpPerspective(np.array(g[0]), M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=(0, 0, 0))
+        LIGHT.append(gl)
+
+
+LIGHT = []     # the bulbs' light in screen space, screened onto the finished room in build()
 
 def poly(dst, pts, col):
     L = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(L)
@@ -95,11 +102,28 @@ def window_flat(wall, deco=True):
 
 EXTRA = 300
 
+GLOWS = {}     # id(layer) -> its light glow (RGB on black), added on top of the room with screen, like real light
+
+
 def glow_dot(L, x, y, r, col=(255, 214, 140)):
-    g = Image.new('RGBA', (int(r * 8), int(r * 8)), (0, 0, 0, 0)); dg = ImageDraw.Draw(g)
-    dg.ellipse((r * 1.5, r * 1.5, r * 6.5, r * 6.5), fill=col + (120,))
-    g = g.filter(ImageFilter.GaussianBlur(r * 1.1))
-    L.alpha_composite(g, (int(x - r * 4), int(y - r * 4)))
+    """A real-looking little bulb: a tiny hot core on the layer, and soft light (a halo plus a wide bloom) on a
+    glow layer that is added to the room at the end, so it brightens the wood and glass behind it."""
+    k = r / 11
+    g = GLOWS.get(id(L))
+    if g is None: g = GLOWS[id(L)] = (Image.new('RGB', L.size, (0, 0, 0)), L)
+    gl = g[0]
+    for rad, amt, blur in ((30 * k, .30, 14 * k), (10 * k, .75, 5 * k), (4.5 * k, 1.0, 1.6 * k)):
+        pad = int(rad + blur * 3); spot = Image.new('L', (2 * pad, 2 * pad), 0)
+        ImageDraw.Draw(spot).ellipse((pad - rad, pad - rad, pad + rad, pad + rad), fill=int(255 * amt))
+        spot = spot.filter(ImageFilter.GaussianBlur(blur))
+        warm = Image.new('RGB', spot.size, col if rad > 6 * k else (255, 236, 200))
+        tint = ImageChops.multiply(warm, Image.merge('RGB', (spot, spot, spot)))
+        box = (int(x - pad), int(y - pad))
+        gl.paste(ImageChops.add(gl.crop((box[0], box[1], box[0] + 2 * pad, box[1] + 2 * pad)), tint), box)
+    d = ImageDraw.Draw(L)                                                     # the glass bulb itself, small and bright
+    rr = 3.2 * k
+    d.ellipse((x - rr * 1.5, y - rr * 1.5, x + rr * 1.5, y + rr * 1.5), fill=(255, 196, 120, 160))
+    d.ellipse((x - rr, y - rr, x + rr, y + rr), fill=(255, 250, 232, 255))
 
 def star(d, x, y, r, col):
     pts = []
@@ -119,12 +143,11 @@ def fairy_lights(L, arch_pts, left, right):
         for t, kind in ((.33, 'dot'), (.5, 'star'), (.67, 'dot')):
             bulbs.append((ax + (bx - ax) * t, ay + (by - ay) * t + math.sin(math.pi * t) * 34 + 10, kind))
     wire.append(anchors[-1])
-    d = ImageDraw.Draw(L); d.line(wire, fill=(0xF3, 0xE6, 0xCC, 255), width=4, joint='curve')
-    for x, y, kind in bulbs: glow_dot(L, x, y, 11)
-    d = ImageDraw.Draw(L)
-    for x, y, kind in bulbs:
-        if kind == 'star': star(d, x, y + 4, 17, (0xFF, 0xF0, 0xC8, 255))
-        else: d.ellipse((x - 7, y - 2, x + 7, y + 12), fill=(0xFF, 0xE6, 0xA6, 255))
+    d = ImageDraw.Draw(L); d.line(wire, fill=(0x3A, 0x30, 0x24, 230), width=3, joint='curve')     # a thin dark wire
+    import random as _r
+    rnd = _r.Random(5)
+    for x, y, kind in bulbs:                                                   # warm bulbs, each a little different
+        glow_dot(L, x, y + 4, 11 * rnd.choice((.8, .9, 1, 1, 1.15)), (255, rnd.randint(170, 200), rnd.randint(90, 120)))
 
 def garland(L, xa, xb, y):
     """A pine garland lying along the sill, ends hanging down, with pinecones, gold baubles and warm lights."""
@@ -158,10 +181,7 @@ def garland(L, xa, xb, y):
     while i < len(path):
         px, py = path[i]; lights.append((px + rnd.uniform(-8, 8), py + rnd.uniform(-14, 6), rnd.choice((.6, .8, 1, 1, 1.3, 1.7))))
         i += rnd.randint(7, 15)
-    for (px, py, k) in lights: glow_dot(L, px, py, 12 * k, (255, 205 + int(20 * rnd.random()), 130))
-    d = ImageDraw.Draw(L)
-    for (px, py, k) in lights:
-        r = 4 + 2.5 * k; d.ellipse((px - r, py - r, px + r, py + r), fill=(0xFF, 0xEE, 0xBB, 255))
+    for (px, py, k) in lights: glow_dot(L, px, py, 10 * k, (255, 180 + int(20 * rnd.random()), 100))
 
 RUSTIC = {}   # on: real wood photo boards on the window wall and a brick fireplace (corner looks with _rustic)
 
@@ -323,7 +343,7 @@ def left_wall(name):
 def build(wall_name, fire_png=FIRE_ART, glow='#F59A2E', stone='#D9C4A0', sky_key=False, no_flakes=True, table=True):
     """The room without the cat, the hedgehog, the timer or the vignette (the moving version adds those).
     Returns an RGB picture; EXPORT gets the positions the moving version needs."""
-    ANIM.clear(); EXPORT.clear(); ANIM.update(sky_key=sky_key, no_flakes=no_flakes)
+    ANIM.clear(); EXPORT.clear(); ANIM.update(sky_key=sky_key, no_flakes=no_flakes); LIGHT.clear(); GLOWS.clear()
     wall = '#EADBC5'
     im = Image.new('RGBA', (W, H), hexc(wall) + (255,))
     cx_ = P(0, 0, 0)[0]
@@ -403,6 +423,9 @@ def build(wall_name, fire_png=FIRE_ART, glow='#F59A2E', stone='#D9C4A0', sky_key
     garland(gs, 40, gl_w - 40, 150)
     top_h, bot_h = mh1 - .015 + 150 / PPM_G, mh1 - .015 - 150 / PPM_G
     warp(im, gs, [P(md + .01, mv1 + .1, top_h), P(md + .01, mv0 - .1, top_h), P(md + .01, mv0 - .1, bot_h), P(md + .01, mv1 + .1, bot_h)])
+    if LIGHT:                                             # the string lights shine on the walls, glass and mantle (screen = light adds up
+        acc = np.clip(sum(x.astype(np.float32) for x in LIGHT), 0, 255).astype(np.uint8)          # softly); things in front come after
+        im = ImageChops.screen(im.convert('RGB'), Image.fromarray(acc)).convert('RGBA')
     # an original hanging plant near the corner, hung from the ceiling
     from cozy import plant as PL
     pl = PL.plant(); sc_ = .74; pl = pl.resize((int(pl.width * sc_), int(pl.height * sc_)), Image.LANCZOS)
