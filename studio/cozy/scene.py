@@ -98,7 +98,12 @@ def window_flat(wall, deco=True):
     d.rounded_rectangle((0, bot - 10, w + 2 * m, bot + 50), 10, fill=(0x6E, 0x4A, 0x34, 255), outline=INKC + (255,), width=6)
     if deco:
         # (the string lights around the window were taken off on 23 Dec; fairy_lights() is kept in case they come back)
-        garland(L, 0, w + 2 * m, bot - 12)
+        from cozy import extras as XT
+        if 'sillbooks' in XT.ON:                     # books on the sill instead of the pine garland
+            from cozy.books import sill_books
+            sill_books(L, 0, w + 2 * m, bot - 10)
+        else:
+            garland(L, 0, w + 2 * m, bot - 12)
     return L
 
 EXTRA = 300
