@@ -14,6 +14,10 @@ Look names: photo-<wall>-<rain|snow|clear>  (clear: a calm night, no rain or sno
   the background too, not just the window. Example: photo-calm-fall-snow_on_navy_all
   <wall> is a colour from simple/palettes.json (painted as a muted, matte
   wall) or a plaid look folder (used as wallpaper).
+  add _nook (knit pennants) or _nookp (patchwork fabric garland) at the very end for the reading nook
+  decor (Soaad, 23 Dec): wood panelling on the lower wall, a garland across the top of each pane, and a
+  big pile of kilim pillows on the floor on the right instead of the lamp and bookshelf.
+  Example: photo-green-plaid-snow_on_pine_all_nook
 
 The photos are in assets/photocabin (cut out once from Soaad's pictures).
 """
@@ -114,7 +118,8 @@ def wall_img(wall):
 WCROP = (230, 60, 1220, 940)                 # the window frame, cut out of the full scene (x, y, w, h)
 # Same place and size as in the full scene (Soaad, 16 Dec: calmer for the eyes than the big window on the right).
 FX, FY, FW, FH = WCROP
-FRAME = {'bg': None, 'all': False}   # all: the rain/snow falls over the whole screen                         # path of the background picture when the window-only option is on
+FRAME = {'bg': None, 'all': False}
+DECOR = {'kind': ''}   # '' (classic), 'nook' (knit pennants) or 'nookp' (patchwork garland)   # all: the rain/snow falls over the whole screen                         # path of the background picture when the window-only option is on
 
 
 def frame_bg(name, out):
@@ -160,8 +165,46 @@ def frame_still(im):
 
 
 # ---------- the layers ----------
+D = HERE / 'assets/decor'
+
+
+def put_decor(room, name, x, y, w, top=False, bright=.85, shadow=.45):
+    img = Image.open(D / (name + '.png')).convert('RGBA'); s = w / img.width
+    img = img.resize((max(1, int(img.width * s)), max(1, int(img.height * s))), Image.LANCZOS)
+    rgb = warm(ImageEnhance.Brightness(img.convert('RGB')).enhance(bright), (255, 200, 140), .2).convert('RGBA')
+    rgb.putalpha(img.getchannel('A'))
+    px, py = int(x - img.width / 2), int(y if top else y - img.height)
+    if shadow:
+        room.alpha_composite(shadow_of(img, 12, shadow), (px + 12, py + 10))
+    room.alpha_composite(rgb, (px, py))
+
+
+def nook_layer(wall, kind):
+    """The reading nook: panelling on the lower wall, a garland over each pane, kilim pillows on the right."""
+    room = wall_img(wall).convert('RGBA')
+    t = Image.open(D / 'wainscot.png').convert('RGBA'); top = 560; h = FL - top
+    t = ImageEnhance.Brightness(t.resize((int(t.width * h / t.height), h), Image.LANCZOS)).enhance(1.05)
+    for x in range(0, W, t.width):
+        room.alpha_composite(t, (x, top))
+    room.alpha_composite(Image.new('RGBA', (W, 8), (25, 14, 8, 160)), (0, top - 4))
+    fl = tile_planks(A / 'floor.jpg', H, W).rotate(90, expand=True).resize((W, 900))
+    fl = ImageEnhance.Brightness(fl).enhance(.62)
+    fl = fl.transform((W, H - FL), Image.QUAD, (300, 0, -500, 900, W + 500, 900, W - 300, 0), Image.BICUBIC)
+    room.paste(fl, (0, FL)); room.alpha_composite(Image.new('RGBA', (W, 16), (30, 18, 10, 255)), (0, FL - 10))
+    g, gw, gy = ('bunting_knit', 550, 92) if DECOR['kind'] == 'nook' else ('bunting_1w', 525, 132)
+    put_decor(room, g, 555, gy, gw, top=True, shadow=.25)
+    put_decor(room, g, 1128, gy, gw, top=True, shadow=.25)
+    put(room, 'rug.png', 560, 910, w=640, shadow=0)
+    put_decor(room, 'pillows_kilim', 1125, 905, 430, bright=1.08, shadow=.5)
+    if kind == 'focus':
+        room = add_light(room, HOG_AT[0] + 83, HOG_AT[1] + 175, 110, (255, 200, 130), 26)
+    return room
+
+
 def room_layer(wall, kind):
     """The room behind the glass, without the hedgehog."""
+    if DECOR['kind']:
+        return nook_layer(wall, kind)
     room = wall_img(wall).convert('RGBA')
     fl = tile_planks(A / 'floor.jpg', H, W).rotate(90, expand=True).resize((W, 900))
     fl = ImageEnhance.Brightness(fl).enhance(.62)
@@ -356,7 +399,11 @@ def welcome_piece(tmp, out, first_focus):
 
 
 def render(a, out):
-    look, _, on = a.look.partition('_on_')
+    look = a.look
+    for k in ('nookp', 'nook'):
+        if look.endswith('_' + k):
+            DECOR['kind'] = k; look = look[:-len(k) - 1]; break
+    look, _, on = look.partition('_on_')
     try:
         _, rest = look.split('-', 1); wall, weather = rest.rsplit('-', 1)
     except ValueError:
