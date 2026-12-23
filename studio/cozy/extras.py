@@ -1,12 +1,12 @@
 """Small optional things for the Cozy corner.
 
     logs        a woven basket of firewood on the floor by the fireplace (drawn in code)
-    lamprose    a stained-glass table lamp with roses, on the side table (from Soaad's photo)
-    lamppetal   a cream petal-shade stained-glass lamp (from Soaad's photo)
-    lamptulip   an amber stained-glass lamp with a tulip pattern (from Soaad's photo)
+    lampamber   a stained-glass table lamp on the side table: amber and cream glass with red and green jewels
+    lamppetal   the same lamp with a cream petal shade
+    (both drawn in code in the room's style, cozy/lamp.py; inspired by the Tiffany-style lamps Soaad liked)
 
 Corner looks pick them with _x<name> (more than one is fine, e.g. _xlogs_xlamppetal).
-The lamps are cut out of Soaad's photos in assets/cozy/lamps/; their shades glow softly.
+Their shades glow softly.
 (23 Dec: the wreath, framed picture, drawn lamp and curtains were taken out at Soaad's request.)"""
 import math, random
 from pathlib import Path
@@ -47,7 +47,7 @@ def room_extras(im, P, warp, s=None):
         warp(im, b, [P(u, v + .1, ht), P(u + wd, v + .1, ht), P(u + wd, v + .1, 0), P(u, v + .1, 0)])
 
 
-LAMPS = {'lamprose': 'rose', 'lamppetal': 'petal', 'lamptulip': 'tulip'}
+LAMPS = {'lampamber': 'amber', 'lamppetal': 'petal'}
 
 
 def table_lamp(d_im, x, y):
@@ -56,11 +56,9 @@ def table_lamp(d_im, x, y):
     from PIL import ImageChops, ImageEnhance
     name = next((LAMPS[k] for k in LAMPS if k in ON), None)
     if not name: return
-    lp = Image.open(HERE / f'assets/cozy/lamps/{name}.png').convert('RGBA')
-    h = 305; w = int(lp.width * h / lp.height); lp = lp.resize((w, h), Image.LANCZOS)
-    shade_h = int(h * .46)                                  # the top part is the glass shade: make it glow from inside
-    top = lp.crop((0, 0, w, shade_h)); lit = ImageEnhance.Brightness(top).enhance(1.25); lit.putalpha(top.getchannel('A'))
-    lp.paste(lit, (0, 0))
+    from cozy.lamp import lamp
+    lp = lamp(name); h = 300; w = int(lp.width * h / lp.height); lp = lp.resize((w, h), Image.LANCZOS)
+    shade_h = int(h * .5)
     W_, H_ = d_im.size; glow = Image.new('L', (W_ // 4, H_ // 4), 0); g = ImageDraw.Draw(glow)
     cx, cy = x / 4, (y - h + shade_h * .6) / 4
     g.ellipse((cx - 70, cy - 55, cx + 70, cy + 55), fill=150)

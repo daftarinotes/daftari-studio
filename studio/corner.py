@@ -52,9 +52,9 @@ def render(a, out):
         SC.OUTSIDE['name'] = m.group(1)
     if m: a.look = a.look.replace(m.group(0), '')
     from cozy import extras as XT
-    for x in re.findall(r'_x(logs|lamprose|lamppetal|lamptulip)', a.look):   # small extras (cozy/extras.py)
+    for x in re.findall(r'_x(logs|lampamber|lamppetal)', a.look):   # small extras (cozy/extras.py)
         XT.ON.add(x)
-    a.look = re.sub(r'_x(logs|lamprose|lamppetal|lamptulip)', '', a.look)
+    a.look = re.sub(r'_x(logs|lampamber|lamppetal)', '', a.look)
     if '_rustic' in a.look:                                      # real wood boards and a brick fireplace
         a.look = a.look.replace('_rustic', ''); SC.RUSTIC['on'] = True
         bf = Path(tempfile.mkdtemp()) / 'fireplace_brick.png'; SC.brick_fire_art(bf); SC.FIRE_ART = bf
