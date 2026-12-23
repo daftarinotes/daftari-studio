@@ -158,6 +158,10 @@ def frames(minutes, label, glow):
 
 
 def render(a, out):
+    global CLIP
+    sh = __import__('os').environ.get('DS_SHAWL')
+    if sh and (HERE / f'assets/hog/side-shawl-night-{sh}.webm').exists():
+        CLIP = HERE / f'assets/hog/side-shawl-night-{sh}.webm'
     snow = a.look == 'cabin-snow'
     if a.look not in ('cabin-rain', 'cabin-snow', 'cabin-clear'):
         raise SystemExit('cabin looks: cabin-rain, cabin-snow, cabin-clear')

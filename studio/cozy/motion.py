@@ -22,6 +22,9 @@ FONT_TXT = str(STUDIO / 'assets/fonts/ZenKakuGothicNew-Bold.ttf')
 TC, TR = (345, 225), 150                    # the timer on the wall above the mantle (full screen)
 
 
+SHQ = ('&shawl=' + __import__('os').environ['DS_SHAWL']) if __import__('os').environ.get('DS_SHAWL') else ''
+
+
 def per(k):
     """A frequency that fits the loop exactly (k whole waves per loop)."""
     return 2 * math.pi * k / LOOP
@@ -40,9 +43,9 @@ def render_3d(tmp, fps):
         def grab(name):
             url = p.evaluate("document.getElementById('view').toDataURL('image/png')")
             (tmp / name).write_bytes(base64.b64decode(url.split(',')[1])); return tmp / name
-        p.goto((web / 'hog3d.html').as_uri() + '?yaw=-0.7&layer=chair'); p.wait_for_timeout(600)
+        p.goto((web / 'hog3d.html').as_uri() + '?yaw=-0.7&layer=chair' + SHQ); p.wait_for_timeout(600)
         p.evaluate('draw(0)'); out['chair'] = grab('chair.png')
-        p.goto((web / 'hog3d.html').as_uri() + '?yaw=-0.7&layer=front'); p.wait_for_timeout(600)
+        p.goto((web / 'hog3d.html').as_uri() + '?yaw=-0.7&layer=front' + SHQ); p.wait_for_timeout(600)
         for i in range(nflip):
             p.evaluate(f'draw({5 + 1.2 * i / (nflip - 1)})'); out['fronts'].append(grab(f'front_{i:02d}.png'))
         p.set_viewport_size({'width': 1920, 'height': 1080})

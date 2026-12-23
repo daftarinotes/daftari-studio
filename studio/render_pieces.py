@@ -445,6 +445,11 @@ def main():
         per_round = a.look.startswith('calm-') and '_d' in a.look.split('-', 1)[1]
         os.environ['PROGRESS_TOTAL'] = str(((a.rounds if per_round else 1) * a.focus + a.brk) * 60)
         progress('Getting the scene ready', 1)
+    # "_shawl<name>" anywhere in a look name: the hedgehog's shawl in another colour (make_shawls.py)
+    import re as _re
+    m = _re.search(r'_shawl([a-z]+)', a.look)
+    if m:
+        os.environ['DS_SHAWL'] = m.group(1); a.look = a.look.replace(m.group(0), '')
     # "-night" at the end of a look name: the hedgehog with the lamp on
     a.night = a.look.endswith('-night')
     # but "simple-corner-night" / "fire-corner-night" is the night colour with the lamp off

@@ -24,7 +24,7 @@ Look names: photo-<wall>-<rain|snow|clear>  (clear: a calm night, no rain or sno
 
 The photos are in assets/photocabin (cut out once from Soaad's pictures).
 """
-import colorsys, json, math, random, tempfile
+import colorsys, json, math, os, random, tempfile
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageOps
@@ -465,6 +465,9 @@ def welcome_piece(tmp, out, first_focus):
 
 
 def render(a, out):
+    sh = os.environ.get('DS_SHAWL')
+    if sh and (HERE / f'assets/hog/side-shawl-night-{sh}.webm').exists():
+        CLIPS['focus'] = (HERE / f'assets/hog/side-shawl-night-{sh}.webm',) + CLIPS['focus'][1:]
     look = a.look
     for k in ('nookp', 'nookn', 'nook', 'hearthp', 'hearthn', 'hearth'):
         if look.endswith('_' + k):
