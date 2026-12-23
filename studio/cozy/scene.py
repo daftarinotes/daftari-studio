@@ -158,7 +158,7 @@ def fairy_lights(L, arch_pts, left, right):
     for x, y, kind in bulbs:                                                   # warm bulbs, each a little different
         glow_dot(L, x, y + 4, 11 * rnd.choice((.8, .9, 1, 1, 1.15)), (255, rnd.randint(170, 200), rnd.randint(90, 120)))
 
-def garland(L, xa, xb, y):
+def garland(L, xa, xb, y, lit=True):
     """A pine garland lying along the sill, ends hanging down, with pinecones, gold baubles and warm lights."""
     import random
     rnd = random.Random(11); d = ImageDraw.Draw(L)
@@ -186,7 +186,7 @@ def garland(L, xa, xb, y):
             bx, by = px + rnd.uniform(-8, 8), py + rnd.uniform(-2, 8)
             d.ellipse((bx - 21, by - 21, bx + 21, by + 21), fill=(0xD9, 0x9A, 0x3A, 255), outline=(0x7A, 0x4E, 0x18, 255), width=3)
             d.ellipse((bx - 11, by - 12, bx - 3, by - 4), fill=(0xFF, 0xE6, 0xAE, 255))
-    lights = []; i = rnd.randint(2, 6)                  # warm lights tucked in, uneven spacing and brightness
+    lights = []; i = rnd.randint(2, 6) if lit else 10 ** 9   # warm lights tucked in, uneven spacing and brightness
     while i < len(path):
         px, py = path[i]; lights.append((px + rnd.uniform(-8, 8), py + rnd.uniform(-14, 6), rnd.choice((.6, .8, 1, 1, 1.3, 1.7))))
         i += rnd.randint(7, 15)
@@ -367,7 +367,7 @@ def left_wall(name):
     for i in range(0, w, t0.width):
         for j in range(0, h, t0.height): pp.paste(t0, (i, j))
     lj = json.loads((d / 'look.json').read_text()) if (d / 'look.json').exists() else {}
-    dim = .3 if lj.get('tile') else .14                        # light wallpapers get a little evening shade, like the rest of the room
+    dim = (.46 if RUSTIC.get('on') else .3) if lj.get('tile') else (.3 if RUSTIC.get('on') else .14)   # evening shade, more in the rustic room
     return Image.blend(pp, Image.new('RGB', pp.size, (30, 18, 14)), dim)
 
 
@@ -451,7 +451,7 @@ def build(wall_name, fire_png=FIRE_ART, glow='#F59A2E', stone='#D9C4A0', sky_key
     warp(im, cl, [P(.22, cv0 + .6, mh1 + .5), P(.22, cv0, mh1 + .5), P(.22, cv0, mh1), P(.22, cv0 + .6, mh1)])
     # a pine garland along the front edge of the mantle shelf
     PPM_G = 620; gl_w = int((mv1 - mv0 + .2) * PPM_G); gs = Image.new('RGBA', (gl_w, 300), (0, 0, 0, 0))
-    garland(gs, 40, gl_w - 40, 150)
+    garland(gs, 40, gl_w - 40, 150, lit=not RUSTIC.get('on'))     # the rustic room keeps the mantle garland plain
     top_h, bot_h = mh1 - .015 + 150 / PPM_G, mh1 - .015 - 150 / PPM_G
     warp(im, gs, [P(md + .01, mv1 + .1, top_h), P(md + .01, mv0 - .1, top_h), P(md + .01, mv0 - .1, bot_h), P(md + .01, mv1 + .1, bot_h)])
     if LIGHT:                                             # the string lights shine on the walls, glass and mantle (screen = light adds up
@@ -465,7 +465,13 @@ def build(wall_name, fire_png=FIRE_ART, glow='#F59A2E', stone='#D9C4A0', sky_key
     shp = Image.new('RGBA', pl.size, (20, 10, 5, 0)); shp.putalpha(pl.getchannel('A').point(lambda q: q * 60 // 255).filter(ImageFilter.GaussianBlur(10)))
     im.alpha_composite(shp, (int(715 - pl.width / 2 + 22), 14)); im.alpha_composite(pl, (int(715 - pl.width / 2), 0))
     # rug on the floor, its edges follow the floor lines
-    warp(im, rug_plaid(), [P(.62, .3, 0), P(4.5, .3, 0), P(4.5, 2.65, 0), P(.62, 2.65, 0)])
+    rug = rug_plaid()
+    if RUSTIC.get('on'):                                  # a softer, slightly faded tartan to sit with the real wood
+        a_ = rug.getchannel('A'); rug = ImageEnhance.Color(rug.convert('RGB')).enhance(.62)
+        rug = Image.blend(rug, Image.new('RGB', rug.size, (0x8A, 0x70, 0x5A)), .18)
+        n = Image.effect_noise(rug.size, 22).convert('RGB'); rug = Image.blend(rug, ImageChops.multiply(rug, n), .12)
+        rug = ImageEnhance.Contrast(rug).enhance(.9).convert('RGBA'); rug.putalpha(a_)
+    warp(im, rug, [P(.62, .3, 0), P(4.5, .3, 0), P(4.5, 2.65, 0), P(.62, 2.65, 0)])
     # where the cat sleeps on the rug by the fire (the moving version draws her)
     cxp, cyp = P(1.45, 1.5, 0); cw = 340
     EXPORT['cat'] = (cxp, cyp, cw)
