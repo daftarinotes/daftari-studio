@@ -50,7 +50,7 @@ def room_layer(wall, kind):
         put(room, 'bunting', 1120, 138, w=450, top=True, shadow=.25)
         put(room, 'fireplace_brick', 1120, 790, w=390)
         PC.put(room, 'rug.png', 560, 910, w=640, shadow=0)
-        PC.put(room, 'rug.png', 1125, 920, w=470, shadow=0)
+        if 'norug' not in V: PC.put(room, 'rug.png', 1125, 920, w=470, shadow=0)
         room = PC.add_light(room, 1120, 690, 180, (255, 150, 70), 38).convert('RGBA')
     elif V.startswith('two'):      # Soaad's 2nd sketch: bunting over both panes, fireplace right, a big pile of pillows in front of it
         if V.endswith('panel'): wainscot(room)
