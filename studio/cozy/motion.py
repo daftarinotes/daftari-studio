@@ -33,6 +33,8 @@ def CHQ():
     name = os.environ.get('DS_CHAIR', ''); vic = name.startswith('victorian')
     c = CHAIRS.get(name[len('victorian'):] if vic else name)
     q = '&chair=victorian' if vic else ''
+    fab = os.environ.get('DS_FABRIC', '')
+    if vic and fab: q += '&fabric=' + fab
     return q + (('#' + urllib.parse.quote(json.dumps({'chair': c[0], 'chair2': c[1], 'leg': c[2]}))) if c else '')
 
 
@@ -52,14 +54,14 @@ def render_3d(tmp, fps):
     out = {'fronts': [], 'cats': []}
     nflip = round(1.2 * fps) + 1
     with sync_playwright() as pw:
-        b = pw.chromium.launch(args=['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'])
+        b = pw.chromium.launch(args=['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--allow-file-access-from-files'])
         p = b.new_page(viewport={'width': 1080, 'height': 1080})
         def grab(name):
             url = p.evaluate("document.getElementById('view').toDataURL('image/png')")
             (tmp / name).write_bytes(base64.b64decode(url.split(',')[1])); return tmp / name
-        p.goto((web / 'hog3d.html').as_uri() + '?yaw=-0.7&layer=chair' + SHQ + CHQ()); p.wait_for_timeout(600)
+        p.goto((web / 'hog3d.html').as_uri() + '?yaw=-0.7&layer=chair' + SHQ + CHQ()); p.wait_for_function('window.chairReady !== false', timeout=20000); p.wait_for_timeout(600)
         p.evaluate('draw(0)'); out['chair'] = grab('chair.png')
-        p.goto((web / 'hog3d.html').as_uri() + '?yaw=-0.7&layer=front' + SHQ + CHQ()); p.wait_for_timeout(600)
+        p.goto((web / 'hog3d.html').as_uri() + '?yaw=-0.7&layer=front' + SHQ + CHQ()); p.wait_for_function('window.chairReady !== false', timeout=20000); p.wait_for_timeout(600)
         for i in range(nflip):
             p.evaluate(f'draw({5 + 1.2 * i / (nflip - 1)})'); out['fronts'].append(grab(f'front_{i:02d}.png'))
         p.set_viewport_size({'width': 1920, 'height': 1080})

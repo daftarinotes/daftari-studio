@@ -42,17 +42,51 @@ for(const [x,z] of [[-1.55,1.1],[1.55,1.1],[-1.55,-1.1],[1.55,-1.1]]){const l=ol
    walnut frame, rolled arms ending in wooden scrolls, a curved wooden apron, cabriole legs and cream piping */
 const H=JSON.parse(decodeURIComponent(location.hash.slice(1)||'{}'));
 const VEL=H.chair||'#4F7A57', VEL2=H.chair2||'#3E6447', WOOD=H.leg&&H.leg!=='#C89A5E'?H.leg:'#5A3420', PIPE='#E6D6B4';
-const wm=mat(WOOD), pm=mat(PIPE), vm=mat(VEL), vm2=mat(VEL2);
-const tuft=tex(256,256,(g,w,h)=>{g.fillStyle=VEL;g.fillRect(0,0,w,h);
+const REAL=Q.get('chairlook')!=='toon';   // a softer, more real-looking chair: velvet and wood textures, real light, no ink outline
+const noisy=(g,w,h,a)=>{const d=g.getImageData(0,0,w,h);for(let i=0;i<d.data.length;i+=4){const n=(Math.random()-.5)*a;d.data[i]+=n;d.data[i+1]+=n;d.data[i+2]+=n}g.putImageData(d,0,0)};
+const velvetTex=(c)=>{const t=tex(256,256,(g,w,h)=>{g.fillStyle=c;g.fillRect(0,0,w,h);
+  for(let k=0;k<40;k++){g.fillStyle=`rgba(255,255,255,${Math.random()*.05})`;g.fillRect(0,Math.random()*h,w,2+Math.random()*6)}noisy(g,w,h,18)});t.wrapS=t.wrapT=T.RepeatWrapping;return t};
+const woodTex=()=>{const t=tex(512,64,(g,w,h)=>{g.fillStyle=WOOD;g.fillRect(0,0,w,h);
+  for(let k=0;k<26;k++){g.strokeStyle=`rgba(${Math.random()<.5?'20,10,5':'140,90,55'},${.12+Math.random()*.18})`;g.lineWidth=1+Math.random()*2;g.beginPath();const y=Math.random()*h;g.moveTo(0,y);
+    for(let x=0;x<=w;x+=32)g.lineTo(x,y+Math.sin(x/60+k)*3);g.stroke()}noisy(g,w,h,10)});t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(2,1);return t};
+const std=(o)=>new T.MeshStandardMaterial(Object.assign({color:'#ffffff'},o));
+// ?fabric=<wallpaper look>: upholster it in a flowery wallpaper, like a grandma sofa. The wood is a real wood photo, stained walnut.
+const FAB=Q.get('fabric'); const pics={}; let waiting=0; window.chairReady=true;
+const pic=(k,src)=>{waiting++;window.chairReady=false;const im=new Image();im.onload=()=>{pics[k]=im;if(--waiting===0){repaint();window.chairReady=true;if(window.draw)window.draw(0)}};im.src=src};
+const live=[];   // [canvas texture, painter]
+const ctex=(w,h,paint,rx=1,ry=1)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);
+  const p=()=>{paint(c.getContext('2d'),w,h);t.needsUpdate=true};live.push(p);p();return t};
+const repaint=()=>live.forEach(p=>p());
+const fabric=(g,w,h,shade,part=1)=>{if(FAB&&pics.fab){const im=pics.fab;g.filter='saturate(1.7) contrast(1.25)';g.drawImage(im,0,0,im.width*part,im.height*part,0,0,w,h);g.filter='none';g.fillStyle='rgba(120,80,60,.08)';g.fillRect(0,0,w,h);if(shade){g.fillStyle=`rgba(40,25,15,${shade})`;g.fillRect(0,0,w,h)}return true}return false};
+if(REAL){pic('wood','../assets/photocabin/wood_outside.jpg'); if(FAB) pic('fab','../looks/'+FAB+'/background.jpg')}
+const wood2=ctex(512,512,(g,w,h)=>{if(pics.wood){g.save();g.translate(w,0);g.rotate(Math.PI/2);g.drawImage(pics.wood,0,0,h,w);g.restore();
+    g.globalCompositeOperation='multiply';g.fillStyle='#7A4A30';g.fillRect(0,0,w,h);g.globalCompositeOperation='source-over';g.fillStyle='rgba(30,14,6,.25)';g.fillRect(0,0,w,h)}
+  else{g.fillStyle=WOOD;g.fillRect(0,0,w,h)}},2,1);
+const velC=(c,shade)=>ctex(512,512,(g,w,h)=>{if(!fabric(g,w,h,shade,.5)){g.fillStyle=c;g.fillRect(0,0,w,h);noisy(g,w,h,18)}},.9,.9);
+const wm=REAL?std({map:wood2,roughness:.4,metalness:.05}):mat(WOOD), pm=REAL?std({color:PIPE,roughness:.7}):mat(PIPE),
+      vm=REAL?std({map:velC(VEL,0),roughness:.9,color:FAB?'#e2d8cc':'#ffffff'}):mat(VEL), vm2=REAL?std({map:velC(VEL2,.18),roughness:.9,color:FAB?'#e2d8cc':'#ffffff'}):mat(VEL2);
+const tuft=REAL?ctex(256,256,(g,w,h)=>{if(fabric(g,w,h,0,.22)){
+    for(const [cx,cy] of [[w/2,0],[0,h/2],[w,h/2],[w/2,h]]){const r=g.createRadialGradient(cx,cy,4,cx,cy,w*.56);r.addColorStop(0,'rgba(255,255,255,.18)');r.addColorStop(1,'rgba(0,0,0,0)');
+      g.fillStyle=r;g.beginPath();g.moveTo(cx,cy-h/2);g.lineTo(cx+w/2,cy);g.lineTo(cx,cy+h/2);g.lineTo(cx-w/2,cy);g.closePath();g.fill()}
+    g.strokeStyle='rgba(60,35,25,.45)';g.lineWidth=5;g.filter='blur(3px)';g.beginPath();g.moveTo(w/2,0);g.lineTo(w,h/2);g.lineTo(w/2,h);g.lineTo(0,h/2);g.closePath();g.stroke();g.filter='none';
+    for(const [x,y] of [[w/2,h/2],[0,0],[w,0],[0,h],[w,h]]){const r=g.createRadialGradient(x,y,2,x,y,20);r.addColorStop(0,'rgba(60,35,25,.6)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.beginPath();g.arc(x,y,20,0,7);g.fill();
+      g.fillStyle='#C9B48E';g.beginPath();g.arc(x,y,6,0,7);g.fill()}return}
+  g.fillStyle=VEL2;g.fillRect(0,0,w,h);
+  for(const [cx,cy] of [[w/2,0],[0,h/2],[w,h/2],[w/2,h]]){const r=g.createRadialGradient(cx,cy,4,cx,cy,w*.56);r.addColorStop(0,'rgba(255,255,255,.16)');r.addColorStop(.5,'rgba(255,255,255,.04)');r.addColorStop(1,'rgba(0,0,0,0)');
+    g.fillStyle=VEL;g.beginPath();g.moveTo(cx,cy-h/2);g.lineTo(cx+w/2,cy);g.lineTo(cx,cy+h/2);g.lineTo(cx-w/2,cy);g.closePath();g.fill();g.fillStyle=r;g.fill()}
+  g.strokeStyle='rgba(20,35,25,.45)';g.lineWidth=5;g.filter='blur(3px)';g.beginPath();g.moveTo(w/2,0);g.lineTo(w,h/2);g.lineTo(w/2,h);g.lineTo(0,h/2);g.closePath();g.stroke();g.filter='none';
+  for(const [x,y] of [[w/2,h/2],[0,0],[w,0],[0,h],[w,h]]){const r=g.createRadialGradient(x,y,2,x,y,22);r.addColorStop(0,'rgba(10,20,14,.7)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.beginPath();g.arc(x,y,22,0,7);g.fill();
+    g.fillStyle='#2E4A36';g.beginPath();g.arc(x,y,7,0,7);g.fill();g.fillStyle='rgba(255,255,255,.25)';g.beginPath();g.arc(x-2,y-2,3,0,7);g.fill()}
+  noisy(g,w,h,16)},1/.8,1/.8):tex(256,256,(g,w,h)=>{g.fillStyle=VEL;g.fillRect(0,0,w,h);
   g.strokeStyle=VEL2;g.lineWidth=7;g.beginPath();g.moveTo(w/2,0);g.lineTo(w,h/2);g.lineTo(w/2,h);g.lineTo(0,h/2);g.closePath();g.stroke();
   for(const [x,y] of [[w/2,h/2],[0,0],[w,0],[0,h],[w,h]]){g.fillStyle=VEL2;g.beginPath();g.arc(x,y,16,0,7);g.fill();g.fillStyle='#2E4A36';g.beginPath();g.arc(x,y,8,0,7);g.fill()}});
-tuft.wrapS=tuft.wrapT=T.RepeatWrapping; tuft.repeat.set(1/.8,1/.8);
+if(!REAL){tuft.wrapS=tuft.wrapT=T.RepeatWrapping; tuft.repeat.set(1/.8,1/.8)}
 const tube=(pts,r,m)=>{const c=new T.CatmullRomCurve3(pts.map(p=>new V(...p)));const t=ol(new T.Mesh(new T.TubeGeometry(c,48,r,10,false),m),1.06);chair.add(t);return t};
 // the back: an arched shape, padded and tufted
 const sh=new T.Shape(); const bw=1.62, bh=2.2, ar=1.62;
 sh.moveTo(-bw,0); sh.lineTo(-bw,bh); sh.absellipse(0,bh,bw,ar*.62,Math.PI,0,true); sh.lineTo(bw,0); sh.lineTo(-bw,0);
 const bg=new T.ExtrudeGeometry(sh,{depth:.38,bevelEnabled:true,bevelThickness:.16,bevelSize:.12,bevelSegments:4,curveSegments:40});
-const back=ol(new T.Mesh(bg,mat('#ffffff',{map:tuft})),1.015); back.position.set(0,1.32,-1.42); chair.add(back);
+const back=ol(new T.Mesh(bg,REAL?std({map:tuft,roughness:.95,color:FAB?'#e2d8cc':'#ffffff'}):mat('#ffffff',{map:tuft})),1.015); back.position.set(0,1.32,-1.42); chair.add(back);
 const arch=[]; for(let k=0;k<=40;k++){const a=Math.PI*k/40; arch.push([-bw*Math.cos(a)*1.06,1.32+bh+ar*.62*Math.sin(a)*1.04,-.92])}
 tube([[-bw*1.06,1.4,-.92],...arch,[bw*1.06,1.4,-.92]],.11,wm);                      // carved walnut frame round the back
 tube([[-bw*.98,1.5,-.86],...arch.map(([x,y,z])=>[x*.93,1.32+(y-1.32)*.965,-.84]),[bw*.98,1.5,-.86]],.035,pm);   // cream piping
@@ -72,6 +106,15 @@ for(const x of [-1.62,1.62]){const sx=Math.sign(x);
   const cap=ol(new T.Mesh(new T.SphereGeometry(.12,12,10),wm),1.06); cap.position.set(x+sx*.04,2.0,1.12); chair.add(cap);
   const post=tube([[x+sx*.04,1.78,1.12],[x+sx*.1,1.4,1.2],[x,1.0,1.22],[x,.8,1.22]],.09,wm);
   for(const p of [ab,a,sc,cap,post]){p.userData.arm=x;armParts.push(p)}}
+if(REAL){chair.traverse(o=>{if(o.material===hull)o.visible=false});
+  // the fabric follows the cushions evenly (no stretched streaks): uv from position, picked by the face's direction
+  chair.traverse(o=>{if(!o.isMesh||(o.material!==vm&&o.material!==vm2)||o.geometry.type!=='BoxGeometry')return;
+    const g=o.geometry, p=g.attributes.position, n=g.attributes.normal, uv=g.attributes.uv, k=.55;
+    for(let i=0;i<p.count;i++){const ax=Math.abs(n.getX(i)),ay=Math.abs(n.getY(i)),az=Math.abs(n.getZ(i));
+      if(ax>=ay&&ax>=az)uv.setXY(i,p.getZ(i)*k,p.getY(i)*k);else if(ay>=az)uv.setXY(i,p.getX(i)*k,p.getZ(i)*k);else uv.setXY(i,p.getX(i)*k,p.getY(i)*k)}
+    uv.needsUpdate=true});      // no ink outline on the real-looking chair
+  const warm=new T.PointLight('#ffd9a8',.35,14);warm.position.set(-3,4,4);chair.add(warm);
+  const fill=new T.AmbientLight('#fff4e6',.12);chair.add(fill)}
 }
 
 

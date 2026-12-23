@@ -57,6 +57,8 @@ def render(a, out):
     a.look = re.sub(r'_x(logs|lampamber|lamppetal|books|notea|sillbooks|sillphoto)', '', a.look)
     mc = re.search(r'_chair([a-z]+)', a.look)                   # the armchair's colour (cozy/motion.py CHAIRS)
     if mc: os.environ['DS_CHAIR'] = mc.group(1); a.look = a.look.replace(mc.group(0), '')
+    mf = re.search(r'_fabric([a-z]+(?:-[a-z]+)*)', a.look)        # flowery upholstery for the Victorian chair (a wallpaper look)
+    if mf: os.environ['DS_FABRIC'] = mf.group(1); a.look = a.look.replace(mf.group(0), '')
     if '_rustic' in a.look:                                      # real wood boards and a brick fireplace
         a.look = a.look.replace('_rustic', ''); SC.RUSTIC['on'] = True
         bf = Path(tempfile.mkdtemp()) / 'fireplace_brick.png'; SC.brick_fire_art(bf); SC.FIRE_ART = bf
