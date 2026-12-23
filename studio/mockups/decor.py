@@ -46,8 +46,15 @@ def room_layer(wall, kind):
     floor(room)
     if V.startswith('three'):    # like the 2nd sketch, no pillows, a rug in front of the fireplace
         if V.endswith('panel'): wainscot(room)
-        put(room, 'bunting', 555, 138, w=450, top=True, shadow=.25)
-        put(room, 'bunting', 1120, 138, w=450, top=True, shadow=.25)
+        import os; G = os.environ.get('GARLAND', 'bunting')
+        if G == 'bunting_wood':     # one string sagging across the window: left half as is, right half mirrored
+            wd = Image.open(C / 'bunting_wood.png'); wd.transpose(Image.FLIP_LEFT_RIGHT).save('/tmp/decor/cut/bunting_wood_m.png')
+            put(room, 'bunting_wood', 570, 140, w=500, top=True, shadow=.25)
+            put(room, 'bunting_wood_m', 1110, 140, w=500, top=True, shadow=.25)
+        else:
+            gw = 470 if G == 'bunting_knit' else 450
+            put(room, G, 555, 138, w=gw, top=True, shadow=.25)
+            put(room, G, 1120, 138, w=gw, top=True, shadow=.25)
         put(room, 'fireplace_brick', 1120, 790, w=390)
         PC.put(room, 'rug.png', 560, 910, w=640, shadow=0)
         if 'norug' not in V: PC.put(room, 'rug.png', 1125, 920, w=470, shadow=0)
