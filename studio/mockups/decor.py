@@ -52,7 +52,7 @@ def room_layer(wall, kind):
             put(room, 'bunting_wood', 570, 140, w=500, top=True, shadow=.25)
             put(room, 'bunting_wood_m', 1110, 140, w=500, top=True, shadow=.25)
         else:
-            gw, gy = (550, 92) if G == 'bunting_knit' else (450, 138)     # knit: wider, from the top corners of each pane
+            gw, gy = (550, 92) if G == 'bunting_knit' else (540, 100) if G.endswith('c') else (450, 138)     # knit: wider, from the top corners of each pane
             put(room, G, 555, gy, w=gw, top=True, shadow=.25)
             put(room, G, 1125, gy, w=gw, top=True, shadow=.25)
         put(room, 'fireplace_brick', 1120, 790, w=390)
