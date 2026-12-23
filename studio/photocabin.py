@@ -18,6 +18,8 @@ Look names: photo-<wall>-<rain|snow|clear>  (clear: a calm night, no rain or sno
   decor (Soaad, 23 Dec): wood panelling on the lower wall, a garland across the top of each pane, and a
   big pile of kilim pillows on the floor on the right instead of the lamp and bookshelf.
   Example: photo-green-plaid-snow_on_pine_all_nook
+  or _hearth (knit) / _hearthp (patchwork) for the fireplace room: just the garland and a brick fireplace
+  with a fire on the right (no panelling, no pillows).
 
 The photos are in assets/photocabin (cut out once from Soaad's pictures).
 """
@@ -119,7 +121,7 @@ WCROP = (230, 60, 1220, 940)                 # the window frame, cut out of the 
 # Same place and size as in the full scene (Soaad, 16 Dec: calmer for the eyes than the big window on the right).
 FX, FY, FW, FH = WCROP
 FRAME = {'bg': None, 'all': False}
-DECOR = {'kind': ''}   # '' (classic), 'nook' (knit pennants) or 'nookp' (patchwork garland)   # all: the rain/snow falls over the whole screen                         # path of the background picture when the window-only option is on
+DECOR = {'kind': ''}   # '' (classic), nook / nookp (reading nook), hearth / hearthp (fireplace); p = patchwork garland   # all: the rain/snow falls over the whole screen                         # path of the background picture when the window-only option is on
 
 
 def frame_bg(name, out):
@@ -182,20 +184,27 @@ def put_decor(room, name, x, y, w, top=False, bright=.85, shadow=.45):
 def nook_layer(wall, kind):
     """The reading nook: panelling on the lower wall, a garland over each pane, kilim pillows on the right."""
     room = wall_img(wall).convert('RGBA')
+    nook = DECOR['kind'].startswith('nook')
     t = Image.open(D / 'wainscot.png').convert('RGBA'); top = 560; h = FL - top
     t = ImageEnhance.Brightness(t.resize((int(t.width * h / t.height), h), Image.LANCZOS)).enhance(1.05)
-    for x in range(0, W, t.width):
+    for x in range(0, W, t.width if nook else W + 1):
+        if not nook: break
         room.alpha_composite(t, (x, top))
-    room.alpha_composite(Image.new('RGBA', (W, 8), (25, 14, 8, 160)), (0, top - 4))
+    if nook:
+        room.alpha_composite(Image.new('RGBA', (W, 8), (25, 14, 8, 160)), (0, top - 4))
     fl = tile_planks(A / 'floor.jpg', H, W).rotate(90, expand=True).resize((W, 900))
     fl = ImageEnhance.Brightness(fl).enhance(.62)
     fl = fl.transform((W, H - FL), Image.QUAD, (300, 0, -500, 900, W + 500, 900, W - 300, 0), Image.BICUBIC)
     room.paste(fl, (0, FL)); room.alpha_composite(Image.new('RGBA', (W, 16), (30, 18, 10, 255)), (0, FL - 10))
-    g, gw, gy = ('bunting_knit', 550, 92) if DECOR['kind'] == 'nook' else ('bunting_1w', 525, 132)
+    g, gw, gy = ('bunting_knit', 550, 92) if not DECOR['kind'].endswith('p') else ('bunting_1w', 525, 132)
     put_decor(room, g, 555, gy, gw, top=True, shadow=.25)
     put_decor(room, g, 1128, gy, gw, top=True, shadow=.25)
     put(room, 'rug.png', 560, 910, w=640, shadow=0)
-    put_decor(room, 'pillows_kilim', 1125, 905, 430, bright=1.08, shadow=.5)
+    if nook:
+        put_decor(room, 'pillows_kilim', 1125, 905, 430, bright=1.08, shadow=.5)
+    else:
+        put_decor(room, 'fireplace_brick', 1120, 790, 390)
+        room = add_light(room, 1120, 690, 180, (255, 150, 70), 38).convert('RGBA')
     if kind == 'focus':
         room = add_light(room, HOG_AT[0] + 83, HOG_AT[1] + 175, 110, (255, 200, 130), 26)
     return room
@@ -400,7 +409,7 @@ def welcome_piece(tmp, out, first_focus):
 
 def render(a, out):
     look = a.look
-    for k in ('nookp', 'nook'):
+    for k in ('nookp', 'nook', 'hearthp', 'hearth'):
         if look.endswith('_' + k):
             DECOR['kind'] = k; look = look[:-len(k) - 1]; break
     look, _, on = look.partition('_on_')
