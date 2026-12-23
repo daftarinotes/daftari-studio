@@ -303,10 +303,72 @@ def grain():
     return Image.fromarray(arr, 'RGBA')
 
 
+FIRE_BOX = (1000, 540, 1250, 752)            # where the flames are in the fireplace room
+GLOW_BOX = (880, 430, 1380, 930)             # the moving layer: flames plus a soft glow around the fireplace
+
+
+def fire_frames(tmp):
+    """The fireplace photo's flames, made to flicker gently: they stretch and sway a little and get
+    brighter and dimmer, with a soft glow breathing around the fireplace. 8 s loop, like the weather."""
+    import cv2
+    folder = tmp / 'fire'; folder.mkdir(exist_ok=True)
+    room = np.array(Image.open(tmp / 'room_focus.png').convert('RGB'))
+    x0, y0, x1, y1 = FIRE_BOX; patch = room[y0:y1, x0:x1].astype(np.float32)
+    r, g, b = patch[..., 0], patch[..., 1], patch[..., 2]
+    m = ((r > 150) & (g > 60) & (r - b > 70)).astype(np.uint8) * 255
+    m = cv2.dilate(m, np.ones((5, 5), np.uint8))
+    back = cv2.inpaint(patch.astype(np.uint8), m, 9, cv2.INPAINT_TELEA).astype(np.float32) * .8   # the dark firebox behind the flames
+    soft = cv2.GaussianBlur(m, (9, 9), 0).astype(np.float32) / 255
+    ph, pw = patch.shape[:2]; yy, xx = np.mgrid[0:ph, 0:pw].astype(np.float32)
+    gx0, gy0, gx1, gy1 = GLOW_BOX; gw, gh = gx1 - gx0, gy1 - gy0
+    gyy, gxx = np.mgrid[0:gh, 0:gw].astype(np.float32)
+    cx, cy = (x0 + x1) / 2 - gx0, y1 - 40 - gy0
+    glow = np.clip(1 - np.sqrt(((gxx - cx) / 230) ** 2 + ((gyy - cy) / 200) ** 2), 0, 1) ** 1.6
+    n = LOOP * FPS; tau = 2 * math.pi / LOOP
+    for i in range(n):
+        t = i / FPS
+        st = 1 + .045 * math.sin(tau * 3 * t) + .025 * math.sin(tau * 7 * t + 1.3)          # flames grow and settle
+        up = (ph - 1 - yy) / ph                                                              # 0 at the logs, 1 at the top
+        dx = (2.2 * np.sin(yy / 14 + tau * 5 * t) + 1.2 * np.sin(yy / 6 - tau * 9 * t)) * up   # a gentle sway, more at the tips
+        mx = xx - dx; my = (ph - 1) - (ph - 1 - yy) / st
+        fl = cv2.remap(patch, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        fm = cv2.remap(soft, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)[..., None]
+        bright = 1 + .07 * math.sin(tau * 4 * t + .4) + .04 * math.sin(tau * 11 * t)
+        out = back * (1 - fm) + np.clip(fl * bright, 0, 255) * fm
+        layer = np.zeros((gh, gw, 4), np.float32)
+        a = (16 + 12 * math.sin(tau * 4 * t + .9)) * glow                                     # the glow breathes with the fire
+        layer[..., 0], layer[..., 1], layer[..., 2], layer[..., 3] = 255, 150, 70, a
+        oy, ox = y0 - gy0, x0 - gx0
+        edge = np.ones((ph, pw), np.float32)                                                 # soft edge so the box never shows
+        f = 6
+        for k in range(f):
+            v = (k + 1) / (f + 1); edge[k, :] = np.minimum(edge[k, :], v); edge[-1 - k, :] = np.minimum(edge[-1 - k, :], v)
+            edge[:, k] = np.minimum(edge[:, k], v); edge[:, -1 - k] = np.minimum(edge[:, -1 - k], v)
+        reg = layer[oy:oy + ph, ox:ox + pw]
+        e = edge[..., None]
+        reg[..., :3] = out * e + reg[..., :3] * (1 - e)
+        reg[..., 3] = np.maximum(reg[..., 3], 255 * edge)
+        Image.fromarray(np.clip(layer, 0, 255).astype(np.uint8), 'RGBA').save(folder / f'f{i:05d}.png')
+
+
+def fire_input(tmp):
+    """Extra ffmpeg input for the flicker (or nothing when the room has no fireplace)."""
+    return ['-stream_loop', '-1', '-framerate', str(FPS), '-i', str(tmp / 'fire/f%05d.png')] if DECOR['kind'].startswith('hearth') else []
+
+
+def fire_over(idx):
+    """Put the flicker layer (input idx) on the room (input 0), giving [r0]."""
+    if DECOR['kind'].startswith('hearth'):
+        return f'[0:v][{idx}:v]overlay={GLOW_BOX[0]}:{GLOW_BOX[1]}[r0];'
+    return '[0:v]null[r0];'
+
+
 def build(wall, snow, tmp, clear=False):
     for kind in ('focus', 'break'):
         r = room_layer(wall, kind); vignette(r, .42).save(tmp / f'room_{kind}.png')
     front_layer(snow, clear).save(tmp / 'front.png'); grain().save(tmp / 'grain.png'); weather_frames(snow, tmp / 'weather', clear)
+    if DECOR['kind'].startswith('hearth'):
+        fire_frames(tmp)
 
 
 def base_loop(tmp, kind, out, seconds=None):
@@ -320,9 +382,11 @@ def base_loop(tmp, kind, out, seconds=None):
             '-stream_loop', '-1', '-framerate', str(FPS), '-i', str(tmp / 'weather/f%05d.png'),
             '-loop', '1', '-framerate', str(FPS), '-i', str(tmp / 'grain.png'),
             *(['-loop', '1', '-framerate', str(FPS), '-i', FRAME['bg']] if FRAME['bg'] else []),
+            *fire_input(tmp),
             '-filter_complex',
+            fire_over(6 if FRAME['bg'] else 5) +
             f'[1:v]setpts=(PTS-STARTPTS)/{speed},fps={FPS},crop={cw}:{ch}:{cx}:{cy},scale={sw}:{sh}:flags=lanczos[h];'
-            f'[0:v][h]overlay={HOG_AT[0]}:{HOG_AT[1]}[a];[a][2:v]overlay[b];'
+            f'[r0][h]overlay={HOG_AT[0]}:{HOG_AT[1]}[a];[a][2:v]overlay[b];'
             + (f'[b][4:v]overlay[g];' + framed_filter('g', 5, 'fr') + ';[fr][3:v]overlay'      # weather on top of everything
                if FRAME['all'] else
                '[b][3:v]overlay[c];[c][4:v]overlay' + ('[g];' + framed_filter('g', 5) if FRAME['bg'] else ''))
@@ -396,9 +460,11 @@ def welcome_piece(tmp, out, first_focus):
             '-framerate', '12', '-i', str(tmp / 'bubble/b%05d.png'),
             '-loop', '1', '-framerate', str(FPS), '-i', str(first_focus),
             *(['-loop', '1', '-framerate', str(FPS), '-i', FRAME['bg']] if FRAME['bg'] else []),
+            *fire_input(tmp),
             '-filter_complex',
+            fire_over(8 if FRAME['bg'] else 7) +
             f'[1:v]fps={FPS},crop={cw}:{ch}:{cx}:{cy},scale={sw}:{sh}:flags=lanczos[h];'
-            f'[0:v][h]overlay={HOG_AT[0]}:{HOG_AT[1]}:eof_action=repeat[a];[a][2:v]overlay[b];'
+            f'[r0][h]overlay={HOG_AT[0]}:{HOG_AT[1]}:eof_action=repeat[a];[a][2:v]overlay[b];'
             + ('[b][4:v]overlay[d];' if FRAME['all'] else '[b][3:v]overlay[c];[c][4:v]overlay[d];') +
             f'[5:v]fps={FPS}[bb];[d][bb]overlay=eof_action=pass[e0];'
             + (framed_filter('e0', 7, 'e1') + ';[e1][3:v]overlay[e];' if FRAME['all'] else
