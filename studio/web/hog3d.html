@@ -30,11 +30,49 @@ const rbox=(w,h,d,m,x,y,z,r=.18)=>{const g=new T.BoxGeometry(w,h,d,4,4,4);const 
   for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const ax=Math.max(0,Math.abs(v.x)-(w/2-r)),ay=Math.max(0,Math.abs(v.y)-(h/2-r)),az=Math.max(0,Math.abs(v.z)-(d/2-r));
     const l=Math.hypot(ax,ay,az);if(l>0){const k=r/l;v.x=Math.sign(v.x)*((w/2-r)+ax*k);v.y=Math.sign(v.y)*((h/2-r)+ay*k);v.z=Math.sign(v.z)*((d/2-r)+az*k)}p.setXYZ(i,v.x,v.y,v.z)}
   g.computeVertexNormals();const b=ol(new T.Mesh(g,m),1.02);b.position.set(x,y,z);chair.add(b);return b};
+const armParts=[];
+if(Q.get('chair')!=='victorian'){
 rbox(3.6,.7,2.6,cm2,0,.75,0,.12);            // base
 rbox(3.0,.4,2.25,cm,0,1.3,.14,.16);           // seat cushion
 rbox(3.6,3.3,.62,cm,0,2.75,-1.1,.26);          // a tall back
-const armParts=[];for(const x of [-1.6,1.6]){const ab=rbox(.56,.8,2.55,cm,x,1.52,.02,.22); const a=ol(new T.Mesh(new T.CylinderGeometry(.34,.34,2.55,20),cm),1.03);a.rotation.x=Math.PI/2;a.position.set(x,1.98,.02);chair.add(a);ab.userData.arm=x;a.userData.arm=x;armParts.push(ab,a)}
+for(const x of [-1.6,1.6]){const ab=rbox(.56,.8,2.55,cm,x,1.52,.02,.22); const a=ol(new T.Mesh(new T.CylinderGeometry(.34,.34,2.55,20),cm),1.03);a.rotation.x=Math.PI/2;a.position.set(x,1.98,.02);chair.add(a);ab.userData.arm=x;a.userData.arm=x;armParts.push(ab,a)}
 for(const [x,z] of [[-1.55,1.1],[1.55,1.1],[-1.55,-1.1],[1.55,-1.1]]){const l=ol(new T.Mesh(new T.CylinderGeometry(.08,.06,.42,10),mat(PAL.leg)),1.1);l.position.set(x,.21,z);chair.add(l)}
+} else {
+/* a Victorian velvet armchair, after the photos Soaad liked: an arched, button-tufted back in a carved
+   walnut frame, rolled arms ending in wooden scrolls, a curved wooden apron, cabriole legs and cream piping */
+const H=JSON.parse(decodeURIComponent(location.hash.slice(1)||'{}'));
+const VEL=H.chair||'#4F7A57', VEL2=H.chair2||'#3E6447', WOOD=H.leg&&H.leg!=='#C89A5E'?H.leg:'#5A3420', PIPE='#E6D6B4';
+const wm=mat(WOOD), pm=mat(PIPE), vm=mat(VEL), vm2=mat(VEL2);
+const tuft=tex(256,256,(g,w,h)=>{g.fillStyle=VEL;g.fillRect(0,0,w,h);
+  g.strokeStyle=VEL2;g.lineWidth=7;g.beginPath();g.moveTo(w/2,0);g.lineTo(w,h/2);g.lineTo(w/2,h);g.lineTo(0,h/2);g.closePath();g.stroke();
+  for(const [x,y] of [[w/2,h/2],[0,0],[w,0],[0,h],[w,h]]){g.fillStyle=VEL2;g.beginPath();g.arc(x,y,16,0,7);g.fill();g.fillStyle='#2E4A36';g.beginPath();g.arc(x,y,8,0,7);g.fill()}});
+tuft.wrapS=tuft.wrapT=T.RepeatWrapping; tuft.repeat.set(1/.8,1/.8);
+const tube=(pts,r,m)=>{const c=new T.CatmullRomCurve3(pts.map(p=>new V(...p)));const t=ol(new T.Mesh(new T.TubeGeometry(c,48,r,10,false),m),1.06);chair.add(t);return t};
+// the back: an arched shape, padded and tufted
+const sh=new T.Shape(); const bw=1.62, bh=2.2, ar=1.62;
+sh.moveTo(-bw,0); sh.lineTo(-bw,bh); sh.absellipse(0,bh,bw,ar*.62,Math.PI,0,true); sh.lineTo(bw,0); sh.lineTo(-bw,0);
+const bg=new T.ExtrudeGeometry(sh,{depth:.38,bevelEnabled:true,bevelThickness:.16,bevelSize:.12,bevelSegments:4,curveSegments:40});
+const back=ol(new T.Mesh(bg,mat('#ffffff',{map:tuft})),1.015); back.position.set(0,1.32,-1.42); chair.add(back);
+const arch=[]; for(let k=0;k<=40;k++){const a=Math.PI*k/40; arch.push([-bw*Math.cos(a)*1.06,1.32+bh+ar*.62*Math.sin(a)*1.04,-.92])}
+tube([[-bw*1.06,1.4,-.92],...arch,[bw*1.06,1.4,-.92]],.11,wm);                      // carved walnut frame round the back
+tube([[-bw*.98,1.5,-.86],...arch.map(([x,y,z])=>[x*.93,1.32+(y-1.32)*.965,-.84]),[bw*.98,1.5,-.86]],.035,pm);   // cream piping
+const crest=ol(new T.Mesh(new T.SphereGeometry(.18,16,12),wm),1.06); crest.scale.set(1.4,.8,.6); crest.position.set(0,1.32+bh+ar*.62+.08,-.92); chair.add(crest);
+// seat: a padded base with a cushion, piping and a curved wooden apron underneath
+rbox(3.4,.55,2.5,vm2,0,.98,.05,.14); rbox(3.0,.42,2.25,vm,0,1.36,.2,.18);
+tube([[-1.5,1.58,1.33],[0,1.6,1.36],[1.5,1.58,1.33]],.035,pm);
+tube([[-1.72,.72,1.28],[-1.1,.62,1.34],[-.35,.68,1.36],[0,.56,1.38],[.35,.68,1.36],[1.1,.62,1.34],[1.72,.72,1.28]],.1,wm);
+// cabriole legs with little round feet
+for(const [x,z,sx,sz] of [[-1.62,1.2,-1,1],[1.62,1.2,1,1],[-1.62,-1.15,-1,-1],[1.62,-1.15,1,-1]]){
+  tube([[x,.78,z],[x+sx*.12,.55,z+sz*.18],[x+sx*.02,.28,z-sz*.02],[x+sx*.1,.06,z+sz*.1]],.095,wm);
+  const f=ol(new T.Mesh(new T.SphereGeometry(.11,12,10),wm),1.08); f.position.set(x+sx*.12,.05,z+sz*.12); chair.add(f)}
+// rolled arms, ending in carved wooden scrolls and a wooden post down to the front leg
+for(const x of [-1.62,1.62]){const sx=Math.sign(x);
+  const ab=rbox(.5,.62,2.25,vm,x,1.6,-.05,.2); const a=ol(new T.Mesh(new T.CylinderGeometry(.3,.3,2.25,20),vm),1.03); a.rotation.x=Math.PI/2; a.position.set(x+sx*.04,2.0,-.05); chair.add(a);
+  const sc=ol(new T.Mesh(new T.TorusGeometry(.24,.09,10,24),wm),1.06); sc.rotation.y=Math.PI/2; sc.position.set(x+sx*.04,2.0,1.08); chair.add(sc);
+  const cap=ol(new T.Mesh(new T.SphereGeometry(.12,12,10),wm),1.06); cap.position.set(x+sx*.04,2.0,1.12); chair.add(cap);
+  const post=tube([[x+sx*.04,1.78,1.12],[x+sx*.1,1.4,1.2],[x,1.0,1.22],[x,.8,1.22]],.09,wm);
+  for(const p of [ab,a,sc,cap,post]){p.userData.arm=x;armParts.push(p)}}
+}
 
 
 /* ---- the hedgehog ---- */

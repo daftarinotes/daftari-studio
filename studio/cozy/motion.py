@@ -30,8 +30,10 @@ CHAIRS = {   # armchair colours (corner looks with _chair<name>): seat, shade si
 
 def CHQ():
     import os, json, urllib.parse
-    c = CHAIRS.get(os.environ.get('DS_CHAIR', ''))
-    return ('#' + urllib.parse.quote(json.dumps({'chair': c[0], 'chair2': c[1], 'leg': c[2]}))) if c else ''
+    name = os.environ.get('DS_CHAIR', ''); vic = name.startswith('victorian')
+    c = CHAIRS.get(name[len('victorian'):] if vic else name)
+    q = '&chair=victorian' if vic else ''
+    return q + (('#' + urllib.parse.quote(json.dumps({'chair': c[0], 'chair2': c[1], 'leg': c[2]}))) if c else '')
 
 
 SHQ = ('&shawl=' + __import__('os').environ['DS_SHAWL']) if __import__('os').environ.get('DS_SHAWL') else ''
