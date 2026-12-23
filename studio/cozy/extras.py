@@ -52,18 +52,11 @@ LAMPS = {'lampamber': 'amber', 'lamppetal': 'petal'}
 
 def table_lamp(d_im, x, y):
     """The chosen stained-glass lamp standing on the side table (x = its centre, y = the table top, screen pixels).
-    A soft warm glow spreads around the shade, the shade itself is lit a little, and there's a pool of light on the table."""
+    No glow (Soaad's choice)."""
     from PIL import ImageChops, ImageEnhance
     name = next((LAMPS[k] for k in LAMPS if k in ON), None)
     if not name: return
     from cozy.lamp import lamp
     lp = lamp(name); h = 300; w = int(lp.width * h / lp.height); lp = lp.resize((w, h), Image.LANCZOS)
     shade_h = int(h * .5)
-    W_, H_ = d_im.size; glow = Image.new('L', (W_ // 4, H_ // 4), 0); g = ImageDraw.Draw(glow)
-    cx, cy = x / 4, (y - h + shade_h * .6) / 4
-    g.ellipse((cx - 70, cy - 55, cx + 70, cy + 55), fill=150)
-    g.ellipse((cx - 40, y / 4 - 6, cx + 40, y / 4 + 8), fill=120)          # light falling on the table top
-    glow = glow.filter(ImageFilter.GaussianBlur(18)).resize((W_, H_), Image.BILINEAR)
-    warm = Image.merge('RGB', [glow.point(lambda p, f=f: int(p * f)) for f in (1.0, .72, .42)])
-    base = ImageChops.screen(d_im.convert('RGB'), warm).convert('RGBA'); d_im.paste(base, (0, 0))
     d_im.alpha_composite(lp, (int(x - w / 2), int(y - h + 6)))

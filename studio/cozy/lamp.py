@@ -1,6 +1,6 @@
 """An original stained-glass table lamp, drawn in the Cozy corner's style (flat colours, dark ink outlines), in the
 spirit of the Tiffany-style lamps Soaad liked. Two shades: amber (amber and cream glass with red and green
-jewels) and petal (cream petals). lamp(kind) returns an RGBA picture about 300 px tall, lit from inside."""
+jewels) and petal (cream petals). lamp(kind) returns an RGBA picture about 300 px tall (not lit)."""
 import math
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -72,16 +72,7 @@ def lamp(kind='amber'):
     # the cap and finial on top
     d.ellipse((cx - 20 * S, top - 6 * S, cx + 20 * S, top + 10 * S), fill=br3, outline=INK, width=3 * S)
     d.polygon([(cx - 6 * S, top - 4 * S), (cx + 6 * S, top - 4 * S), (cx, top - 22 * S)], fill=br3, outline=INK)
-    # the light inside: a warm glow through the glass, brightest low down
-    glow = Image.new('L', (w, h), 0); gd = ImageDraw.Draw(glow)
-    gd.ellipse((cx - Wd * .7, top + H * .45, cx + Wd * .7, top + H * 1.05), fill=150)
-    glow = glow.filter(ImageFilter.GaussianBlur(26 * S))
-    shade_mask = Image.new('L', (w, h), 0)
-    ImageDraw.Draw(shade_mask).polygon([_dome_point(cx, top, H, Wd, k / 20, cols[0]) for k in range(21)] + rim[::-1][:0] + rim[::-1] + [_dome_point(cx, top, H, Wd, k / 20, cols[-1]) for k in range(20, -1, -1)], fill=255)
-    from PIL import ImageChops
-    g = ImageChops.multiply(glow, shade_mask)
-    light = Image.new('RGBA', (w, h), (255, 236, 190, 0)); light.putalpha(g.point(lambda p: int(p * .55)))
-    im.alpha_composite(light)
+    # (no light inside: Soaad wanted the lamp without a glow)
     return im.resize((w // S, h // S), Image.LANCZOS)
 
 
