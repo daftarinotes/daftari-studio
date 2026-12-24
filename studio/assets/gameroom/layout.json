@@ -1,0 +1,52 @@
+{
+ "screen": [
+  445,
+  180,
+  1473,
+  880
+ ],
+ "arcade_box": [
+  687,
+  233,
+  840,
+  283
+ ],
+ "nudges": [
+  [
+   "KEEP GOING",
+   "one page at a time"
+  ],
+  [
+   "STAY ON THIS PAGE",
+   "the rest can wait"
+  ],
+  [
+   "COMBO x3",
+   "you're on a roll"
+  ],
+  [
+   "ALMOST DONE",
+   "finish strong"
+  ],
+  [
+   "FOCUS MODE",
+   "phone face down"
+  ],
+  [
+   "NEXT QUESTION",
+   "you've got this"
+  ],
+  [
+   "HALFWAY THERE",
+   "keep your pace"
+  ],
+  [
+   "LAST STAGE",
+   "you can do this"
+  ],
+  [
+   "FINAL STRETCH",
+   "finish strong"
+  ]
+ ]
+}

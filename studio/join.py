@@ -140,6 +140,12 @@ def join_day(a, pdir, pj):
         if kind in ('start', 'end'):
             for m, tt, g, pan in (START if kind == 'start' else END):
                 events.append((t + tt, (bell(m) * g * 10 ** (-12 / 20)).astype(np.float32), pan))
+        elif kind == 'blip':      # a letter typing on the game room's screen: a tiny, quiet square-wave tick
+            tt = np.arange(int(.035 * SR)) / SR
+            events.append((t, (np.sign(np.sin(2 * np.pi * 1100 * tt)) * np.exp(-tt * 90) * 10 ** (-34 / 20)).astype(np.float32), 0.0))
+        elif kind == 'chime':     # stretch time: two soft notes
+            for m, dt in ((76, 0), (79, .15)):
+                events.append((t + dt, (bell(m, 1.5) * 10 ** (-26 / 20)).astype(np.float32), 0.0))
         else:      # the review begins: two soft paper pops
             for k in range(2):
                 events.append((t + k * .25, pop(rng.choice([600, 720]), 10 ** (-30 / 20)).astype(np.float32), rng.uniform(-.3, .3)))

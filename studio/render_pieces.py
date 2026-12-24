@@ -457,6 +457,11 @@ def main():
         a.night = False
     if a.night:
         a.look = a.look[:-len('-night')]
+    if a.look.startswith('game-'):     # the game room: Sabri's 90s room on an old handheld console (gameroom.py)
+        import gameroom
+        out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+        gameroom.render(a, out)
+        return
     if a.look.startswith('day-'):      # the full study day: its own pieces, order and sounds
         import fullday
         out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
