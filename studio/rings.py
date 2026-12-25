@@ -34,10 +34,16 @@ BX, BY, BW, BH, BR = 36, 36, 1848, 1008, 170       # the toy's body
 SX, SY = 300, 178                                  # the screen
 LX, LY, LW, LH = SX + SW // 2 - 300, 66, 600, 86   # the timer strip
 SAB = (378, 470)                                   # the floating Sabri clip (packed: colour left, alpha right)
-TH = dict(page='#121a33', body0='#2B3E78', body1='#1A2450', bezel='#141b38', label='#C9D6FF', btn=['#FFD66B', '#7FE7FF'],
+THEMES = {}
+THEMES['rings-space'] = TH = dict(page='#121a33', body0='#2B3E78', body1='#1A2450', bezel='#141b38', label='#C9D6FF', btn=['#FFD66B', '#7FE7FF'],
           rings=['#FF9AD1', '#7FE7FF', '#FFD66B', '#B79AFF', '#8DF0B0'], water='#7FB8FF', nose='#D2473B',
           sky0=(20, 26, 60), sky1=(34, 22, 70), title=(255, 214, 107), title_sh=(180, 70, 58),
           nebula=[(.33, .45, 40, (120, 60, 160)), (.72, .6, 30, (200, 80, 140)), (.2, .7, 26, (60, 110, 190))])
+# the pink one (Day 29): see-through lilac plastic, a pastel pink galaxy, pink and cyan buttons
+THEMES['rings-pastel'] = dict(page='#E9E1F5', body0='#CDBDF0', body1='#B6A3E6', bezel='#7D6BB8', label='#FFFFFF', btn=['#FFB3D9', '#9FE6FF'],
+          rings=['#FF9AD1', '#7FE7FF', '#FFD66B', '#B79AFF', '#FFFFFF'], water='#FFC4E8', nose='#FF7AA8',
+          sky0=(120, 110, 200), sky1=(230, 150, 200), title=(255, 255, 255), title_sh=(150, 90, 170),
+          nebula=[(.33, .45, 40, (250, 190, 230)), (.72, .6, 30, (170, 210, 255)), (.2, .7, 26, (255, 220, 240))])
 
 
 def hexc(h, a=1.0):
@@ -409,7 +415,14 @@ def busy_piece(out, sim, rnd, t0, lcd_fn, side, target, events, both=False, over
     return f // FPS, sim.landed() - landed0
 
 
+def use_theme(look):
+    global TH, _base
+    TH = THEMES.get(look, THEMES['rings-space']); _base = None; _tops.clear(); _cards.clear()
+    S.COLS[:] = TH['rings']
+
+
 def render(a, out):
+    use_theme(a.look)
     rounds = a.rounds or 3
     last_break = not getattr(a, 'no_last_break', False)
     rnd = random.Random(f'rings-{a.focus}-{a.brk}-{rounds}-{os.environ.get("GITHUB_RUN_ID", "")}')
