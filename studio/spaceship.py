@@ -2,6 +2,7 @@
 Planned with Soaad on 25 Dec.
 
     python studio/render_pieces.py --look space-ship --focus 50 --break 10 --rounds 3 --out pieces/
+    (--look space-ship-green: the forest green console with a raised, slightly turned camera)
 
 - Focus: Sabri (3D, bubble helmet, plain wooden chair) writes at his desk; a porthole shows pixel space
   with twinkling stars. The room is made of 12-second loops (assets/spaceship/focus_*.mp4), all starting
@@ -379,7 +380,13 @@ def plan_focus(secs, rnd, rng):
 
 
 # ---------- the pieces ----------
+LOOKS = {'space-ship': 'spaceship',            # navy console, Sabri from the front
+         'space-ship-green': 'spaceship-green'} # forest green console, camera raised and turned a little to his face side
+
+
 def render(a, out):
+    global A, _frame
+    A = HERE / 'assets' / LOOKS.get(a.look, 'spaceship'); _frame = None
     rounds = a.rounds or 3
     last_break = not getattr(a, 'no_last_break', False)
     rng = random.Random(f'{a.focus}-{a.brk}-{rounds}-{os.environ.get("GITHUB_RUN_ID", "")}')
