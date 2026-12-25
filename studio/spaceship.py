@@ -6,9 +6,9 @@ Planned with Soaad on 25 Dec.
 - Focus: Sabri (3D, bubble helmet, plain wooden chair) writes at his desk; a porthole shows pixel space
   with twinkling stars. The room is made of 12-second loops (assets/spaceship/focus_*.mp4), all starting
   and ending the same, so they join without a seam. Most loops are plain. A few times per focus round
-  something small happens, never closer than 8 minutes apart: the cup floats and Sabri catches it OR
-  the desk and chair drift up a little (once per round, taking turns), a ship passes the window and he
-  turns to watch (twice), shooting stars (four, silent).
+  something small happens: the cup floats and Sabri catches it, the desk and chair drift up a little,
+  a ship passes the window and he turns to watch. Each about once every 10 minutes, at least 2 minutes
+  apart, and all three near the start of the video. Shooting stars (silent) in between.
 - Moving between focus and break: a pixel ship flies up from the bottom, its smoke fills the screen,
   a big red pixel word (FOCUS / BREAK) shows, the smoke clears.
 - Breaks take turns: (1) Sabri floats out of his chair and stretches in zero gravity, a story box types
@@ -292,7 +292,7 @@ def decode(list_file, ss, secs):
     """Screen frames (PIL, SW x SH) from a list of room loops, starting ss seconds in."""
     n = int(round(secs * FPS))
     p = subprocess.Popen(['ffmpeg', '-v', 'error', '-ss', f'{ss:.4f}', '-f', 'concat', '-safe', '0', '-i', str(list_file),
-                          '-vf', f'format=rgb24,crop={SW}:{SH}:0:0', '-frames:v', str(n), '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE)
+                          '-vf', f'setpts=PTS-STARTPTS,format=rgb24,crop={SW}:{SH}:0:0', '-frames:v', str(n), '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE)
     size = SW * SH * 3; last = None
     for _ in range(n):
         buf = p.stdout.read(size)
@@ -311,7 +311,7 @@ def long_piece(out, list_file, ss, secs, overlay):
     p = subprocess.Popen(
         ['ffmpeg', '-v', 'error', '-y', '-ss', f'{ss:.4f}', '-f', 'concat', '-safe', '0', '-i', str(list_file),
          '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', f'{W}x{H}', '-r', '1', '-i', '-',
-         '-filter_complex', f'[0:v]fps={FPS},format=rgb24,crop={SW}:{SH}:0:0,pad={W}:{H}:{SX0}:{SY0}:black[b];[1:v]fps={FPS}[c];[b][c]overlay=0:0:format=auto:eof_action=pass,format=yuv420p',
+         '-filter_complex', f'[0:v]setpts=PTS-STARTPTS,fps={FPS},format=rgb24,crop={SW}:{SH}:0:0,pad={W}:{H}:{SX0}:{SY0}:black[b];[1:v]fps={FPS}[c];[b][c]overlay=0:0:format=auto:eof_action=pass,format=yuv420p',
          '-t', f'{secs:.4f}', *rp.ENC, out], stdin=subprocess.PIPE)
     for s in range(int(math.ceil(secs))):
         p.stdin.write(overlay(s).tobytes())
@@ -335,38 +335,45 @@ def frames_piece(out, list_file, ss, secs, draw, ov_fn):
 
 # ---------- planning the rare moments ----------
 def plan_focus(secs, rnd, rng):
-    """Which 12-second loop plays when. Returns (files, events as (time, kind))."""
+    """Which 12-second loop plays when. Returns (files, events as (time, kind)).
+    Soaad, 25 Dec: each moment about once every 10 minutes (the cup floats, the desk drifts up, a ship
+    passes), spread out so they don't bunch up, and in the first round all three show near the start
+    so people see them straight away. Shooting stars and a chirp fill in quietly."""
     n = int(math.ceil(secs / LOOP)) + 1
     files = ['focus_plain.mp4'] * n; ev = []
-    big_kind = 'cup' if rnd % 2 == 1 else 'desk'
-    big = [big_kind, 'ship', 'ship']; rng.shuffle(big)
-    lo, hi = int(240 / LOOP), int((secs - 180) / LOOP)
-    gap = int(480 / LOOP)
-    slots = []
-    for want in range(len(big), 0, -1):          # fewer moments if the focus is short
-        for _ in range(400):
-            cand = sorted(rng.sample(range(lo, hi), want)) if hi - lo >= want else []
-            if cand and all(b - a >= gap for a, b in zip(cand, cand[1:])):
-                slots = cand; break
-        if slots:
-            break
-    for s, kind in zip(slots, big):
-        files[s] = f'focus_{kind}.mp4'
+    last = int((secs - 30) / LOOP)                  # nothing in the last half minute, before the smoke
+    taken = []
+
+    def put(slot, kind):
+        files[slot] = f'focus_{kind}.mp4'; taken.append(slot)
         if kind == 'cup':
-            ev.append((s * LOOP + 2.2, 'bloop'))
+            ev.append((slot * LOOP + 2.2, 'bloop'))
         elif kind == 'ship':
-            ev.append((s * LOOP + 3.0, 'ship'))
-    taken = list(slots)
-    for kind, count in (('star', 4), ('chirp', 1)):
+            ev.append((slot * LOOP + 3.0, 'ship'))
+    start = 0
+    if rnd == 1 and last >= 8:                      # the opening: a ship, then the cup, then the desk
+        for slot, kind in ((1, 'ship'), (4, 'cup'), (7, 'desk')):
+            put(slot, kind)
+        start = 10 * 60
+    block = int(600 / LOOP); gap = int(120 / LOOP)
+    for b0 in range(int(start / LOOP), last, block):
+        b1 = min(b0 + block, last)
+        kinds = ['cup', 'desk', 'ship']; rng.shuffle(kinds)
+        for kind in kinds:
+            for _ in range(300):
+                sl = rng.randrange(max(b0, 1), max(b0 + 1, b1))
+                if all(abs(sl - x) >= gap for x in taken):
+                    put(sl, kind); break
+    for kind, count in (('star', int(secs / 600) * 2), ('chirp', 1)):
         for _ in range(count):
             for _ in range(200):
-                lo_s = max(1, int(60 / LOOP)); s = rng.randrange(lo_s, max(lo_s + 1, int((secs - 60) / LOOP)))
-                if all(abs(s - x) >= int(120 / LOOP) for x in taken):
-                    taken.append(s)
+                sl = rng.randrange(1, max(2, last))
+                if all(abs(sl - x) >= 3 for x in taken):
+                    taken.append(sl)
                     if kind == 'star':
-                        files[s] = 'focus_star.mp4'
+                        files[sl] = 'focus_star.mp4'
                     else:
-                        ev.append((s * LOOP + rng.uniform(2, 9), 'chirp'))
+                        ev.append((sl * LOOP + rng.uniform(2, 9), 'chirp'))
                     break
     return files, ev
 
