@@ -73,6 +73,16 @@ def bitmap(t):
 
 
 # ---------- the printed space card behind the water ----------
+_sab = None
+
+
+def small_sabri():
+    global _sab
+    if _sab is None:
+        _sab = Image.open(A / 'sabri_small.png').convert('RGBA')
+    return _sab
+
+
 def card(with_sabri=True, seed=3):
     Sc = 5; w, h = SW // Sc + 1, SH // Sc + 1; r = random.Random(seed)
     yy, xx = np.mgrid[0:h, 0:w]
@@ -155,12 +165,63 @@ def pixel_text(cr, t, s, cx, cy, col, sh=(.47, .17, .14, 1)):
 
 
 _cards = {}
+IDLE = 6.0                                           # the water's gentle motion repeats every 6 s (seamless)
 
 
-def screen(sim, sabri=True, over=None):
+class _Drift:
+    """while drawing, nudge every ring a little as if the water keeps moving (starts and ends at rest)"""
+    def __init__(s, sim, t):
+        s.sim, s.t = sim, t
+    def __enter__(s):
+        w = 2 * math.pi / IDLE; s.saved = []
+        for r in s.sim.rings:
+            s.saved.append((r.x, r.y, r.ang, r.spin))
+            ph = r.i * 1.7
+            if r.caught is None:
+                r.x += 12 * math.sin(w * s.t) * math.cos(ph); r.y -= 12 * abs(math.sin(w * s.t)) * (.6 + .4 * math.sin(ph))
+                r.ang += .16 * math.sin(2 * w * s.t) * math.sin(ph); r.spin += .25 * math.sin(w * s.t)
+            else:
+                r.y -= 3 * abs(math.sin(w * s.t)) * (.5 + .5 * math.cos(ph))
+    def __exit__(s, *a):
+        for r, (x, y, ang, spin) in zip(s.sim.rings, s.saved):
+            r.x, r.y, r.ang, r.spin = x, y, ang, spin
+
+
+def water(cr, t):
+    """soft light ripples and tiny specks drifting up (loops every IDLE seconds)"""
+    w = 2 * math.pi / IDLE
+    for k in range(5):
+        y0 = 90 + k * 150
+        cr.move_to(0, y0)
+        for x in range(0, SW + 40, 40):
+            cr.line_to(x, y0 + 14 * math.sin(x / 90 + w * t + k) + 8 * math.sin(x / 37 - 2 * w * t))
+        cr.set_line_width(30); cr.set_source_rgba(1, 1, 1, .06); cr.stroke()
+    rnd = random.Random(8)
+    for i in range(44):
+        x0, y0, sz = rnd.uniform(0, SW), rnd.uniform(0, SH), rnd.uniform(1.5, 4)
+        y = (y0 - (t / IDLE) * SH * .25 * (1 + i % 3)) % SH
+        x = x0 + 6 * math.sin(w * t + i)
+        cr.arc(x, y, sz, 0, 7); cr.set_source_rgba(1, 1, 1, .28); cr.fill()
+
+
+def screen(sim, sabri=True, over=None, t=None):
+    if t is not None:
+        with _Drift(sim, t):
+            return _screen(sim, sabri, over, t)
+    return _screen(sim, sabri, over, None)
+
+
+def _screen(sim, sabri=True, over=None, t=None):
     if sabri not in _cards:
         _cards[sabri] = card(sabri)
-    surf = surf_of(_cards[sabri]); cr = cairo.Context(surf)
+    base = _cards[sabri]
+    if sabri and t is not None:
+        if 'bob' not in _cards:
+            _cards['bob'] = card(False)
+        base = _cards['bob'].copy(); sb = small_sabri()
+        dy = int(10 * math.sin(2 * math.pi * t / IDLE)); dx = int(4 * math.sin(4 * math.pi * t / IDLE))
+        base.alpha_composite(sb, (SW // 2 - sb.width // 2 + dx, int(SH * .22) + dy))
+    surf = surf_of(base); cr = cairo.Context(surf)
     for r in sim.rings:
         ring_half(cr, r, False)
     for p in S.POLES:
@@ -169,6 +230,7 @@ def screen(sim, sabri=True, over=None):
         ring_half(cr, r, True)
     for b in sim.bubbles:
         cr.arc(b[0], b[1], b[4], 0, 7); cr.set_source_rgba(1, 1, 1, max(0, .7 - b[5] * .25)); cr.set_line_width(1.6); cr.stroke()
+    water(cr, t if t is not None else 0)
     img = to_img(surf)
     if over:
         img = over(img)
@@ -323,25 +385,41 @@ class Writer(gr.Writer):
     pass
 
 
+def idle_loop(sim, sabri, over=None, sab_frames=None):
+    """6 seconds of the water moving gently (no timer), as a seamless clip"""
+    path = tempfile.mktemp(suffix='.mp4')
+    w = Writer(path)
+    for f in range(int(IDLE * FPS)):
+        t = f / FPS
+        scr = screen(sim, sabri, over, t)
+        w.key = None; w.put(f, lambda: compose(scr, '', '', ''))
+    w.close()
+    return path
+
+
 def idle_piece(out, secs, sim, sabri, lcd_fn, over=None):
-    """nothing moves: the screen once, the timer once a second (ffmpeg repeats each second to full frame rate)"""
-    scr = screen(sim, sabri, over)
-    p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', '1', '-i', '-',
-                          '-vf', f'fps={FPS}', '-t', str(secs), *rp.ENC, out], stdin=subprocess.PIPE)
-    for s in range(int(secs) + 1):
-        p.stdin.write(compose(scr, *lcd_fn(s)).tobytes())
+    """nothing is pressed: the water keeps moving gently (a 6 s loop), the timer once a second"""
+    loop = idle_loop(sim, sabri, over)
+    blank = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-stream_loop', '-1', '-i', loop,
+                          '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', f'{W}x{H}', '-r', '1', '-i', '-',
+                          '-filter_complex', f'[1:v]fps={FPS}[t];[0:v][t]overlay=0:0:eof_action=repeat,format=yuv420p',
+                          '-t', str(secs), *rp.ENC, out], stdin=subprocess.PIPE)
+    for s_ in range(int(math.ceil(secs)) + 1):
+        lab, tm, st = lcd_fn(s_); im, mk = lcd_strip(lab, tm, st)
+        o = blank.copy(); o.paste(im, (LX, LY), mk); p.stdin.write(o.tobytes())
     p.stdin.close()
     if p.wait():
         raise SystemExit(f'ffmpeg failed for {out}')
+    os.remove(loop)
 
 
 def sabri_long_piece(out, secs, sim, start_frame, lcd_fn):
     """the middle of a break: a still screen with the Sabri float loop on top, the timer once a second (all in ffmpeg)"""
-    tmp = Path(tempfile.mkdtemp())
-    still = compose(screen(sim, False), 'BREAK', '00:00', '')
-    blank = Image.new('RGBA', (W, H), (0, 0, 0, 0)); still.save(tmp / 'still.png')
+    loop = idle_loop(sim, False)
+    blank = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     w, h = SAB; x, y = SX + SAB_XY[0], SY + SAB_XY[1]
-    p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-framerate', str(FPS), '-i', str(tmp / 'still.png'),
+    p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-stream_loop', '-1', '-i', loop,
                           '-stream_loop', '-1', '-ss', f'{(start_frame % 576) / FPS:.4f}', '-i', str(A / 'sabri_float.mp4'),
                           '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', f'{W}x{H}', '-r', '1', '-i', '-',
                           '-filter_complex', f'[1:v]setpts=PTS-STARTPTS,format=rgb24,split[a][b];[a]crop={w}:{h}:0:0[c];[b]crop={w}:{h}:{w}:0,format=gray[m];[c][m]alphamerge[s];'
@@ -354,6 +432,7 @@ def sabri_long_piece(out, secs, sim, start_frame, lcd_fn):
     p.stdin.close()
     if p.wait():
         raise SystemExit(f'ffmpeg failed for {out}')
+    os.remove(loop)
 
 
 # ---------- the story of one focus round ----------
@@ -388,7 +467,7 @@ def press_amt(dt):
     return 0
 
 
-def busy_piece(out, sim, rnd, t0, lcd_fn, side, target, events, both=False, over=None, sabri=True, max_secs=22, min_secs=10):
+def busy_piece(out, sim, rnd, t0, lcd_fn, side, target, events, both=False, over=None, sabri=True, max_secs=24, min_secs=12):
     """a button press and what follows, frame by frame, until everything rests (whole seconds)"""
     w = Writer(out); dt = 1 / (FPS * 2); f = 0; t = 0.0
     if target is not None:
@@ -400,11 +479,11 @@ def busy_piece(out, sim, rnd, t0, lcd_fn, side, target, events, both=False, over
             sim.press = [amt, amt] if both else ([amt, 0] if side == 0 else [0, amt])
             sim.step(dt); t += dt
         lab, tm, st = lcd_fn(int(t))
-        scr = screen(sim, sabri, (lambda im, t=t: over(im, t)) if over else None)
+        scr = screen(sim, sabri, (lambda im, t=t: over(im, t)) if over else None, t)
         w.key = None; w.put(f, lambda: compose(scr, lab, tm, st, tuple(sim.press))); f += 1
         if f % FPS == 0:
             secs = f // FPS
-            if (secs >= min_secs and sim.asleep()) or secs >= max_secs:
+            if secs % int(IDLE) == 0 and ((secs >= min_secs and sim.asleep()) or secs >= max_secs):
                 break
     sim.settle(); sim.target = None
     for e in sim.events:
@@ -417,7 +496,7 @@ def busy_piece(out, sim, rnd, t0, lcd_fn, side, target, events, both=False, over
 
 def use_theme(look):
     global TH, _base
-    TH = THEMES.get(look, THEMES['rings-space']); _base = None; _tops.clear(); _cards.clear()
+    TH = THEMES.get(look, THEMES['rings-space']); _base = None; _tops.clear(); _cards.clear(); globals()['_sab'] = None
     S.COLS[:] = TH['rings']
 
 
@@ -454,14 +533,14 @@ def render(a, out):
             events.append((t0 + start + k / cps, 'sblip'))
 
     # --- opening: the toy, the rings resting, a box types the mission
-    intro = 10
+    intro = 12
     l0 = [('SPACE RINGS', (255, 214, 107)), (f'MISSION: {hours} OF FOCUS', (240, 236, 224)), ('* LAND ALL 10 RINGS *', (111, 211, 230))]
     blips(T[0], l0, 1.0)
     path = add(intro, 'break', 'i')
     w = Writer(path)
     for f in range(intro * FPS):
         t = f / FPS
-        scr = screen(sim, True, lambda im, t=t: with_box(im, l0, max(0, t - 1.0)) if t < intro - 1.0 else im)
+        scr = screen(sim, True, lambda im, t=t: with_box(im, l0, max(0, t - 1.0)) if t < intro - 1.0 else im, t)
         w.key = None; w.put(f, lambda: compose(scr, 'READY', gr.mmss(F), f'1/{rounds}'))
     w.close()
 
@@ -487,6 +566,7 @@ def render(a, out):
             if ok is False and left == 1 and k >= len(plan) - 1:
                 pass                                   # the last near miss before the last ring
             at = max(at, cur)
+            at = cur + int(math.ceil((at - cur) / IDLE) * IDLE)
             if at > F - 30:
                 break
             if at > cur:
@@ -510,7 +590,7 @@ def render(a, out):
                     w = Writer(add(hold, 'focus'))
                     for f in range(hold * FPS):
                         t = f / FPS
-                        scr = screen(sim, True, lambda im, t=t: with_box(im, lines, t * 3))
+                        scr = screen(sim, True, lambda im, t=t: with_box(im, lines, t * 3), t)
                         lab, tm, st = lcd(cur)(int(t))
                         w.key = None; w.put(f, lambda: compose(scr, lab, tm, st))
                     w.close(); cur += hold
@@ -526,7 +606,7 @@ def render(a, out):
         lcdb = lambda base: (lambda s, base=base: ('BREAK', gr.mmss(max(0, B - base - s)), stage))
         sim.release_all(rnd)
         path = add(1, 'break', 'b')
-        secs, _ = busy_piece(path, sim, rnd, T[0] - 1, lcdb(0), 0, None, events, both=True, max_secs=14, min_secs=12)
+        secs, _ = busy_piece(path, sim, rnd, T[0] - 1, lcdb(0), 0, None, events, both=True, max_secs=12, min_secs=12)
         dur[seq[-1]] = secs; segs[-1] = (segs[-1][0], segs[-1][0] + secs, 'break'); T[0] = segs[-1][1]; bt = secs
         aff = affirm[(r - 1) % len(affirm)]; tip = tips[(r - 1) % len(tips)]
         l1 = [(aff[0], (240, 236, 224)), (aff[1], (240, 236, 224)), (f'* {tip.upper()} *', (111, 211, 230))]
@@ -537,7 +617,7 @@ def render(a, out):
         w = Writer(add(a_len, 'break')); fr = 0
         for sab in sabri_frames(0, a_len * FPS):
             t = fr / FPS; al = min(1, t / 3)
-            scr = screen(sim, False, lambda im, t=t, sab=sab, al=al: with_box(with_sabri(im, sab, al), l1, max(0, t - 3.0)) if t > 3 else with_sabri(im, sab, al))
+            scr = screen(sim, False, lambda im, t=t, sab=sab, al=al: with_box(with_sabri(im, sab, al), l1, max(0, t - 3.0)) if t > 3 else with_sabri(im, sab, al), t)
             lab, tm, st = lcdb(bt)(int(t)); w.key = None; w.put(fr, lambda: compose(scr, lab, tm, st)); fr += 1
         w.close(); start = a_len * FPS
         if mid > 0:
@@ -546,7 +626,7 @@ def render(a, out):
         w = Writer(add(z_len, 'break')); fr = 0
         for sab in sabri_frames(start, z_len * FPS):
             t = fr / FPS; al = min(1, max(0, (z_len - 1 - t) / 3))
-            scr = screen(sim, al < .5, lambda im, t=t, sab=sab, al=al: with_box(with_sabri(im, sab, al), l2, max(0, t - 1.0)))
+            scr = screen(sim, al < .5, lambda im, t=t, sab=sab, al=al: with_box(with_sabri(im, sab, al), l2, max(0, t - 1.0)), t)
             lab, tm, st = lcdb(bt + a_len + mid)(int(t)); w.key = None; w.put(fr, lambda: compose(scr, lab, tm, st)); fr += 1
         w.close()
 
@@ -556,7 +636,7 @@ def render(a, out):
     w = Writer(add(end, 'break', 'e'))
     for f in range(end * FPS):
         t = f / FPS; fade = min(1, (end - t) / 2)
-        scr = screen(sim, True, lambda im, t=t: with_box(im, l3, max(0, t - 1.0)))
+        scr = screen(sim, True, lambda im, t=t: with_box(im, l3, max(0, t - 1.0)), t)
         img = compose(scr, 'DONE', '00:00', f'{rounds}/{rounds}')
         if fade < 1:
             img = Image.eval(img, lambda v, fade=fade: int(v * fade))
