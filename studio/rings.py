@@ -110,8 +110,8 @@ def card(with_sabri=True, seed=3):
     img[oy + 2:oy + 2 + th_, ox + 2:ox + 2 + tw][t] = TH['title_sh']; img[oy:oy + th_, ox:ox + tw][t] = TH['title']
     im = Image.fromarray(img).resize((w * Sc, h * Sc), Image.NEAREST).crop((0, 0, SW, SH)).convert('RGBA')
     if with_sabri:
-        sb = Image.open(A / 'sabri_small.png').convert('RGBA'); sb = sb.resize((sb.width * 7, sb.height * 7), Image.NEAREST)   # hand-made pixel Sabri
-        im.alpha_composite(sb, (SW // 2 - sb.width // 2, int(SH * .24)))
+        sb = Image.open(A / 'sabri_small.png').convert('RGBA')   # the 3D Sabri from the space game, sharp (not pixelated)
+        im.alpha_composite(sb, (SW // 2 - sb.width // 2, int(SH * .22)))
     tint = Image.new('RGBA', (SW, SH), tuple(int(v * 255) for v in hexc(TH['water'])[:3]) + (36,))
     return Image.alpha_composite(im, tint)
 
