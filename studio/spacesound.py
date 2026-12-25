@@ -20,7 +20,7 @@ from scipy.signal import butter, sosfilt
 
 SR = 48000
 BED = 3 * 10 ** (-30 / 20)      # the sounds are set against the background's loudness (space.m4a at full)
-KINDS = ('power', 'clear', 'ship', 'bloop', 'chirp', 'whoosh', 'sblip', 'tick', 'done')
+KINDS = ('power', 'clear', 'ship', 'bloop', 'chirp', 'whoosh', 'sblip', 'tick', 'done', 'bubL', 'bubR', 'ringland', 'allin')
 _rng = np.random.default_rng(11)
 
 
@@ -58,6 +58,28 @@ def bloop():
     return soft(np.sin(2 * np.pi * np.cumsum(f) / SR) * env(len(tt), .01, .12) * .6, .03)
 
 
+def blub(f0):
+    d = .16; tt = np.arange(int(d * SR)) / SR
+    f = f0 * (1 + .35 * np.exp(-tt * 30))
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.minimum(1, tt / .015) * np.exp(-tt * 22)
+
+
+def bubbles():
+    """Space Rings: soft, muffled bubbling for an air button (Soaad asked for nothing jarring)"""
+    d = 1.6; n = int(d * SR)
+    hush = lp(lp(_rng.standard_normal(n), 260), 260) * env(n, .35, .9) * .35
+    bl = np.zeros(n)
+    for _ in range(16):
+        i = int(_rng.uniform(.05, 1.1) * SR); s_ = blub(_rng.uniform(170, 380)) * _rng.uniform(.25, .6)
+        bl[i:i + len(s_)] += s_[:n - i]
+    return lp(hush + bl * env(n, .2, .6), 650)
+
+
+def tone_soft(f, d, a=.012):
+    tt = np.arange(int(d * SR)) / SR
+    return np.sin(2 * np.pi * f * tt) * env(len(tt), a, d * .8)
+
+
 _cache = {}
 
 
@@ -73,6 +95,10 @@ def _snd(kind):
             'sblip': lambda: soft(tone(990, .03), .004) * .12,
             'tick': lambda: soft(tone(740, .05), .004) * .2,
             'ship': lambda: lp(whoosh_raw(4.2, 1500), 900) * .35,
+            'bubL': lambda: bubbles() * .5,
+            'bubR': lambda: bubbles() * .5,
+            'ringland': lambda: lp(np.concatenate([tone_soft(523, .14), tone_soft(659, .22)]), 1400) * .4,
+            'allin': lambda: lp(np.concatenate([tone_soft(f, .26, .03) for f in (392, 494, 587, 784)]), 1800) * .8,
         }[kind]().astype(np.float32)
     return _cache[kind]
 
@@ -80,6 +106,8 @@ def _snd(kind):
 def events(t, kind):
     """(time, mono sound, pan) for join.py's mixer."""
     s = _snd(kind) * BED
+    if kind in ('bubL', 'bubR'):
+        return [(t, s, -.35 if kind == 'bubL' else .35)]
     if kind != 'ship':
         return [(t, s, 0.0)]
     out, step = [], int(.05 * SR)      # the ship moves from the right of the window to the left

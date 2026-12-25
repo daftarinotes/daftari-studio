@@ -462,6 +462,11 @@ def main():
         out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
         gameroom.render(a, out)
         return
+    if a.look.startswith('rings-'):    # Space Rings: the water ring toss toy (rings.py)
+        import rings
+        out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+        rings.render(a, out)
+        return
     if a.look.startswith('space-'):    # the space room: Sabri in a pixel spaceship on a navy handheld console (spaceship.py)
         import spaceship
         out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
