@@ -40,7 +40,7 @@ jobs:
         run: |
           L="${{ inputs.look }}"; echo "base=${L%-night}" >> "$GITHUB_OUTPUT"
       - name: Make the look's colours (new looks only)
-        if: ${{ !startsWith(inputs.look, 'simple-') && !startsWith(inputs.look, 'fire-') && !startsWith(inputs.look, 'cabin-') && !startsWith(inputs.look, 'calm-') && !startsWith(inputs.look, 'photo-') && !startsWith(inputs.look, 'corner-') && !startsWith(inputs.look, 'day-') && !startsWith(inputs.look, 'game-') && hashFiles(format('studio/looks/{0}/look.json', steps.n.outputs.base)) == '' }}
+        if: ${{ !startsWith(inputs.look, 'simple-') && !startsWith(inputs.look, 'fire-') && !startsWith(inputs.look, 'cabin-') && !startsWith(inputs.look, 'calm-') && !startsWith(inputs.look, 'photo-') && !startsWith(inputs.look, 'corner-') && !startsWith(inputs.look, 'day-') && !startsWith(inputs.look, 'game-') && !startsWith(inputs.look, 'space-') && hashFiles(format('studio/looks/{0}/look.json', steps.n.outputs.base)) == '' }}
         run: |
           python studio/make_look.py --look "${{ steps.n.outputs.base }}" --name "${{ inputs.look_name }}"
           git config user.name "daftari-studio"; git config user.email "actions@users.noreply.github.com"

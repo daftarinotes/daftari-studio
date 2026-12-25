@@ -130,14 +130,16 @@ def main():
 
 def join_day(a, pdir, pj):
     """The full study day: the pieces in the order it gives, with its own sound phases."""
-    import mixer
+    import mixer, spacesound
     seq, dur = pj['sequence'], pj['durations']
     tmp = Path(tempfile.mkdtemp())
     (tmp / 'list.txt').write_text(''.join(f"file '{pdir / n}.mp4'\n" for n in seq))
     total = sum(dur[n] for n in seq)
     events, rng = [], np.random.default_rng(1)
     for t, kind in pj.get('events', []):
-        if kind in ('start', 'end'):
+        if kind in spacesound.KINDS:    # the space room's soft little sounds
+            events += spacesound.events(t, kind)
+        elif kind in ('start', 'end'):
             for m, tt, g, pan in (START if kind == 'start' else END):
                 events.append((t + tt, (bell(m) * g * 10 ** (-12 / 20)).astype(np.float32), pan))
         elif kind == 'blip':      # a letter typing on the game room's screen: a tiny, quiet square-wave tick

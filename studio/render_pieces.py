@@ -462,6 +462,11 @@ def main():
         out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
         gameroom.render(a, out)
         return
+    if a.look.startswith('space-'):    # the space room: Sabri in a pixel spaceship on a navy handheld console (spaceship.py)
+        import spaceship
+        out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+        spaceship.render(a, out)
+        return
     if a.look.startswith('day-'):      # the full study day: its own pieces, order and sounds
         import fullday
         out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
