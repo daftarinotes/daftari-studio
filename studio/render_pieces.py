@@ -462,6 +462,11 @@ def main():
         out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
         gameroom.render(a, out)
         return
+    if a.look.startswith('greenhouse'):  # the greenhouse: plants grow over the whole video (greenhouse.py)
+        import greenhouse
+        out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+        greenhouse.render(a, out)
+        return
     if a.look.startswith('rings-'):    # Space Rings: the water ring toss toy (rings.py)
         import rings
         out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
