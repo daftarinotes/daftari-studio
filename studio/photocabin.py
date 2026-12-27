@@ -626,7 +626,8 @@ def render(a, out):
         CLIPS['focus'] = (HERE / f'assets/hog/side-shawl-night-{sh}.webm',) + CLIPS['focus'][1:]
     look = a.look
     if look.startswith('room-'):
-        load_room(look[5:]); look = 'photo-' + ROOM['wall'] + '-clear'
+        name, _, wall = look[5:].partition('-')       # room-r1 or room-r1-<wall> to try another wallpaper
+        load_room(name); ROOM['wall'] = wall or ROOM['wall']; look = 'photo-' + ROOM['wall'] + '-clear'
     for k in ('nookp', 'nookn', 'nook', 'hearthp', 'hearthn', 'hearth', 'shelves2', 'shelves'):
         if look.endswith('_' + k):
             DECOR['kind'] = k; look = look[:-len(k) - 1]; break
