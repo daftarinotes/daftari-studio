@@ -40,6 +40,12 @@ W, H, FPS, LOOP = 1920, 1080, rp.FPS, 8
 FL = 770                                    # where the wall meets the floor
 WIN = (230, 60, 1450, 1000)                 # the window frame on screen
 HOG_AT = (330, 330)
+HOGPOS = {}                                 # a room from a Canva layout puts her where Soaad placed her
+ROOM = {}                                   # that layout (look room-<name>), empty for the cabin
+
+
+def hp(kind):
+    return HOGPOS.get('break' if kind == 'hello' else kind, HOG_AT)
 CLIPS = {
     # clip, crop (w, h, x, y), size on screen
     'focus': (HERE / 'assets/hog/side-shawl-night.webm', (540, 720, 420, 100), (390, 520)),
@@ -305,8 +311,34 @@ def shelves_layer(wall, kind):
     return room
 
 
+def layout_layer(kind):
+    """Soaad's own room, laid out in Canva (assets/rooms/<name>/layout.json): every piece where she put it, full screen."""
+    room = wall_img(ROOM['wall']).convert('RGBA'); d = ROOM['dir']
+    for it in ROOM['items']:
+        if it.get('hog'):
+            continue
+        img = Image.open(d / it['file']).convert('RGBA')
+        w, h = max(1, round(it['width'])), max(1, round(it['height']))
+        img = img.resize((w, h), Image.LANCZOS)
+        x, y = it['left'], it['top']
+        if it.get('rotation'):                      # Canva turns clockwise about the middle
+            r = img.rotate(-it['rotation'], expand=True, resample=Image.BICUBIC)
+            x += (w - r.width) / 2; y += (h - r.height) / 2; img = r
+        if it['file'] not in ('wood-floor.png', 'rug.png'):
+            room.alpha_composite(shadow_of(img, 8, .35), (round(x) + 6, round(y) + 5))
+        room.alpha_composite(img, (round(x), round(y)))
+    for gx, gy in ROOM.get('glows', []):
+        room = add_light(room, gx, gy, 90, (255, 200, 130), 20).convert('RGBA')
+    if kind == 'focus':
+        (x, y), (sw, sh) = hp('focus'), CLIPS['focus'][2]
+        room = add_light(room, x + sw * .21, y + sh * .34, 110 * sw / 390, (255, 200, 130), 26).convert('RGBA')
+    return room
+
+
 def room_layer(wall, kind):
     """The room behind the glass, without the hedgehog."""
+    if ROOM:
+        return layout_layer(kind)
     if DECOR['kind'] in ('shelves', 'shelves2'):
         return shelves_layer(wall, kind)
     if DECOR['kind']:
@@ -328,6 +360,8 @@ def room_layer(wall, kind):
 
 def front_layer(snow, clear=False):
     """The outside: plank wall, the window frame, glass and drops. See-through where the glass is."""
+    if ROOM:
+        return Image.new('RGBA', (W, H), (0, 0, 0, 0))      # a full-screen room has no window in front
     wall = tile_planks(A / 'wood_outside.jpg', H, W).rotate(90, expand=True)
     wall = warm(ImageEnhance.Brightness(wall).enhance(.55), (140, 160, 210), .35)
     wall = add_light(wall, 840, 1040, 520, (255, 160, 80), 60).convert('RGBA')
@@ -447,7 +481,7 @@ def fire_over(idx):
 
 def build(wall, snow, tmp, clear=False):
     for kind in ('focus', 'break'):
-        r = room_layer(wall, kind); vignette(r, .42).save(tmp / f'room_{kind}.png')
+        r = room_layer(wall, kind); vignette(r, .3 if ROOM else .42).save(tmp / f'room_{kind}.png')
     front_layer(snow, clear).save(tmp / 'front.png'); grain().save(tmp / 'grain.png'); weather_frames(snow, tmp / 'weather', clear)
     if DECOR['kind'].startswith('hearth'):
         fire_frames(tmp)
@@ -468,7 +502,7 @@ def base_loop(tmp, kind, out, seconds=None):
             '-filter_complex',
             fire_over(6 if FRAME['bg'] else 5) +
             f'[1:v]setpts=(PTS-STARTPTS)/{speed},fps={FPS},crop={cw}:{ch}:{cx}:{cy},scale={sw}:{sh}:flags=lanczos[h];'
-            f'[r0][h]overlay={HOG_AT[0]}:{HOG_AT[1]}[a];[a][2:v]overlay[b];'
+            f'[r0][h]overlay={hp(kind)[0]}:{hp(kind)[1]}[a];[a][2:v]overlay[b];'
             + (f'[b][4:v]overlay[g];' + framed_filter('g', 5, 'fr') + ';[fr][3:v]overlay'      # weather on top of everything
                if FRAME['all'] else
                '[b][3:v]overlay[c];[c][4:v]overlay' + ('[g];' + framed_filter('g', 5) if FRAME['bg'] else ''))
@@ -481,7 +515,7 @@ def still(tmp, kind, at):
     rp.run(['ffmpeg', '-v', 'error', '-y', '-c:v', 'libvpx-vp9', '-i', str(clip), '-ss', str(at), '-frames:v', '1', str(f)])
     im = Image.open(tmp / f"room_{'break' if kind == 'hello' else kind}.png").convert('RGBA')
     hog = Image.open(f).convert('RGBA').crop((cx, cy, cx + cw, cy + ch)).resize(size, Image.LANCZOS)
-    im.alpha_composite(shadow_of(hog, 14, .45), (HOG_AT[0] + 18, HOG_AT[1] + 16)); im.alpha_composite(hog, HOG_AT)
+    at = hp(kind); im.alpha_composite(shadow_of(hog, 14, .45), (at[0] + 18, at[1] + 16)); im.alpha_composite(hog, at)
     im.alpha_composite(Image.open(tmp / 'front.png'))
     if not FRAME['all']: im.alpha_composite(Image.open(tmp / 'weather/f00031.png'))
     im.alpha_composite(Image.open(tmp / 'grain.png'))
@@ -546,7 +580,7 @@ def welcome_piece(tmp, out, first_focus):
             '-filter_complex',
             fire_over(8 if FRAME['bg'] else 7) +
             f'[1:v]fps={FPS},crop={cw}:{ch}:{cx}:{cy},scale={sw}:{sh}:flags=lanczos[h];'
-            f'[r0][h]overlay={HOG_AT[0]}:{HOG_AT[1]}:eof_action=repeat[a];[a][2:v]overlay[b];'
+            f'[r0][h]overlay={hp("hello")[0]}:{hp("hello")[1]}:eof_action=repeat[a];[a][2:v]overlay[b];'
             + ('[b][4:v]overlay[d];' if FRAME['all'] else '[b][3:v]overlay[c];[c][4:v]overlay[d];') +
             f'[5:v]fps={FPS}[bb];[d][bb]overlay=eof_action=pass[e0];'
             + (framed_filter('e0', 7, 'e1') + ';[e1][3:v]overlay[e];' if FRAME['all'] else
@@ -555,11 +589,40 @@ def welcome_piece(tmp, out, first_focus):
             '-t', str(WELCOME_LEN), *rp.ENC, str(out)])
 
 
+def hog_box(clip, crop, at=0.0):
+    """Where her drawing sits inside one frame of a clip (after the usual crop): the see-through box around her."""
+    cw, ch, cx, cy = crop; f = Path(tempfile.mkdtemp()) / 'h.png'
+    rp.run(['ffmpeg', '-v', 'error', '-y', '-c:v', 'libvpx-vp9', '-i', str(clip), '-ss', str(at), '-frames:v', '1', str(f)])
+    im = Image.open(f).convert('RGBA').crop((cx, cy, cx + cw, cy + ch))
+    return im.getchannel('A').point(lambda v: 255 if v > 8 else 0).getbbox()
+
+
+def load_room(name):
+    """Read a Canva room layout and work out where (and how big) Sabri goes for focus and break."""
+    d = HERE / 'assets/rooms' / name
+    ROOM.update(json.loads((d / 'layout.json').read_text())); ROOM['dir'] = d
+    hog = next(i for i in ROOM['items'] if i.get('hog'))
+    clip, crop, size = CLIPS['focus']; bb = hog_box(clip, crop)
+    s = hog['width'] / (bb[2] - bb[0])
+    CLIPS['focus'] = (clip, crop, (round(crop[0] * s), round(crop[1] * s)))
+    HOGPOS['focus'] = (round(hog['left'] - bb[0] * s), round(hog['top'] - bb[1] * s))
+    # on the sofa in the breaks: same spot, standing on the same floor line, scaled like in the cabin
+    sb = s * (441 / 712) / (390 / 540)
+    for kind in ('break', 'hello'):
+        clip, crop, _ = CLIPS[kind]; bb = hog_box(clip, crop)
+        CLIPS[kind] = (clip, crop, (round(crop[0] * sb), round(crop[1] * sb)))
+    clip, crop, _ = CLIPS['break']; bb = hog_box(clip, crop)
+    cx = hog['left'] + hog['width'] / 2; bottom = hog['top'] + hog['height']
+    HOGPOS['break'] = (round(cx - (bb[0] + bb[2]) / 2 * sb), round(bottom - bb[3] * sb))
+
+
 def render(a, out):
     sh = os.environ.get('DS_SHAWL')
     if sh and (HERE / f'assets/hog/side-shawl-night-{sh}.webm').exists():
         CLIPS['focus'] = (HERE / f'assets/hog/side-shawl-night-{sh}.webm',) + CLIPS['focus'][1:]
     look = a.look
+    if look.startswith('room-'):
+        load_room(look[5:]); look = 'photo-' + ROOM['wall'] + '-clear'
     for k in ('nookp', 'nookn', 'nook', 'hearthp', 'hearthn', 'hearth', 'shelves2', 'shelves'):
         if look.endswith('_' + k):
             DECOR['kind'] = k; look = look[:-len(k) - 1]; break

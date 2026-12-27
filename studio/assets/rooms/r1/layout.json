@@ -1,0 +1,271 @@
+{
+"name": "R1",
+"wall": "blush-roses",
+"items": [
+{
+"file": "wood-floor.png",
+"top": 774,
+"left": 0,
+"width": 1920,
+"height": 310,
+"rotation": 0
+},
+{
+"file": "rug.png",
+"top": 806,
+"left": 165.13,
+"width": 956.87,
+"height": 173.43,
+"rotation": 0
+},
+{
+"file": "shelf-long.png",
+"top": 205,
+"left": 318,
+"width": 474,
+"height": 47,
+"rotation": 0
+},
+{
+"file": "shelf-long.png",
+"top": 350.5,
+"left": 318,
+"width": 474,
+"height": 47,
+"rotation": 0
+},
+{
+"file": "shelf-long.png",
+"top": 205,
+"left": 888,
+"width": 484,
+"height": 48,
+"rotation": 0
+},
+{
+"file": "shelf-long.png",
+"top": 367,
+"left": 880,
+"width": 484,
+"height": 48,
+"rotation": 0
+},
+{
+"file": "shelf-long.png",
+"top": 497,
+"left": 880,
+"width": 484,
+"height": 48,
+"rotation": 0
+},
+{
+"file": "shelf-long.png",
+"top": 627,
+"left": 880,
+"width": 484,
+"height": 48,
+"rotation": 0
+},
+{
+"file": "kilim-pillows.png",
+"top": 631.52,
+"left": 1400.87,
+"width": 457.91,
+"height": 296.04,
+"rotation": 0
+},
+{
+"hog": true,
+"top": 462,
+"left": 326,
+"width": 367,
+"height": 480
+},
+{
+"file": "shelf-long.png",
+"top": 200,
+"left": 1436,
+"width": 484,
+"height": 48,
+"rotation": 0
+},
+{
+"file": "shelf-long.png",
+"top": 362,
+"left": 1428,
+"width": 484,
+"height": 48,
+"rotation": 0
+},
+{
+"file": "shelf-long.png",
+"top": 559.96,
+"left": 1428,
+"width": 484,
+"height": 48,
+"rotation": 0
+},
+{
+"file": "teapots_23.png",
+"top": 61.89,
+"left": 311.33,
+"width": 203.18,
+"height": 149,
+"rotation": 0
+},
+{
+"file": "cups_03.png",
+"top": 101.43,
+"left": 582.4,
+"width": 168.08,
+"height": 108.93,
+"rotation": -13.94
+},
+{
+"file": "clocks_04.png",
+"top": 78.47,
+"left": 893.5,
+"width": 133,
+"height": 132.42,
+"rotation": 0
+},
+{
+"file": "clocks_12.png",
+"top": 226.89,
+"left": 1754.14,
+"width": 115.73,
+"height": 143.11,
+"rotation": 0
+},
+{
+"file": "decor_04.png",
+"top": 226.89,
+"left": 1213.69,
+"width": 158.31,
+"height": 158.31,
+"rotation": 0
+},
+{
+"file": "decor_01.png",
+"top": 43.58,
+"left": 1147.73,
+"width": 167.04,
+"height": 161.42,
+"rotation": 0
+},
+{
+"file": "decor_08.png",
+"top": 534.96,
+"left": 960,
+"width": 109.5,
+"height": 98,
+"rotation": 0
+},
+{
+"file": "books-old-leather.png",
+"top": 222.89,
+"left": 903.69,
+"width": 162.14,
+"height": 151.11,
+"rotation": 0
+},
+{
+"file": "books-old-leather.png",
+"top": -0.7,
+"left": 1678,
+"width": 215.35,
+"height": 200.7,
+"rotation": 0
+},
+{
+"file": "green-desk-lamp.png",
+"top": 17.6,
+"left": 1456.7,
+"width": 136.59,
+"height": 193.29,
+"rotation": 0
+},
+{
+"file": "big-radio.png",
+"top": 419.19,
+"left": 1466.29,
+"width": 215.58,
+"height": 155.63,
+"rotation": -7.83
+},
+{
+"file": "grandfather-clock.png",
+"top": 124.29,
+"left": 3.74,
+"width": 208.52,
+"height": 695.07,
+"rotation": 0
+},
+{
+"file": "books-classics.png",
+"top": 222.89,
+"left": 482.76,
+"width": 152.75,
+"height": 130.6,
+"rotation": 0
+},
+{
+"file": "kettle_00.png",
+"top": 226.89,
+"left": 1525,
+"width": 140.11,
+"height": 140.11,
+"rotation": 0
+},
+{
+"file": "cups_15.png",
+"top": 418.19,
+"left": 1735.25,
+"width": 153.5,
+"height": 155.12,
+"rotation": -6.5
+},
+{
+"file": "decor_05.png",
+"top": 503.51,
+"left": 1183.5,
+"width": 133.12,
+"height": 136.08,
+"rotation": 0
+},
+{
+"file": "decor_06.png",
+"top": 228.5,
+"left": 318,
+"width": 126.88,
+"height": 134.48,
+"rotation": 0
+},
+{
+"file": "vintage1_07.png",
+"top": 380.05,
+"left": 1044.72,
+"width": 170.57,
+"height": 123.46,
+"rotation": 0
+},
+{
+"file": "vintage1_03.png",
+"top": 232.72,
+"left": 691.04,
+"width": 100.96,
+"height": 117.79,
+"rotation": 0
+}
+],
+"glows": [
+[
+1525,
+110
+],
+[
+1600,
+300
+]
+]
+}
