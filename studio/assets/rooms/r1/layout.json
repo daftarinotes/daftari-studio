@@ -8,15 +8,17 @@
 "left": 0,
 "width": 1920,
 "height": 310,
-"rotation": 0
+"rotation": 0,
+"flip": false
 },
 {
 "file": "rug.png",
 "top": 806,
-"left": 165.13,
-"width": 956.87,
-"height": 173.43,
-"rotation": 0
+"left": 165.1298841769954,
+"width": 956.8701158230045,
+"height": 173.43270849291957,
+"rotation": 0,
+"flip": false
 },
 {
 "file": "shelf-long.png",
@@ -24,15 +26,17 @@
 "left": 318,
 "width": 474,
 "height": 47,
-"rotation": 0
+"rotation": 0,
+"flip": false
 },
 {
 "file": "shelf-long.png",
-"top": 350.5,
+"top": 350.5022621165632,
 "left": 318,
 "width": 474,
 "height": 47,
-"rotation": 0
+"rotation": 0,
+"flip": false
 },
 {
 "file": "shelf-long.png",
@@ -40,7 +44,8 @@
 "left": 888,
 "width": 484,
 "height": 48,
-"rotation": 0
+"rotation": 0,
+"flip": false
 },
 {
 "file": "shelf-long.png",
@@ -48,7 +53,8 @@
 "left": 880,
 "width": 484,
 "height": 48,
-"rotation": 0
+"rotation": 0,
+"flip": false
 },
 {
 "file": "shelf-long.png",
@@ -56,7 +62,8 @@
 "left": 880,
 "width": 484,
 "height": 48,
-"rotation": 0
+"rotation": 0,
+"flip": false
 },
 {
 "file": "shelf-long.png",
@@ -64,20 +71,22 @@
 "left": 880,
 "width": 484,
 "height": 48,
-"rotation": 0
+"rotation": 0,
+"flip": false
 },
 {
 "file": "kilim-pillows.png",
-"top": 631.52,
-"left": 1400.87,
-"width": 457.91,
-"height": 296.04,
-"rotation": 0
+"top": 631.5212309493238,
+"left": 1400.868411386572,
+"width": 457.91065555279783,
+"height": 296.04456335739025,
+"rotation": 0,
+"flip": false
 },
 {
 "hog": true,
-"top": 462,
-"left": 326,
+"top": 449,
+"left": 373,
 "width": 367,
 "height": 480
 },
@@ -87,7 +96,8 @@
 "left": 1436,
 "width": 484,
 "height": 48,
-"rotation": 0
+"rotation": 0,
+"flip": false
 },
 {
 "file": "shelf-long.png",
@@ -95,177 +105,199 @@
 "left": 1428,
 "width": 484,
 "height": 48,
-"rotation": 0
+"rotation": 0,
+"flip": false
 },
 {
 "file": "shelf-long.png",
-"top": 559.96,
+"top": 559.9554366426097,
 "left": 1428,
 "width": 484,
 "height": 48,
-"rotation": 0
+"rotation": 0,
+"flip": false
 },
 {
 "file": "teapots_23.png",
-"top": 61.89,
-"left": 311.33,
-"width": 203.18,
+"top": 61.89002847565871,
+"left": 311.3251201828882,
+"width": 203.1818181818182,
 "height": 149,
-"rotation": 0
+"rotation": 0,
+"flip": false
 },
 {
 "file": "cups_03.png",
-"top": 101.43,
-"left": 582.4,
-"width": 168.08,
-"height": 108.93,
-"rotation": -13.94
+"top": 101.42594424426204,
+"left": 582.399596337941,
+"width": 168.08397409006915,
+"height": 108.93247101307618,
+"rotation": -13.939584685447782,
+"flip": false
 },
 {
 "file": "clocks_04.png",
-"top": 78.47,
+"top": 78.4657860514162,
 "left": 893.5,
-"width": 133,
-"height": 132.42,
-"rotation": 0
+"width": 133.00000000000009,
+"height": 132.42424242424252,
+"rotation": 0,
+"flip": false
 },
 {
 "file": "clocks_12.png",
-"top": 226.89,
-"left": 1754.14,
-"width": 115.73,
-"height": 143.11,
-"rotation": 0
+"top": 226.8945527087851,
+"left": 1754.1356234865957,
+"width": 115.72875302680855,
+"height": 143.1054472912149,
+"rotation": 0,
+"flip": false
 },
 {
 "file": "decor_04.png",
-"top": 226.89,
-"left": 1213.69,
-"width": 158.31,
-"height": 158.31,
-"rotation": 0
+"top": 226.89455270878514,
+"left": 1213.6888512317269,
+"width": 158.31114876827309,
+"height": 158.31114876827309,
+"rotation": 0,
+"flip": false
 },
 {
 "file": "decor_01.png",
-"top": 43.58,
-"left": 1147.73,
-"width": 167.04,
-"height": 161.42,
-"rotation": 0
+"top": 43.57563251387205,
+"left": 1147.7304359528296,
+"width": 167.03912809434104,
+"height": 161.4243674861279,
+"rotation": 0,
+"flip": false
 },
 {
 "file": "decor_08.png",
-"top": 534.96,
+"top": 534.9554366426097,
 "left": 960,
-"width": 109.5,
-"height": 98,
-"rotation": 0
+"width": 109.50434782608704,
+"height": 98.00000000000007,
+"rotation": 0,
+"flip": false
 },
 {
 "file": "books-old-leather.png",
-"top": 222.89,
-"left": 903.69,
-"width": 162.14,
-"height": 151.11,
-"rotation": 0
+"top": 222.89229059222188,
+"left": 903.6865459378201,
+"width": 162.14339801659483,
+"height": 151.10997152434135,
+"rotation": 0,
+"flip": false
 },
 {
 "file": "books-old-leather.png",
-"top": -0.7,
+"top": -0.6955187381724386,
 "left": 1678,
-"width": 215.35,
-"height": 200.7,
-"rotation": 0
+"width": 215.3494772492136,
+"height": 200.69551873817244,
+"rotation": 0,
+"flip": false
 },
 {
 "file": "green-desk-lamp.png",
-"top": 17.6,
-"left": 1456.7,
-"width": 136.59,
-"height": 193.29,
-"rotation": 0
+"top": 17.597857954905862,
+"left": 1456.7034330826673,
+"width": 136.59313383466537,
+"height": 193.29217052075285,
+"rotation": 0,
+"flip": false
 },
 {
 "file": "big-radio.png",
-"top": 419.19,
-"left": 1466.29,
-"width": 215.58,
-"height": 155.63,
-"rotation": -7.83
-},
-{
-"file": "grandfather-clock.png",
-"top": 124.29,
-"left": 3.74,
-"width": 208.52,
-"height": 695.07,
-"rotation": 0
+"top": 419.1860874642938,
+"left": 1466.2943740812605,
+"width": 215.58280686121876,
+"height": 155.62782507141236,
+"rotation": -7.825404154225806,
+"flip": false
 },
 {
 "file": "books-classics.png",
-"top": 222.89,
-"left": 482.76,
-"width": 152.75,
-"height": 130.6,
-"rotation": 0
+"top": 222.8922905922219,
+"left": 482.7600765511845,
+"width": 152.74686181352197,
+"height": 130.60308598848476,
+"rotation": 0,
+"flip": false
 },
 {
 "file": "kettle_00.png",
-"top": 226.89,
-"left": 1525,
-"width": 140.11,
-"height": 140.11,
-"rotation": 0
+"top": 226.8945527087851,
+"left": 1524.9999999999998,
+"width": 140.10544729121497,
+"height": 140.10544729121497,
+"rotation": 0,
+"flip": false
 },
 {
 "file": "cups_15.png",
-"top": 418.19,
-"left": 1735.25,
-"width": 153.5,
-"height": 155.12,
-"rotation": -6.5
+"top": 418.1867096181152,
+"left": 1735.248537019556,
+"width": 153.50292596088872,
+"height": 155.12443574216573,
+"rotation": -6.4972646704530606,
+"flip": false
 },
 {
 "file": "decor_05.png",
-"top": 503.51,
-"left": 1183.5,
-"width": 133.12,
-"height": 136.08,
-"rotation": 0
+"top": 503.511989514762,
+"left": 1183.504347826087,
+"width": 133.12187831540763,
+"height": 136.08014227797221,
+"rotation": 0,
+"flip": false
 },
 {
 "file": "decor_06.png",
 "top": 228.5,
 "left": 318,
-"width": 126.88,
-"height": 134.48,
-"rotation": 0
+"width": 126.88316676595117,
+"height": 134.48446247082381,
+"rotation": 0,
+"flip": false
 },
 {
 "file": "vintage1_07.png",
-"top": 380.05,
-"left": 1044.72,
-"width": 170.57,
-"height": 123.46,
-"rotation": 0
+"top": 380.0530522013444,
+"left": 1044.7158656716524,
+"width": 170.5682686566952,
+"height": 123.45893731341748,
+"rotation": 0,
+"flip": false
 },
 {
 "file": "vintage1_03.png",
-"top": 232.72,
-"left": 691.04,
-"width": 100.96,
-"height": 117.79,
-"rotation": 0
+"top": 232.7151429429177,
+"left": 691.0396121368753,
+"width": 100.96038786312471,
+"height": 117.78711917364551,
+"rotation": 0,
+"flip": false
+},
+{
+"file": "decor_10.png",
+"top": 82.7843595016003,
+"left": 87.97397573259553,
+"width": 159.35114445029274,
+"height": 198.1122336409045,
+"rotation": 0,
+"flip": false
 }
 ],
 "glows": [
 [
-1525,
-110
-],
-[
-1600,
-300
+1520,
+105
 ]
+],
+"timer": [
+182,
+539,
+316
 ]
 }

@@ -320,6 +320,8 @@ def layout_layer(kind):
         img = Image.open(d / it['file']).convert('RGBA')
         w, h = max(1, round(it['width'])), max(1, round(it['height']))
         img = img.resize((w, h), Image.LANCZOS)
+        if it.get('flip'):
+            img = ImageOps.mirror(img)
         x, y = it['left'], it['top']
         if it.get('rotation'):                      # Canva turns clockwise about the middle
             r = img.rotate(-it['rotation'], expand=True, resample=Image.BICUBIC)
@@ -601,6 +603,8 @@ def load_room(name):
     """Read a Canva room layout and work out where (and how big) Sabri goes for focus and break."""
     d = HERE / 'assets/rooms' / name
     ROOM.update(json.loads((d / 'layout.json').read_text())); ROOM['dir'] = d
+    if ROOM.get('timer'):                     # the round timer goes where Soaad put it in Canva
+        cabin.RING = tuple(ROOM['timer'])
     hog = next(i for i in ROOM['items'] if i.get('hog'))
     clip, crop, size = CLIPS['focus']; bb = hog_box(clip, crop)
     s = hog['width'] / (bb[2] - bb[0])
