@@ -15,7 +15,7 @@ Look names: photo-<wall>-<rain|snow|clear>  (clear: a calm night, no rain or sno
   <wall> is a colour from simple/palettes.json (painted as a muted, matte
   wall) or a plaid look folder (used as wallpaper).
   add _nook (knit pennants), _nookp (patchwork fabric garland) or _nookn (no garland) at the very end for the reading nook
-  (and _hearth, _hearthp, _hearthn for the fireplace room)
+  (and _hearth, _hearthp, _hearthn for the fireplace room, _shelves for walls full of shelves of knick-knacks)
   decor (Soaad, 23 Dec): wood panelling on the lower wall, a garland across the top of each pane, and a
   big pile of kilim pillows on the floor on the right instead of the lamp and bookshelf.
   Example: photo-green-plaid-snow_on_pine_all_nook
@@ -216,8 +216,71 @@ def nook_layer(wall, kind):
     return room
 
 
+K = A / 'knick'                               # knick-knacks cut from Soaad's photos (26 Dec)
+# the wall shelves: (left x, right x, shelf y) and what stands on each, left to right as (cutout, height)
+SHELVES = [
+    (318, 792, 205, [('teapots_07', 58), ('clocks_03', 66), ('cups_12', 36), ('teapots_02', 62), ('decor_08', 46), ('teapots_21', 58)]),
+    (318, 792, 330, [('vintage1_01', 78), ('cups_03', 38), ('teapots_00', 66), ('lamps_03', 92), ('clocks_09', 52)]),
+    (888, 1372, 205, [('teapots_10', 58), ('teapots_13', 64), ('clocks_05', 58), ('teapots_15', 54), ('cups_02', 36), ('teapots_27', 52)]),
+    (888, 1372, 335, [('vintage1_06', 76), ('decor_12', 92), ('teapots_23', 64), ('cups_15', 66)]),
+    (888, 1372, 465, [('vintage1_04', 68), ('decor_00', 88), ('teapots_25', 66), ('cups_00', 38), ('lamps_09', 98)]),
+    (888, 1372, 595, [('vintage1_02', 54), ('decor_03', 78), ('teapots_20', 62), ('teapots_18', 58), ('clocks_11', 70)]),
+]
+
+
+def knick(room, name, x, y, h, shadow=.4, top=False):
+    img = Image.open(K / (name + '.png')).convert('RGBA'); s = h / img.height
+    img = img.resize((max(1, int(img.width * s)), max(1, int(img.height * s))), Image.LANCZOS)
+    rgb = warm(ImageEnhance.Brightness(ImageEnhance.Color(img.convert('RGB')).enhance(.82)).enhance(.82), (255, 200, 140), .22).convert('RGBA')
+    rgb.putalpha(img.getchannel('A'))
+    px, py = int(x - img.width / 2), int(y if top else y - img.height)
+    if shadow:
+        room.alpha_composite(shadow_of(img, 6, shadow), (px + 6, py + 4))
+    room.alpha_composite(rgb, (px, py))
+    return img.width
+
+
+def shelf_board(x0, x1):
+    """an oak wall shelf cut from the floor photo, with a dark underside and two brackets"""
+    wood = Image.open(A / 'floor.jpg').convert('RGB')
+    board = ImageEnhance.Brightness(wood.crop((0, 0, x1 - x0, 20)).resize((x1 - x0, 18))).enhance(.85).convert('RGBA')
+    d = ImageDraw.Draw(board); d.rectangle((0, 13, x1 - x0, 18), fill=(40, 24, 14, 255)); d.line((0, 0, x1 - x0, 0), fill=(150, 110, 70, 255), width=2)
+    return board
+
+
+def shelves_layer(wall, kind):
+    """Soaad, 26 Dec: the classic cabin, but the walls are full of shelves of teapots, clocks and other knick-knacks."""
+    room = wall_img(wall).convert('RGBA')
+    fl = tile_planks(A / 'floor.jpg', H, W).rotate(90, expand=True).resize((W, 900))
+    fl = ImageEnhance.Brightness(fl).enhance(.62)
+    fl = fl.transform((W, H - FL), Image.QUAD, (300, 0, -500, 900, W + 500, 900, W - 300, 0), Image.BICUBIC)
+    room.paste(fl, (0, FL)); room.alpha_composite(Image.new('RGBA', (W, 16), (30, 18, 10, 255)), (0, FL - 10))
+    for x0, x1, y, items in SHELVES:
+        b = shelf_board(x0, x1)
+        room.alpha_composite(shadow_of(b, 10, .45), (x0 + 6, y + 8)); room.alpha_composite(b, (x0, y))
+        for bx in (x0 + 40, x1 - 40):
+            room.alpha_composite(Image.new('RGBA', (10, 30), (45, 28, 16, 255)), (bx - 5, y + 16))
+        widths = []
+        for name, h in items:                     # spread the pieces evenly along the shelf
+            im = Image.open(K / (name + '.png')); widths.append(im.width * h / im.height)
+        gap = max(4, ((x1 - x0 - 30) - sum(widths)) / (len(items) + 1)); x = x0 + 15 + gap
+        for (name, h), w in zip(items, widths):
+            knick(room, name, x + w / 2, y + 2, h); x += w + gap
+    put(room, 'rug.png', 560, 910, w=640, shadow=0)
+    knick(room, 'vintage1_07', 1250, 812, 210)
+    knick(room, 'teapots_22', 955, 800, 62); knick(room, 'lamps_04', 1085, 802, 104)
+    for lx, ly, r in ((622, 285, 70), (1310, 420, 80), (1085, 720, 60)):      # oil lamps and lanterns glow softly
+        room = add_light(room, lx, ly, r, (255, 190, 120), 16).convert('RGBA')
+    room = add_light(room, 1130, 330, 220, (255, 200, 130), 14).convert('RGBA')
+    if kind == 'focus':
+        room = add_light(room, HOG_AT[0] + 83, HOG_AT[1] + 175, 110, (255, 200, 130), 26)
+    return room
+
+
 def room_layer(wall, kind):
     """The room behind the glass, without the hedgehog."""
+    if DECOR['kind'] == 'shelves':
+        return shelves_layer(wall, kind)
     if DECOR['kind']:
         return nook_layer(wall, kind)
     room = wall_img(wall).convert('RGBA')
@@ -469,7 +532,7 @@ def render(a, out):
     if sh and (HERE / f'assets/hog/side-shawl-night-{sh}.webm').exists():
         CLIPS['focus'] = (HERE / f'assets/hog/side-shawl-night-{sh}.webm',) + CLIPS['focus'][1:]
     look = a.look
-    for k in ('nookp', 'nookn', 'nook', 'hearthp', 'hearthn', 'hearth'):
+    for k in ('nookp', 'nookn', 'nook', 'hearthp', 'hearthn', 'hearth', 'shelves'):
         if look.endswith('_' + k):
             DECOR['kind'] = k; look = look[:-len(k) - 1]; break
     look, _, on = look.partition('_on_')
