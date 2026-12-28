@@ -15,7 +15,7 @@ R1 = HERE / 'assets/rooms/r1'; SH = HERE / 'assets/shorts'
 INK, RED, SOFT, GOLD = (92, 52, 34), (184, 92, 84), (130, 100, 80), (255, 214, 120)
 FLOOR = 1520
 SHELF = (110, 980, 800)            # x0, x1, y of the empty shelf
-T0, STEP = 3.2, 6.6                 # first habit, seconds per habit
+T0, STEP = 2.4, 4.4                 # first habit, seconds per habit
 LEN = T0 + 5 * STEP + 5.0
 HABITS = [('a fixed study slot', 'same time, same place, every day'),
           ('top 3 a day', 'only three tasks. finish them first'),
@@ -75,20 +75,20 @@ def clock():
 def plan():
     items = []
     t = T0
-    items.append(dict(img=clock(), at=(560, 470), t=t, frm=(-260, 200), kind='clock'))
+    items.append(dict(img=clock(), at=(560, 470), t=t, frm=(560, 300), kind='clock'))
     t += STEP
     for k, col in enumerate(((255, 226, 120, 255), (255, 186, 170, 255), (190, 226, 170, 255))):
-        items.append(dict(img=sticky(k + 1, col), at=(600 + k * 150, 1000 + (k % 2) * 24), t=t + k * .55, frm=(W + 200, 300 + k * 80), kind='note', rot=(-6, 4, -3)[k]))
+        items.append(dict(img=sticky(k + 1, col), at=(600 + k * 150, 1000 + (k % 2) * 24), t=t + k * .3, frm=(600 + k * 150, 820), kind='note', rot=(-6, 4, -3)[k]))
     t += STEP
-    items.append(dict(img=calendar(False), img2=calendar(True), at=(140, SHELF[2] - 270), t=t, frm=(W / 2, -320), kind='cal'))
+    items.append(dict(img=calendar(False), img2=calendar(True), at=(140, SHELF[2] - 270), t=t, frm=(140, 560), kind='cal'))
     t += STEP
-    items.append(dict(img=notebook(), at=(470, SHELF[2] - 240), t=t, frm=(W + 260, 500), kind='book'))
+    items.append(dict(img=notebook(), at=(470, SHELF[2] - 240), t=t, frm=(470, 580), kind='book'))
     t += STEP
-    items.append(dict(img=load(SH / 'lantern.png', 300), at=(760, SHELF[2] - 300), t=t, frm=(W / 2, -380), kind='lamp'))
+    items.append(dict(img=load(SH / 'lantern.png', 300), at=(760, SHELF[2] - 300), t=t, frm=(760, 520), kind='lamp'))
     return items
 
 
-FLY = 1.25
+FLY = .6
 
 
 def where(it, t):
@@ -97,12 +97,12 @@ def where(it, t):
     if u < 0: return None
     x1, y1 = it['at']; x0, y0 = it['frm']
     if u >= 1:
-        bounce = math.sin(min(1, (u - 1) * FLY / .45) * math.pi) * 14 * max(0, 1 - (u - 1) * FLY / .45)
+        bounce = math.sin(min(1, (u - 1) * FLY / .45) * math.pi) * 5 * max(0, 1 - (u - 1) * FLY / .45)
         return x1, y1 - bounce, it.get('rot', 0), 1.0
-    e = back(u, 1.3)
-    cx = x0 + (x1 - x0) * e + math.sin(u * math.pi) * 90           # a loop-y, magic path
-    cy = y0 + (y1 - y0) * e - math.sin(u * math.pi) * 160
-    return cx, cy, it.get('rot', 0) + (1 - u) * 40, .6 + .4 * u
+    e = 1 - (1 - u) ** 3
+    cx = x0 + (x1 - x0) * e + math.sin(u * math.pi) * 25           # a loop-y, magic path
+    cy = y0 + (y1 - y0) * e - math.sin(u * math.pi) * 40
+    return cx, cy, it.get('rot', 0) + (1 - u) * 8, .85 + .15 * u
 
 
 random.seed(3)
@@ -113,23 +113,23 @@ def sparkles(d, t, items):
     """Gold dust following each flying thing, and a burst when it lands."""
     for it in items:
         dt = t - it['t']
-        if dt < 0 or dt > FLY + 1.6: continue
+        if dt < 0 or dt > FLY + 1.0: continue
         w, h = it['img'].size
-        for k in range(26):                                   # the trail
+        for k in range(10):                                   # the trail
             tt = t - k * .035
             p = where(it, tt)
             if not p or (tt - it['t']) > FLY: continue
-            a = 1 - k / 26; r = 9 * a
+            a = (1 - k / 10) * .6; r = 6 * a
             x = p[0] + w / 2 + math.sin(k * 1.7 + t * 9) * 18; y = p[1] + h / 2 + math.cos(k * 2.3) * 18
             d.ellipse((x - r, y - r, x + r, y + r), fill=GOLD + (int(200 * a),))
         land = dt - FLY                                         # the burst
-        if 0 <= land <= 1.4:
+        if 0 <= land <= .9:
             rnd = random.Random(int(it['t'] * 100))
-            for k in range(28):
-                ang = rnd.uniform(0, 6.28); sp_ = rnd.uniform(120, 340); life = rnd.uniform(.6, 1.4)
+            for k in range(12):
+                ang = rnd.uniform(0, 6.28); sp_ = rnd.uniform(50, 130); life = rnd.uniform(.4, .8)
                 if land > life: continue
                 q = land / life; x = it['at'][0] + w / 2 + math.cos(ang) * sp_ * q; y = it['at'][1] + h / 2 + math.sin(ang) * sp_ * q - 60 * q
-                r = (1 - q) * rnd.uniform(5, 11)
+                r = (1 - q) * rnd.uniform(3, 6)
                 c = rnd.choice((GOLD, (255, 246, 220), (255, 190, 200)))
                 if k % 3 == 0:                                  # little four-point stars
                     d.line((x - r * 2, y, x + r * 2, y), fill=c + (int(255 * (1 - q)),), width=3)
@@ -146,7 +146,7 @@ def caption(im, t):
         d.text((W / 2, 170), 'your 2027 study reset', font=font(True, 70), fill=INK + (int(255 * a),), anchor='mm')
         d.text((W / 2, 260), '5 habits, one by one \u2728' if False else '5 habits, one by one', font=font(False, 46), fill=RED + (int(255 * a),), anchor='mm')
         return
-    k = min(4, int((t - T0) // STEP)); lt = (t - T0) - k * STEP - .5
+    k = min(4, int((t - T0) // STEP)); lt = (t - T0) - k * STEP - .2
     if t > T0 + 5 * STEP:                                   # the ending
         a = ease((t - T0 - 5 * STEP) / .6)
         box = (70, 90, W - 70, 380)
@@ -156,7 +156,7 @@ def caption(im, t):
         d.text((W / 2, 325), '3 hour study with me on my channel', font=font(False, 36), fill=SOFT + (int(255 * a),), anchor='mm')
         return
     if lt < 0: return
-    a = ease(lt / .45); off = (1 - a) * -60
+    a = ease(lt / .3); off = (1 - a) * -20
     title, why = HABITS[k]
     box = (70, 90 + off, W - 70, 360 + off)
     d.rounded_rectangle(box, 34, fill=(250, 242, 228, int(245 * a)), outline=(196, 150, 90, int(255 * a)), width=5)
@@ -196,6 +196,9 @@ def overlay(t, items):
         if s != 1: img = img.resize((max(1, int(img.width * s)), max(1, int(img.height * s))), Image.LANCZOS)
         if rot: img = img.rotate(-rot, expand=True, resample=Image.BICUBIC)
         landed = t >= it['t'] + FLY
+        if not landed:                                      # fade in gently while it floats over
+            fa = min(1., (t - it['t']) / (FLY * .5))
+            img = img.copy(); img.putalpha(img.getchannel('A').point(lambda v: int(v * fa)))
         if landed: im.alpha_composite(shadowed(img), (int(x) + 8, int(y) + 8))
         im.alpha_composite(img, (int(x), int(y)))
     sparkles(d, t, items)
@@ -241,21 +244,21 @@ def audio(items, out):
         m = int(1.6 * sr); t_ = np.arange(m) / sr; sig = np.zeros(m)
         for k, f in enumerate((base, base * 1.26, base * 1.5, base * 2)):         # a little magic arpeggio
             s = int(k * .07 * sr); tt = t_[:m - s]
-            sig[s:] += np.sin(2 * np.pi * f * tt) * np.exp(-tt * 3.2) * .11
-        for _ in range(10):                                                          # and glints
+            sig[s:] += np.sin(2 * np.pi * f * tt) * np.exp(-tt * 3.2) * .06
+        for _ in range(4):                                                          # and glints
             s = rng.integers(0, int(.9 * sr)); f = rng.uniform(2500, 4500); tt = t_[:int(.12 * sr)]
-            seg = np.sin(2 * np.pi * f * tt) * np.exp(-tt * 40) * .05; sig[s:s + len(seg)] += seg[:m - s]
+            seg = np.sin(2 * np.pi * f * tt) * np.exp(-tt * 40) * .02; sig[s:s + len(seg)] += seg[:m - s]
         return sig
-    def thud(f=110, g=.35):
+    def thud(f=110, g=.18):
         m = int(.35 * sr); t_ = np.arange(m) / sr
         return (np.sin(2 * np.pi * f * t_) * np.exp(-t_ * 18) + rng.normal(0, 1, m) * np.exp(-t_ * 60) * .3) * g
     def flip():
         m = int(.28 * sr); nz = rng.normal(0, 1, m); nz = np.convolve(nz, np.ones(14) / 14, 'same')
         return nz * np.sin(np.linspace(0, np.pi, m)) ** 2 * .35
     def pop():
-        m = int(.12 * sr); t_ = np.arange(m) / sr; return np.sin(2 * np.pi * (600 + 900 * t_ / .12) * t_) * np.exp(-t_ * 30) * .2
+        m = int(.12 * sr); t_ = np.arange(m) / sr; return np.sin(2 * np.pi * (600 + 900 * t_ / .12) * t_) * np.exp(-t_ * 30) * .1
     for i, it in enumerate(items):
-        put(it['t'] - .1, whoosh(1.0 if it['kind'] != 'note' else .7))
+        put(it['t'] - .05, whoosh(.6) * .35)
         land = it['t'] + FLY
         put(land, {'clock': thud(140), 'note': pop(), 'cal': thud(180, .2), 'book': thud(95, .4), 'lamp': thud(120, .3)}[it['kind']])
         if it['kind'] != 'note' or i == 3: put(land + .05, chime(880 + 110 * (i % 4)))
