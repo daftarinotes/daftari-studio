@@ -152,7 +152,7 @@ def caption(im, t):
         box = (70, 90, W - 70, 380)
         d.rounded_rectangle(box, 34, fill=(250, 242, 228, int(245 * a)), outline=RED + (int(255 * a),), width=5)
         d.text((W / 2, 175), 'your study setup is ready', font=font(True, 58), fill=INK + (int(255 * a),), anchor='mm')
-        d.text((W / 2, 255), 'save this for Jan 4  \u00b7  which one first?', font=font(False, 40), fill=RED + (int(255 * a),), anchor='mm')
+        d.text((W / 2, 255), 'save this for Jan 1  \u00b7  which one first?', font=font(False, 40), fill=RED + (int(255 * a),), anchor='mm')
         d.text((W / 2, 325), '3 hour study with me on my channel', font=font(False, 36), fill=SOFT + (int(255 * a),), anchor='mm')
         return
     if lt < 0: return
