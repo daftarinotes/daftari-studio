@@ -232,8 +232,8 @@ def audio(items, out):
     def load_s(name, g):
         raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(HERE / 'assets/sound' / name), '-t', str(LEN), '-ac', '1', '-ar', str(sr), '-f', 's16le', '-'], capture_output=True).stdout
         a = np.frombuffer(raw, np.int16).astype(np.float32) / 32768; return np.pad(a, (0, max(0, n - len(a))))[:n] * g
-    mix = load_s('rain.m4a', 1) * .5 + load_s('fireplace.m4a', 1) * .4 + load_s('brown.m4a', 1) * .2
-    mix *= .09 / max(1e-6, np.sqrt((mix ** 2).mean()))           # a steady, audible bed
+    mix = load_s('rain.m4a', 1) * .3 + load_s('fireplace.m4a', 1) * .45 + load_s('brown.m4a', 1) * .25
+    mix *= .035 / max(1e-6, np.sqrt((mix ** 2).mean()))           # a steady, audible bed
     fx = np.zeros(n)
     def put(at, sig):
         s = int(at * sr); e = min(n, s + len(sig)); fx[s:e] += sig[:e - s]
@@ -269,7 +269,7 @@ def audio(items, out):
             m = int(1.2 * sr); nz = rng.normal(0, 1, m); nz = np.convolve(nz, np.ones(30) / 30, 'same')
             put(land + .5, nz * np.linspace(1, 0, m) * .08)                        # the wick catching
     put(.3, chime(784) * .6); put(T0 + 5 * STEP, chime(660) * .6)
-    mix = mix + fx * .45
+    mix = mix + fx * .2
     fade = np.ones(n); a, b = int(.5 * sr), int(2.2 * sr); fade[:a] = np.linspace(0, 1, a); fade[-b:] = np.linspace(1, 0, b)
     mix = np.clip(mix * fade, -1, 1)
     with wave.open(str(out), 'wb') as w:
