@@ -15,7 +15,7 @@ R1 = HERE / 'assets/rooms/r1'; SH = HERE / 'assets/shorts'
 INK, RED, SOFT, GOLD = (92, 52, 34), (184, 92, 84), (130, 100, 80), (255, 214, 120)
 FLOOR = 1520
 SHELF = (110, 980, 800)            # x0, x1, y of the empty shelf
-T0, STEP = 2.4, 4.4                 # first habit, seconds per habit
+T0, STEP = 2.0, 3.6                 # first habit, seconds per habit
 LEN = T0 + 5 * STEP + 5.0
 HABITS = [('a fixed study slot', 'same time, same place, every day'),
           ('top 3 a day', 'only three tasks. finish them first'),
@@ -78,7 +78,7 @@ def plan():
     items.append(dict(img=clock(), at=(560, 470), t=t, frm=(560, 300), kind='clock'))
     t += STEP
     for k, col in enumerate(((255, 226, 120, 255), (255, 186, 170, 255), (190, 226, 170, 255))):
-        items.append(dict(img=sticky(k + 1, col), at=(600 + k * 150, 1000 + (k % 2) * 24), t=t + k * .3, frm=(600 + k * 150, 820), kind='note', rot=(-6, 4, -3)[k]))
+        items.append(dict(img=sticky(k + 1, col), at=(600 + k * 150, 1000 + (k % 2) * 24), t=t + k * .22, frm=(600 + k * 150, 820), kind='note', rot=(-6, 4, -3)[k]))
     t += STEP
     items.append(dict(img=calendar(False), img2=calendar(True), at=(140, SHELF[2] - 270), t=t, frm=(140, 560), kind='cal'))
     t += STEP
@@ -88,7 +88,7 @@ def plan():
     return items
 
 
-FLY = .6
+FLY = .45
 
 
 def where(it, t):
@@ -232,9 +232,11 @@ def audio(items, out):
     def load_s(name, g):
         raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(HERE / 'assets/sound' / name), '-t', str(LEN), '-ac', '1', '-ar', str(sr), '-f', 's16le', '-'], capture_output=True).stdout
         a = np.frombuffer(raw, np.int16).astype(np.float32) / 32768; return np.pad(a, (0, max(0, n - len(a))))[:n] * g
-    mix = load_s('rain.m4a', .16) + load_s('fireplace.m4a', .12) + load_s('brown.m4a', .06)
+    mix = load_s('rain.m4a', 1) * .5 + load_s('fireplace.m4a', 1) * .4 + load_s('brown.m4a', 1) * .2
+    mix *= .09 / max(1e-6, np.sqrt((mix ** 2).mean()))           # a steady, audible bed
+    fx = np.zeros(n)
     def put(at, sig):
-        s = int(at * sr); e = min(n, s + len(sig)); mix[s:e] += sig[:e - s]
+        s = int(at * sr); e = min(n, s + len(sig)); fx[s:e] += sig[:e - s]
     def whoosh(L=1.1):
         m = int(L * sr); nz = rng.normal(0, 1, m); out_ = np.zeros(m); y = 0
         cut = np.linspace(.02, .35, m) ** 1.2                     # a rising, airy sweep
@@ -245,7 +247,7 @@ def audio(items, out):
         for k, f in enumerate((base, base * 1.26, base * 1.5, base * 2)):         # a little magic arpeggio
             s = int(k * .07 * sr); tt = t_[:m - s]
             sig[s:] += np.sin(2 * np.pi * f * tt) * np.exp(-tt * 3.2) * .06
-        for _ in range(4):                                                          # and glints
+        for _ in range(0):                                                          # and glints
             s = rng.integers(0, int(.9 * sr)); f = rng.uniform(2500, 4500); tt = t_[:int(.12 * sr)]
             seg = np.sin(2 * np.pi * f * tt) * np.exp(-tt * 40) * .02; sig[s:s + len(seg)] += seg[:m - s]
         return sig
@@ -265,8 +267,9 @@ def audio(items, out):
         if it['kind'] == 'cal': put(land + 1.0, flip())
         if it['kind'] == 'lamp':
             m = int(1.2 * sr); nz = rng.normal(0, 1, m); nz = np.convolve(nz, np.ones(30) / 30, 'same')
-            put(land + .5, nz * np.linspace(1, 0, m) * .6)                        # the wick catching
-    put(.3, chime(784)); put(T0 + 5 * STEP, chime(660)); put(T0 + 5 * STEP + .35, chime(990))
+            put(land + .5, nz * np.linspace(1, 0, m) * .08)                        # the wick catching
+    put(.3, chime(784) * .6); put(T0 + 5 * STEP, chime(660) * .6)
+    mix = mix + fx * .45
     fade = np.ones(n); a, b = int(.5 * sr), int(2.2 * sr); fade[:a] = np.linspace(0, 1, a); fade[-b:] = np.linspace(1, 0, b)
     mix = np.clip(mix * fade, -1, 1)
     with wave.open(str(out), 'wb') as w:
