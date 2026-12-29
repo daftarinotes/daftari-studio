@@ -19,6 +19,7 @@ def shade(c, k): return tuple(max(0, min(1, v * k)) for v in c[:3]) + (c[3] if l
 
 # ---------------- the cozy inside ----------------
 CLEAR = [10000, 10000]
+FLOOR_Y = [1000]
 FAIRY_Y = [372]
 LAYERS = {}
 
@@ -34,9 +35,14 @@ def interior(sabri=True, hog_xy=(760, 400), hog_h=470):
         b = bk if i % 2 == 0 else bk.transpose(Image.FLIP_LEFT_RIGHT)
         im.paste(b, (x, 230), b)
     d = ImageDraw.Draw(im)
-    d.rectangle((0, 1000, W, H), fill=(70, 44, 28))                                     # floor
+    fy = FLOOR_Y[0]                                                                     # wooden floor inside the shop
+    d.rectangle((0, fy, W, H), fill=(92, 60, 38))
+    for k, y in enumerate(range(fy, H, 22)):
+        d.line((0, y, W, y), fill=(74, 46, 28), width=3)
+        for x in range((k * 97) % 180, W, 180): d.line((x, y, x, y + 22), fill=(74, 46, 28), width=2)
+    d.rectangle((0, fy - 14, W, fy), fill=(60, 38, 24))                                 # skirting board under the shelves
     im = im.convert('RGBA')
-    rug = Image.open(S + 'assets/photocabin/rug.png').convert('RGBA').resize((900, 160)); im.alpha_composite(rug, (520, 930))
+    rug = Image.open(S + 'assets/photocabin/rug.png').convert('RGBA').resize((900, 120)); im.alpha_composite(rug, (420, FLOOR_Y[0] + 8))
     halo = Image.new('RGBA', (W, H), (0, 0, 0, 0)); ImageDraw.Draw(halo).ellipse((hog_xy[0] - 120, hog_xy[1] - 60, hog_xy[0] + int(hog_h * .76) + 120, hog_xy[1] + hog_h + 40), fill=(255, 214, 150, 120))
     im.alpha_composite(halo.filter(ImageFilter.GaussianBlur(70)))
     LAYERS['back'] = im.copy()

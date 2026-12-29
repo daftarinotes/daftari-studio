@@ -23,8 +23,8 @@ import bookshop_art as art
 HERE = Path(__file__).resolve().parent
 W, H = 1920, 1080
 HAND = str(HERE / 'assets/fonts/DfHand.ttf')
-FOCUS_AT, FOCUS_SIZE, FOCUS_CROP = (536, 280), (458, 600), (520, 681, 435, 123)
-BREAK_AT, BREAK_SIZE = (527, 342), (479, 560)
+FOCUS_AT, FOCUS_SIZE, FOCUS_CROP = (536, 318), (458, 600), (520, 681, 435, 123)      # her stool stands on the floor (Soaad, 29 Dec)
+BREAK_AT, BREAK_SIZE = (527, 372), (479, 560)
 BOARD = (1572, 410, 1748, 600)                      # the chalkboard in the door glass
 
 
@@ -56,7 +56,7 @@ def frames(minutes, label):
 
 
 def build(tmp):
-    art.CLEAR[:] = [462, 1070]; art.FAIRY_Y[0] = 290
+    art.CLEAR[:] = [462, 1070]; art.FAIRY_Y[0] = 290; art.FLOOR_Y[0] = 830
     fr = art.front(4, '#28324F')
     for kind, at, size in (('focus', FOCUS_AT, FOCUS_SIZE), ('break', BREAK_AT, BREAK_SIZE)):
         art.interior(sabri=False, hog_xy=at, hog_h=size[1])
