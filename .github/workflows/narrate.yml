@@ -1,0 +1,40 @@
+name: Narrate a script
+
+run-name: "Narrate ${{ inputs.script }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: "Text file in studio/narration (one line per sentence)"
+        required: true
+        default: start-messy
+      voices:
+        description: "Piper voices, comma separated"
+        required: true
+        default: "en_GB-alan-medium,en_US-ryan-high,en_GB-northern_english_male-medium"
+
+jobs:
+  narrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install piper-tts
+      - name: Speak each line with each voice
+        run: |
+          mkdir -p out
+          IFS=',' read -ra VS <<< "${{ inputs.voices }}"
+          for v in "${VS[@]}"; do
+            lang=${v%%-*}; short=${lang%%_*}; rest=${v#*-}; name=${rest%-*}; q=${rest##*-}
+            base="https://huggingface.co/rhasspy/piper-voices/resolve/main/$short/$lang/$name/$q/$v"
+            curl -sSLf -o "$v.onnx" "$base.onnx"; curl -sSLf -o "$v.onnx.json" "$base.onnx.json"
+            mkdir -p "out/$v"; i=0
+            while IFS= read -r line; do
+              [ -z "$line" ] && continue
+              i=$((i+1)); printf '%s' "$line" | python -m piper -m "$v.onnx" --length-scale 1.18 -f "out/$v/$(printf %02d $i).wav"
+            done < "studio/narration/${{ inputs.script }}.txt"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: narration
+          path: out
