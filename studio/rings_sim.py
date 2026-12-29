@@ -11,6 +11,7 @@ POLES=[dict(x=SW*.3,base=SH-46,h=300),dict(x=SW*.7,base=SH-46,h=250)]
 for p in POLES:
     p['top']=p['base']-p['h']; p['nose']=p['top']-62*RS; p['body_bot']=p['top']+11*RS; p['stack']=[]
 BODY_R=19*RS+2
+JX=None                                 # where the air jets come from (None: the two bottom corners)
 COLS=['#FF9AD1','#7FE7FF','#FFD66B','#B79AFF','#8DF0B0']
 class Ring:
     def __init__(s,i,x,y,rnd):
@@ -32,7 +33,7 @@ class Sim:
             p=s.press[side]
             if p>0 and rnd.random()<p*0.9:
                 for _ in range(3):
-                    jx=70 if side==0 else SW-70
+                    jx=JX[side] if JX else (70 if side==0 else SW-70)
                     s.bubbles.append([jx+rnd.uniform(-25,25),SH-20,(1 if side==0 else -1)*rnd.uniform(20,90),-rnd.uniform(250,520),rnd.uniform(2,7),0])
         for b in s.bubbles:
             b[0]+=b[2]*dt+math.sin(s.t*8+b[4])*0.6; b[1]+=b[3]*dt; b[3]*=0.995; b[5]+=dt
@@ -46,7 +47,7 @@ class Sim:
             for side in (0,1):
                 p=s.press[side]
                 if p<=0: continue
-                jx=70 if side==0 else SW-70
+                jx=JX[side] if JX else (70 if side==0 else SW-70)
                 d=abs(r.x-jx); h=(SH-r.y)
                 f=p*2100*math.exp(-(d/260)**2)*math.exp(-h/520)
                 ay-=f; ax+=(1 if side==0 else -1)*f*.32 + rnd.uniform(-1,1)*f*.25
