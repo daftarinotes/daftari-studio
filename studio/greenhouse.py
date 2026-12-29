@@ -12,7 +12,8 @@ Planned with Soaad on 25 Dec.
 - Breaks: the grey LCD screen (ROUND n CLEAR!, a typed affirmation and an eye-rest tip, pixel stretches,
   GET READY). Soft fades between the greenhouse and the LCD.
 - Sound: soft rain and low brown noise, quiet bells.
-- The console picture was made with AI help (Gemini), recoloured to pine green by Claude. Look greenhouse-oat uses the oat recolour.
+- The console picture was made with AI help (Gemini), recoloured to pine green by Claude. Look greenhouse-oat uses the oat recolour
+  (the D-pad keeps a clean grey). greenhouse-oat-cycle: the plants grow from empty pots to full bloom in each round.
 """
 import json, math, os, random, tempfile
 from pathlib import Path
@@ -33,8 +34,12 @@ NS, LOOP = 18, 12.0
 FADE = 1.5
 
 
+CYCLE = [False]                                      # greenhouse-oat-cycle: the garden grows from empty to full bloom in every round
+
+
 def setup(look='greenhouse'):
-    colour = look.split('-', 1)[1] if '-' in look else 'pine'        # greenhouse-oat: the oat console (Soaad, 29 Dec)
+    parts = look.split('-'); CYCLE[0] = 'cycle' in parts
+    colour = parts[1] if len(parts) > 1 and parts[1] != 'cycle' else 'pine'     # greenhouse-oat: the oat console (Soaad, 29 Dec)
     sp._frame = Image.open(HERE / f'assets/frames/console-{colour}.png').convert('RGBA')
     sp.A = A                                            # the loop lists point at the greenhouse loops
 
@@ -83,6 +88,8 @@ def butterfly_layer(t, seed):
 def plan_focus(r, rounds, F, rng):
     """the 12 s loops for one round (growth across the whole video), and the butterfly slots"""
     TF = rounds * F; e0 = (r - 1) * F
+    if CYCLE[0]:                                        # every round grows a whole garden (Soaad, 29 Dec)
+        TF, e0 = F, 0
     n = int(math.ceil(F / LOOP)) + 1
     def stage_at(e):
         return min(NS - 1, (e / TF) * (NS - 1) * 1.0001)
