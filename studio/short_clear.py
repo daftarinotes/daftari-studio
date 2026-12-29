@@ -24,8 +24,8 @@ WH = S.SH * K                                   # the water ends here; the clear
 HERE = Path(__file__).resolve().parent
 SANS = str(HERE / 'assets/fonts/DejaVuSans-Bold.ttf')
 R.TH = dict(R.THEMES['rings-space'])
-S.COLS[:] = ['#FF8FC4', '#5FD3F0', '#FFC94D', '#A98BFF', '#6FE3A0']
-NAVY = (36, 56, 100)
+S.COLS[:] = R.TH['rings']
+NAVY = (255, 255, 255)
 LINES = [(3.0, 'stop for a second.'), (7.5, 'give your brain a break'), (8.6, 'from scrolling.'), (14.0, 'go do what you'), (15.0, 'need to do.')]
 PRESS_AT = [.8, 3.6, 6.4, 9.0, 11.6, 14.0, 16.4, 18.6]
 PLAN = [True, True, False, True, True, True, True, True]
@@ -82,17 +82,19 @@ def back():
     """the clear toy: pale water, soft caustic light, the plastic rim and base (made once)"""
     surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H); cr = cairo.Context(surf)
     g = cairo.LinearGradient(0, 0, 0, H)
-    g.add_color_stop_rgb(0, .86, .96, .99); g.add_color_stop_rgb(.55, .72, .91, .97); g.add_color_stop_rgb(1, .62, .85, .94)
+    s0, s1 = [c / 255 for c in R.TH['sky0']], [c / 255 for c in R.TH['sky1']]
+    g.add_color_stop_rgb(0, *s0); g.add_color_stop_rgb(1, *s1)
     cr.set_source(g); cr.paint()
     rnd = random.Random(5)
-    for i in range(26):                                                   # soft light blobs behind the water
-        x, y, r = rnd.uniform(0, W), rnd.uniform(0, WH), rnd.uniform(80, 220)
-        rg = cairo.RadialGradient(x, y, 0, x, y, r); rg.add_color_stop_rgba(0, 1, 1, 1, .16); rg.add_color_stop_rgba(1, 1, 1, 1, 0)
+    for (x, y, r, col) in ((250, 520, 330, '#B79AFF'), (820, 980, 300, '#FF9AD1'), (300, 1350, 260, '#7FB8FF'), (860, 300, 200, '#7FE7FF')):
+        c = R.hexc(col); rg = cairo.RadialGradient(x, y, 0, x, y, r); rg.add_color_stop_rgba(0, c[0], c[1], c[2], .22); rg.add_color_stop_rgba(1, c[0], c[1], c[2], 0)
         cr.set_source(rg); cr.arc(x, y, r, 0, 7); cr.fill()
+    for i in range(120):                                                  # stars
+        cr.arc(rnd.uniform(0, W), rnd.uniform(0, WH), rnd.uniform(1, 2.6), 0, 7); cr.set_source_rgba(1, 1, 1, rnd.uniform(.3, .8)); cr.fill()
     # the clear base under the water
-    cr.rectangle(0, WH, W, H - WH); cr.set_source_rgba(1, 1, 1, .35); cr.fill()
+    cr.rectangle(0, WH, W, H - WH); cr.set_source_rgba(.5, .6, .9, .18); cr.fill()
     cr.move_to(0, WH); cr.line_to(W, WH); cr.set_source_rgba(1, 1, 1, .8); cr.set_line_width(5); cr.stroke()
-    cr.move_to(0, WH + 8); cr.line_to(W, WH + 8); cr.set_source_rgba(.4, .6, .75, .25); cr.set_line_width(3); cr.stroke()
+    cr.move_to(0, WH + 8); cr.line_to(W, WH + 8); cr.set_source_rgba(.1, .12, .3, .5); cr.set_line_width(3); cr.stroke()
     return to_img(surf)
 
 
@@ -100,10 +102,10 @@ def front(press):
     surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H); cr = cairo.Context(surf)
     # the one button: a clear pink dome
     bx, by = W / 2, WH + (H - WH) / 2 + 6 * press
-    cr.arc(bx, WH + (H - WH) / 2 + 14, 108, 0, 7); cr.set_source_rgba(.3, .45, .6, .18); cr.fill()
+    cr.arc(bx, WH + (H - WH) / 2 + 14, 108, 0, 7); cr.set_source_rgba(0, 0, 0, .3); cr.fill()
     rg = cairo.RadialGradient(bx - 34, by - 40, 10, bx, by, 104)
     a = .78 - .1 * press
-    rg.add_color_stop_rgba(0, 1, .86, .92, a); rg.add_color_stop_rgba(1, .96, .5, .68, a)
+    rg.add_color_stop_rgba(0, 1, .55, .5, a + .1); rg.add_color_stop_rgba(1, .82, .16, .18, a + .1)
     cr.arc(bx, by, 100, 0, 7); cr.set_source(rg); cr.fill()
     cr.arc(bx, by, 100, 0, 7); cr.set_source_rgba(1, 1, 1, .7); cr.set_line_width(4); cr.stroke()
     cr.save(); cr.translate(bx - 36, by - 44); cr.scale(1.4, .8); cr.arc(0, 0, 22, 0, 7); cr.restore(); cr.set_source_rgba(1, 1, 1, .55); cr.fill()
@@ -113,7 +115,7 @@ def front(press):
     for (x0, w_) in ((260, 110), (420, 34)):
         cr.move_to(x0, 0); cr.line_to(x0 + w_, 0); cr.line_to(x0 + w_ - 700, H); cr.line_to(x0 - 700, H); cr.close_path()
         cr.set_source_rgba(1, 1, 1, .07); cr.fill()
-    cr.select_font_face('DejaVu Sans', 0, 1); cr.set_font_size(26); cr.set_source_rgba(.25, .4, .55, .55)
+    cr.select_font_face('DejaVu Sans', 0, 1); cr.set_font_size(26); cr.set_source_rgba(.8, .85, 1, .6)
     t = 'DAFTARI NOTES'; e = cr.text_extents(t); cr.move_to(W - 60 - e[2], H - 60); cr.show_text(t)
     return to_img(surf)
 
@@ -125,7 +127,7 @@ def water_scene(fr, t):
         y0 = 120 + k * 230; cr.move_to(0, y0)
         for x in range(0, W + 40, 40):
             cr.line_to(x, y0 + 22 * math.sin(x / 150 + w * t + k) + 10 * math.sin(x / 60 - 2 * w * t))
-        cr.set_line_width(46); cr.set_source_rgba(1, 1, 1, .12); cr.stroke()
+        cr.set_line_width(46); cr.set_source_rgba(1, 1, 1, .045); cr.stroke()
     cr.scale(K, K)
     rings = []
     for (i, x, y, ang, spin, flat, caught, col) in fr['rings']:
@@ -159,7 +161,7 @@ def text_layer(t):
         f = ImageFont.truetype(SANS, 74 if j == 0 else 62)
         d.text((W / 2, ys[j] + (1 - al) * 18), s, font=f, fill=NAVY + (int(255 * al),), anchor='mm')
     glow = Image.new('RGBA', (W, H), (0, 0, 0, 0)); glow.putalpha(im.getchannel('A').filter(ImageFilter.GaussianBlur(14)).point(lambda v: int(v * .9)))
-    white = Image.new('RGBA', (W, H), (255, 255, 255, 0)); white.putalpha(glow.getchannel('A'))
+    white = Image.new('RGBA', (W, H), (20, 24, 60, 0)); white.putalpha(glow.getchannel('A'))
     out = Image.alpha_composite(white, im); _text_cache.clear(); _text_cache[key] = out
     return out
 
