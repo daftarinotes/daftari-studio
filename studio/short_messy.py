@@ -26,8 +26,8 @@ WEEKS = [2, 3, 2, 1, 2, 3, 2, 1, 2, 3,
 HOP = .85
 
 # the narrator: one file per line (an AI voice, made by .github/workflows/narrate.yml, then warmed up)
-VOICE = HERE / 'assets/narration/start-messy'
-LINES = [l.strip() for l in (HERE / 'narration/start-messy.txt').read_text().splitlines() if l.strip()]
+VOICE = HERE / 'assets/narration/start-messy-kid'
+LINES = [l.strip() for l in (HERE / 'narration/start-messy-kid.txt').read_text().splitlines() if l.strip()]
 DUR = [float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(VOICE / f'{i + 1:02d}.wav')],
                             capture_output=True, text=True).stdout) for i in range(len(LINES))]
 PAUSE = {0: .5, 1: .3, 2: .3, 3: .7, 4: .2, 5: 1.0, 6: .4, 7: .5, 8: .4, 9: .8, 10: .5, 11: .2, 12: 1.2, 13: .5, 14: .9, 15: .7, 16: .9}
@@ -81,9 +81,9 @@ def sabri_hop(t):
 
 def view(t):
     z = ease((t - T_ZOOM) / (T_ZOOMED - T_ZOOM)) if t > T_ZOOM else 0.
-    sx = 1 + (262 / (52 * BW) - 1) * z; sy = 1 + (.62 - 1) * z
+    sx = 1 + (250 / (52 * BW) - 1) * z; sy = 1 + (.95 - 1) * z
     hx = sabri_hop(min(t, T_ZOOM))[0]
-    return z, sx, sy, (110 - hx) * (1 - z) + 22 * z, GROUND - 6 * z
+    return z, sx, sy, (110 - hx) * (1 - z) + 34 * z, GROUND - 6 * z
 
 
 TREND = np.convolve(np.pad(WEEKS, 6, mode='edge'), np.ones(13) / 13, 'valid')
@@ -112,6 +112,19 @@ def graph_screen(t):
         a = ease((t - T[5] + .2) / 1.6); n = max(2, int(52 * a))
         pts = [(ox + (i + .5) * BW * sx, gy - TREND[i] * LH * sy - 6) for i in range(n)]
         d.line(pts, fill=RED, width=4 if hill < .5 else 3, joint='curve')
+    if t > T[5] + .9:                                               # where you started vs where you are now
+        a = ease((t - T[5] - .9) / .8)
+        y0 = gy - TREND[0] * LH * sy - 6; y1 = gy - TREND[-1] * LH * sy - 6
+        x0 = ox + .5 * BW * sx; x1 = ox + 51.5 * BW * sx
+        for x in range(int(x0), int(x0 + (x1 + 8 - x0) * a), 8): d.line((x, y0, x + 4, y0), fill=G[1], width=1)
+        d.ellipse((x0 - 4, y0 - 4, x0 + 4, y0 + 4), fill=G[0])
+        d.rectangle((x0 - 4, y0 + 7, x0 + 36, y0 + 21), fill=G[3], outline=G[0]); d.text((x0, y0 + 8), 'START', font=F(11), fill=G[0])
+        if a >= 1:
+            b = ease((t - T[5] - 1.7) / .6); ya = y0 + (y1 - y0) * b
+            d.line((x1 + 8, y0, x1 + 8, ya), fill=RED, width=3)
+            if b > .2: d.polygon([(x1 + 3, ya + 6), (x1 + 13, ya + 6), (x1 + 8, ya - 2)], fill=RED)
+            if b > .9:
+                d.ellipse((x1 - 4, y1 - 4, x1 + 4, y1 + 4), fill=G[0]); d.rectangle((x1 - 38, y1 - 22, x1 - 10, y1 - 8), fill=G[3], outline=G[0]); d.text((x1 - 35, y1 - 21), 'NOW', font=F(11), fill=G[0])
     if t < T_ZOOM + .5:
         hx, hy, pose = sabri_hop(min(t, T_SAD))
         if t >= T_SAD: pose = 'fold' if t < T_ZOOM else 'breathe'
