@@ -13,6 +13,10 @@ on:
         description: "Piper voices, comma separated"
         required: true
         default: "en_GB-alan-medium,en_US-ryan-high,en_GB-northern_english_male-medium"
+      speed:
+        description: "Piper length scale (above 1 is slower)"
+        required: false
+        default: "1.18"
 
 permissions:
   contents: write
@@ -34,7 +38,7 @@ jobs:
             mkdir -p "out/$v"; i=0
             while IFS= read -r line; do
               [ -z "$line" ] && continue
-              i=$((i+1)); printf '%s' "$line" | python -m piper -m "$v.onnx" --length-scale 1.18 -f "out/$v/$(printf %02d $i).wav"
+              i=$((i+1)); printf '%s' "$line" | python -m piper -m "$v.onnx" --length-scale ${{ inputs.speed }} -f "out/$v/$(printf %02d $i).wav"
             done < "studio/narration/${{ inputs.script }}.txt"
           done
       - name: Save the voices on the narration-out branch
