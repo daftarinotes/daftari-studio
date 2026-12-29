@@ -20,9 +20,10 @@ SX, SY, SW, SH = SR.SX, SR.SY, SR.SW, SR.SH
 IW_, IH_ = 300, 205                          # the screen's pixel size (shown x3)
 RED = (196, 72, 60)
 
-WEEKS = [2, 3, 2, 1, 2, 3, 2, 1, 2, 3,
-         2, 3, 2, 3, 3, 2, 3, 2, 3, 3, 4, 3, 2, 3, 4, 3, 4, 4, 3, 4, 3, 4, 4, 5, 3, 4,
-         4, 5, 4, 5, 5, 3, 5, 5, 5, 4, 5, 6, 5, 5, 6, 6]
+WEEKS = [1, 2, 1, 2, 1, 2, 2, 1,                     # zoomed in: messy, no progress
+         2, 2, 1, 2, 2, 2,  3, 2, 2, 3, 2, 3,  3, 3, 2, 3, 3, 3,   # the low weeks slowly stop going as low
+         4, 3, 3, 4, 3, 4,  4, 4, 3, 4, 4, 4,  5, 4, 4, 5, 4, 5,
+         5, 5, 4, 5, 5, 6, 5, 6]
 HOP = .85
 
 # the narrator: one file per line (an AI voice, made by .github/workflows/narrate.yml, then warmed up)
