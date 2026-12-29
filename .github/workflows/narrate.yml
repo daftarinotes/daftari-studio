@@ -14,6 +14,9 @@ on:
         required: true
         default: "en_GB-alan-medium,en_US-ryan-high,en_GB-northern_english_male-medium"
 
+permissions:
+  contents: write
+
 jobs:
   narrate:
     runs-on: ubuntu-latest
@@ -34,7 +37,10 @@ jobs:
               i=$((i+1)); printf '%s' "$line" | python -m piper -m "$v.onnx" --length-scale 1.18 -f "out/$v/$(printf %02d $i).wav"
             done < "studio/narration/${{ inputs.script }}.txt"
           done
-      - uses: actions/upload-artifact@v4
-        with:
-          name: narration
-          path: out
+      - name: Save the voices on the narration-out branch
+        run: |
+          for d in out/*; do for f in "$d"/*.wav; do ffmpeg -v error -y -i "$f" -c:a libmp3lame -b:a 128k "${f%.wav}.mp3" && rm "$f"; done; done
+          git config user.name "studio bot"; git config user.email "studio@users.noreply.github.com"
+          git checkout --orphan narration-out; git rm -rqf --cached .
+          mkdir -p narration/${{ inputs.script }} && cp -r out/* narration/${{ inputs.script }}/
+          git add narration && git commit -qm "narration: ${{ inputs.script }}" && git push -f origin narration-out
