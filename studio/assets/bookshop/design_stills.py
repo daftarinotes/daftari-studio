@@ -18,6 +18,7 @@ def shade(c, k): return tuple(max(0, min(1, v * k)) for v in c[:3]) + (c[3] if l
 
 # ---------------- the cozy inside ----------------
 CLEAR = [10000, 10000]
+FAIRY_Y = [372]
 LAYERS = {}
 
 
@@ -73,7 +74,7 @@ def interior(sabri=True, hog_xy=(760, 400), hog_h=470):
         cr.arc(px_, 474, 14, 0, 7); cr.set_source_rgba(1, .9, .6, 1); cr.fill()
     # fairy lights across the top of the window
     for k in range(60):
-        xx = 150 + k * 22; yy = 372 + 12 * math.sin(k * .45)
+        xx = 150 + k * 22; yy = FAIRY_Y[0] + 12 * math.sin(k * .45)
         cr.arc(xx, yy, 4, 0, 7); cr.set_source_rgba(1, .85, .5, 1); cr.fill()
     im.alpha_composite(to_img(surf)); fl.alpha_composite(to_img(surf))
     # warm light: glows from the lamps
@@ -116,6 +117,7 @@ def lantern(cr, x, y):
     cr.move_to(x - 28, y - 10); cr.line_to(x, y - 30); cr.line_to(x + 28, y - 10); cr.close_path(); cr.fill()
 
 def sign_text(im, box, text, sub=None, size=78, col=(226, 186, 108)):
+    if FULL[0]: size = 100
     d = ImageDraw.Draw(im); x0, y0, x1, y1 = box; f = ImageFont.truetype(FONT, size)
     cy = (y0 + y1) / 2 - (16 if sub else 0)
     d.text(((x0 + x1) / 2 + 3, cy + 3), text, font=f, fill=(20, 20, 30, 160), anchor='mm')
@@ -123,6 +125,7 @@ def sign_text(im, box, text, sub=None, size=78, col=(226, 186, 108)):
     if sub: d.text(((x0 + x1) / 2, y1 - 14), sub, font=ImageFont.truetype(FONT, 24), fill=col, anchor='mm')
 
 WIDE_BARS = []
+FULL = [False]
 
 
 def front(variant, paint='#2C3566'):
@@ -132,6 +135,7 @@ def front(variant, paint='#2C3566'):
     bricks(cr, 0, 130)
     cr.rectangle(0, 990, W, 90); cr.set_source_rgba(*hexc('#8E8A84')); cr.fill()           # pavement
     for x in range(0, W, 160): cr.move_to(x, 990); cr.line_to(x - 40, H); cr.set_source_rgba(.45, .44, .42, 1); cr.set_line_width(3); cr.stroke()
+    FULL[0] = variant == 4
     # the whole front, painted
     cr.rectangle(40, 120, W - 80, 870); cr.set_source_rgba(*base); cr.fill()
     # cornice and fascia
@@ -149,7 +153,31 @@ def front(variant, paint='#2C3566'):
         cr.arc(x + w / 2, 335, 11, 0, 7); cr.set_source_rgba(*hexc('#D8B26A')); cr.fill()
         cr.rectangle(x - 8, 950, w + 16, 40); cr.set_source_rgba(*shade(base, 1.2)); cr.fill()
     arches = []
-    if variant == 1:        # one wide window, door on the right
+    if variant == 4:        # option 1, full screen: no bricks, no pavement
+        cr.set_operator(cairo.OPERATOR_SOURCE); cr.rectangle(0, 0, W, H); cr.set_source_rgba(*base); cr.fill(); cr.set_operator(cairo.OPERATOR_OVER)
+        cr.rectangle(0, 0, W, 26); cr.set_source_rgba(*shade(base, 1.25)); cr.fill()
+        cr.rectangle(0, 26, W, 9); cr.set_source_rgba(*shade(base, .55)); cr.fill()
+        fx = (70, 46, W - 70, 172); panel(cr, fx[0], fx[1], fx[2] - fx[0], fx[3] - fx[1], shade(base, .92))
+        cr.rectangle(0, 178, W, 22); cr.set_source_rgba(*shade(base, 1.2)); cr.fill()
+        cr.rectangle(0, 200, W, 8); cr.set_source_rgba(*shade(base, .55)); cr.fill()
+        def pil4(x, w=86):
+            cr.rectangle(x, 208, w, H - 208); cr.set_source_rgba(*shade(base, 1.08)); cr.fill()
+            cr.rectangle(x + 12, 270, w - 24, 740); cr.set_source_rgba(*shade(base, .85)); cr.set_line_width(3); cr.stroke()
+            cr.rectangle(x - 8, 208, w + 16, 44); cr.set_source_rgba(*shade(base, 1.3)); cr.fill()
+            cr.arc(x + w / 2, 230, 12, 0, 7); cr.set_source_rgba(*hexc('#D8B26A')); cr.fill()
+            cr.rectangle(x - 8, H - 40, w + 16, 40); cr.set_source_rgba(*shade(base, 1.2)); cr.fill()
+        pil4(18); pil4(1412); pil4(W - 104)
+        win = (150, 262, 1222, 640); door = (1540, 262, 240, 500)
+        frame_rect(cr, *win, shade(base, 1.05), 16); glass += [win]
+        WIDE_BARS.extend([(452, 262, 12, 640), (1070, 262, 12, 640)])
+        panel(cr, 140, 926, 1242, 140, base); panel(cr, 150, 936, 600, 120, shade(base, .95)); panel(cr, 772, 936, 600, 120, shade(base, .95))
+        frame_rect(cr, *door, shade(base, 1.05), 14); glass += [door]
+        panel(cr, 1528, 790, 264, 270, base)
+        cr.rectangle(1745, 520, 12, 66); cr.set_source_rgba(*hexc('#D8B26A')); cr.fill()
+        cr.rectangle(1605, 880, 114, 24); cr.fill()
+        signbox = fx; name, sub = 'Daftari Books', 'study  \u00b7  read  \u00b7  rest'
+        lantern(cr, 150, 92); lantern(cr, W - 150, 92)
+    elif variant == 1:        # one wide window, door on the right
         win = (180, 345, 1230, 505); door = (1500, 340, 270, 410)
         pil(70); pil(1420); pil(W - 140)
         frame_rect(cr, *win, shade(base, 1.05), 16)
@@ -228,19 +256,20 @@ def bar_mask(img, glass, base):
 def finish(inside, fr, snow=True, seed=1):
     im = inside.copy()
     # warm light spilling onto the pavement
-    spill = Image.new('RGBA', (W, H), (0, 0, 0, 0)); ImageDraw.Draw(spill).polygon([(200, 990), (1400, 990), (1500, H), (100, H)], fill=(255, 190, 110, 70))
+    spill = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    if not FULL[0]: ImageDraw.Draw(spill).polygon([(200, 990), (1400, 990), (1500, H), (100, H)], fill=(255, 190, 110, 70))
     im.alpha_composite(fr)
     im.alpha_composite(spill.filter(ImageFilter.GaussianBlur(30)))
     # reflections on the glass
     ref = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(ref)
     for x0, w_ in ((560, 110), (700, 30), (1480, 90), (1700, 40)):
-        d.polygon([(x0, 330), (x0 + w_, 330), (x0 + w_ - 260, 990), (x0 - 260, 990)], fill=(255, 255, 255, 18))
+        d.polygon([(x0, 250), (x0 + w_, 250), (x0 + w_ - 260, 990), (x0 - 260, 990)], fill=(255, 255, 255, 18))
     alpha_glass = Image.fromarray(((np.array(fr.getchannel('A')) == 0) * 255).astype(np.uint8))
     ref.putalpha(Image.fromarray(np.minimum(np.array(ref.getchannel('A')), np.array(alpha_glass))))
     im.alpha_composite(ref)
     # glow around lanterns
     gl = Image.new('RGBA', (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(gl)
-    for x in (150, W - 150): g.ellipse((x - 130, 90, x + 130, 330), fill=(255, 200, 120, 55))
+    for x in (150, W - 150): g.ellipse((x - 130, (0 if FULL[0] else 90), x + 130, (230 if FULL[0] else 330)), fill=(255, 200, 120, 55))
     im.alpha_composite(gl.filter(ImageFilter.GaussianBlur(50)))
     if snow:
         r = random.Random(seed); d = ImageDraw.Draw(im)
@@ -250,5 +279,5 @@ def finish(inside, fr, snow=True, seed=1):
     return im.convert('RGB')
 
 if __name__ == '__main__':
-    CLEAR[:] = [480, 1110]
-    finish(interior(hog_xy=(600, 345), hog_h=520), front(1, '#28324F')).save('/tmp/shop/shop1b.jpg', quality=90)
+    CLEAR[:] = [462, 1070]; FAIRY_Y[0] = 290
+    finish(interior(hog_xy=(536, 280), hog_h=600), front(4, '#28324F')).save('/tmp/shop/shop4.jpg', quality=90)

@@ -3,9 +3,9 @@ sys.path.insert(0, '/tmp/shop')
 import shop as S
 from PIL import Image, ImageDraw, ImageFilter
 import numpy as np
-S.CLEAR[:] = [480, 1110]
-XY, HH = (600, 345), 520
-still = S.interior(hog_xy=XY, hog_h=HH); fr = S.front(1, '#28324F')
+S.CLEAR[:] = [462, 1070]; S.FAIRY_Y[0] = 290
+XY, HH = (536, 280), 600
+still = S.interior(hog_xy=XY, hog_h=HH); fr = S.front(4, '#28324F')
 back, front_items = S.LAYERS['back'], S.LAYERS['front']
 # everything outside (shop front, reflections, lantern glow, spill) without snow
 outside = S.finish(Image.new('RGBA', (S.W, S.H), (0, 0, 0, 0)), fr, snow=False)
