@@ -462,6 +462,11 @@ def main():
         out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
         gameroom.render(a, out)
         return
+    if a.look == 'cottagegame':        # the cottage on the oat console, NEW GAME 2027 (cottagegame.py)
+        import cottagegame
+        out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+        cottagegame.render(a, out)
+        return
     if a.look.startswith('greenhouse'):  # the greenhouse: plants grow over the whole video (greenhouse.py)
         import greenhouse
         out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
@@ -482,12 +487,15 @@ def main():
         out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
         fullday.render(a, out)
         return
-    if a.look.startswith(('simple-', 'fire-', 'cabin-', 'calm-', 'photo-', 'corner-', 'room-')):
+    if a.look.startswith(('simple-', 'fire-', 'cabin-', 'calm-', 'photo-', 'corner-', 'room-', 'bookshop')):
         import simple
         out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
         if a.look.startswith('cabin-'):
             import cabin
             cabin.render(a, out)
+        elif a.look == 'bookshop':
+            import bookshop
+            bookshop.render(a, out)
         elif a.look.startswith(('photo-', 'room-')):
             import photocabin
             photocabin.render(a, out)
