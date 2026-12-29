@@ -9,9 +9,9 @@ import cairocffi as cairo
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 import rings_sim as S
-S.SW, S.SH = 540, 820                          # the sim, in half-size units (drawn 2x)
-S.FLOOR = S.SH - 30
-S.POLES[:] = [dict(x=S.SW * .3, base=S.SH - 40, h=330), dict(x=S.SW * .7, base=S.SH - 40, h=270)]
+S.SW, S.SH = 490, 750                          # the sim, in half-size units (drawn 2x inside the water window)
+S.FLOOR = S.SH - 28
+S.POLES[:] = [dict(x=S.SW * .3, base=S.SH - 36, h=225), dict(x=S.SW * .7, base=S.SH - 36, h=190)]
 for p in S.POLES:
     p['top'] = p['base'] - p['h']; p['nose'] = p['top'] - 62 * S.RS; p['body_bot'] = p['top'] + 11 * S.RS; p['stack'] = []
 S.JX = [S.SW / 2 - 6, S.SW / 2 + 6]            # one jet, in the middle under the button
@@ -20,7 +20,8 @@ import spacesound as SS
 
 W, H, FPS = 1080, 1920, 24
 K = 2                                           # sim to screen
-WH = S.SH * K                                   # the water ends here; the clear base with the button is below
+WX, WY = 50, 60                                 # the water window inside the toy
+WW, WH = S.SW * K, S.SH * K
 HERE = Path(__file__).resolve().parent
 SANS = str(HERE / 'assets/fonts/DejaVuSans-Bold.ttf')
 R.TH = dict(R.THEMES['rings-space'])
@@ -78,73 +79,97 @@ def to_img(surf):
     return Image.fromarray(np.concatenate([np.clip(rgb, 0, 255), al], -1).astype(np.uint8), 'RGBA')
 
 
+def space_card():
+    """the printed pixel space card behind the water, like the first Space Rings game"""
+    Sc = 10; w, h = WW // Sc + 1, WH // Sc + 1; r = random.Random(3); TH = R.TH
+    yy, xx = np.mgrid[0:h, 0:w]
+    k = (yy / h)[..., None]; img = (np.array(TH['sky0']) * (1 - k) + np.array(TH['sky1']) * k).astype(np.uint8)
+    for (fx, fy, rad, col) in ((.25, .42, 26, (120, 70, 160)), (.78, .62, 22, (170, 70, 130)), (.3, .8, 18, (60, 90, 170))):
+        d = ((xx - fx * w) ** 2 + (yy - fy * h) ** 2) / rad ** 2
+        m = (d < 1) & (((xx + yy) % 2 == 0) | (d < .45)); img[m] = (img[m] * .45 + np.array(col) * .55).astype(np.uint8)
+    for _ in range(110):
+        x, y = r.randrange(w), r.randrange(h); img[y, x] = r.choice([(255, 255, 255), (190, 230, 255), (255, 230, 160)])
+    for _ in range(9):
+        x, y = r.randrange(4, w - 4), r.randrange(4, h - 4); c = r.choice([(255, 255, 255), (127, 231, 255), (255, 154, 209), (255, 214, 107)])
+        for dx, dy in [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)]:
+            img[y + dy, x + dx] = c
+    def disc(cx, cy, rad, c0, c1):
+        d = np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2); m = d <= rad; sh = ((xx - cx) + (yy - cy)) / rad
+        img[m & (sh <= .3)] = c0; img[m & (sh > .3)] = c1
+    disc(w - 18, 24, 9, (232, 170, 90), (162, 119, 63))
+    for a in np.linspace(0, 2 * math.pi, 200):
+        x = int(w - 18 + math.cos(a) * 15); y = int(24 + math.sin(a) * 4)
+        if 0 <= x < w and (math.sin(a) > 0 or ((x - (w - 18)) ** 2 + (y - 24) ** 2) > 81): img[y, x] = (240, 220, 170)
+    disc(14, 22, 7, (98, 150, 224), (58, 96, 170))
+    t = R.bitmap('SPACE RINGS'); th_, tw = t.shape; ox = (w - tw) // 2; oy = 6
+    img[oy + 1:oy + 1 + th_, ox + 1:ox + 1 + tw][t] = TH['title_sh']; img[oy:oy + th_, ox:ox + tw][t] = TH['title']
+    im = Image.fromarray(img).resize((w * Sc, h * Sc), Image.NEAREST).crop((0, 0, WW, WH)).convert('RGBA')
+    tint = Image.new('RGBA', (WW, WH), tuple(int(v * 255) for v in R.hexc(TH['water'])[:3]) + (36,))
+    return Image.alpha_composite(im, tint)
+
+
 def back():
-    """the clear toy: pale water, soft caustic light, the plastic rim and base (made once)"""
+    """the toy: navy plastic body with little printed rings and bubbles, the bezel, and the space card"""
+    TH = R.TH
     surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H); cr = cairo.Context(surf)
-    g = cairo.LinearGradient(0, 0, 0, H)
-    s0, s1 = [c / 255 for c in R.TH['sky0']], [c / 255 for c in R.TH['sky1']]
-    g.add_color_stop_rgb(0, *s0); g.add_color_stop_rgb(1, *s1)
-    cr.set_source(g); cr.paint()
-    rnd = random.Random(5)
-    for (x, y, r, col) in ((250, 520, 330, '#B79AFF'), (820, 980, 300, '#FF9AD1'), (300, 1350, 260, '#7FB8FF'), (860, 300, 200, '#7FE7FF')):
-        c = R.hexc(col); rg = cairo.RadialGradient(x, y, 0, x, y, r); rg.add_color_stop_rgba(0, c[0], c[1], c[2], .22); rg.add_color_stop_rgba(1, c[0], c[1], c[2], 0)
-        cr.set_source(rg); cr.arc(x, y, r, 0, 7); cr.fill()
-    for i in range(120):                                                  # stars
-        cr.arc(rnd.uniform(0, W), rnd.uniform(0, WH), rnd.uniform(1, 2.6), 0, 7); cr.set_source_rgba(1, 1, 1, rnd.uniform(.3, .8)); cr.fill()
-    # the clear base under the water
-    cr.rectangle(0, WH, W, H - WH); cr.set_source_rgba(.5, .6, .9, .18); cr.fill()
-    cr.move_to(0, WH); cr.line_to(W, WH); cr.set_source_rgba(1, 1, 1, .8); cr.set_line_width(5); cr.stroke()
-    cr.move_to(0, WH + 8); cr.line_to(W, WH + 8); cr.set_source_rgba(.1, .12, .3, .5); cr.set_line_width(3); cr.stroke()
-    return to_img(surf)
+    g = cairo.LinearGradient(0, 0, 0, H); c0, c1 = R.hexc(TH['body0']), R.hexc(TH['body1'])
+    g.add_color_stop_rgb(0, *c0[:3]); g.add_color_stop_rgb(1, *c1[:3]); cr.set_source(g); cr.paint()
+    rnd = random.Random(4)
+    for i in range(16):                                              # printed rings on the plastic, below the window
+        x, y = rnd.uniform(40, W - 40), rnd.uniform(WY + WH + 50, H - 40)
+        if abs(x - W / 2) < 170: continue
+        cr.save(); cr.translate(x, y); cr.rotate(rnd.uniform(0, 3)); cr.scale(1, rnd.uniform(.3, 1)); cr.arc(0, 0, 18, 0, 7)
+        cr.set_line_width(6); cr.set_source_rgba(*R.hexc(rnd.choice(TH['rings']), .5)); cr.stroke(); cr.restore()
+    for i in range(40):
+        x, y = rnd.uniform(30, W - 30), rnd.uniform(WY + WH + 40, H - 30)
+        cr.arc(x, y, rnd.uniform(2, 5), 0, 7); cr.set_source_rgba(1, 1, 1, .3); cr.set_line_width(1.4); cr.stroke()
+    R.rrect(cr, WX - 18, WY - 18, WW + 36, WH + 36, 46); cr.set_source_rgba(*R.hexc(TH['bezel'])); cr.fill()
+    R.rrect(cr, WX - 18, WY - 18, WW + 36, WH + 36, 46); cr.set_source_rgba(1, 1, 1, .22); cr.set_line_width(3); cr.stroke()
+    cr.select_font_face('DejaVu Sans', 0, 1); cr.set_font_size(28); cr.set_source_rgba(*R.hexc(TH['label']))
+    for t, x in (('STUDY WITH', 200), ('SABRI', 200), ('DAFTARI', W - 200), ('NOTES', W - 200)):
+        y = WY + WH + 150 + (38 if t in ('SABRI', 'NOTES') else 0)
+        e = cr.text_extents(t); cr.move_to(x - e[2] / 2, y); cr.show_text(t)
+    img = to_img(surf)
+    m = Image.new('L', (WW, WH), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, WW - 1, WH - 1), 30, fill=255)
+    img.paste(space_card(), (WX, WY), m)
+    return img
+
+
+BTN = (W // 2, WY + WH + 170)
 
 
 def front(press):
+    """the red button (pressed by 0..1) and the thick clear plastic edge"""
     surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H); cr = cairo.Context(surf)
-    # the one button: a clear pink dome
-    bx, by = W / 2, WH + (H - WH) / 2 + 6 * press
-    cr.arc(bx, WH + (H - WH) / 2 + 14, 108, 0, 7); cr.set_source_rgba(0, 0, 0, .3); cr.fill()
-    rg = cairo.RadialGradient(bx - 34, by - 40, 10, bx, by, 104)
-    a = .78 - .1 * press
-    rg.add_color_stop_rgba(0, 1, .55, .5, a + .1); rg.add_color_stop_rgba(1, .82, .16, .18, a + .1)
-    cr.arc(bx, by, 100, 0, 7); cr.set_source(rg); cr.fill()
-    cr.arc(bx, by, 100, 0, 7); cr.set_source_rgba(1, 1, 1, .7); cr.set_line_width(4); cr.stroke()
-    cr.save(); cr.translate(bx - 36, by - 44); cr.scale(1.4, .8); cr.arc(0, 0, 22, 0, 7); cr.restore(); cr.set_source_rgba(1, 1, 1, .55); cr.fill()
-    # plastic rim and shine over everything
-    R.rrect(cr, 10, 10, W - 20, H - 20, 70); cr.set_line_width(20); cr.set_source_rgba(1, 1, 1, .35); cr.stroke()
-    R.rrect(cr, 26, 26, W - 52, H - 52, 58); cr.set_line_width(3); cr.set_source_rgba(1, 1, 1, .6); cr.stroke()
-    for (x0, w_) in ((260, 110), (420, 34)):
-        cr.move_to(x0, 0); cr.line_to(x0 + w_, 0); cr.line_to(x0 + w_ - 700, H); cr.line_to(x0 - 700, H); cr.close_path()
-        cr.set_source_rgba(1, 1, 1, .07); cr.fill()
-    cr.select_font_face('DejaVu Sans', 0, 1); cr.set_font_size(26); cr.set_source_rgba(.8, .85, 1, .6)
-    t = 'DAFTARI NOTES'; e = cr.text_extents(t); cr.move_to(W - 60 - e[2], H - 60); cr.show_text(t)
+    bx, by0 = BTN; pv = press; by = by0 + 10 * pv
+    cr.arc(bx, by0 + 24, 116, 0, 7); cr.set_source_rgba(0, 0, 0, .22); cr.fill()
+    cr.arc(bx, by0 + 12, 114, 0, 7); cr.set_source_rgba(.85, .2, .2, .55); cr.fill()
+    c = (.86, .19, .2); dk = 1 - .12 * pv; c = tuple(v * dk for v in c)
+    gr = cairo.RadialGradient(bx - 36, by - 42, 10, bx, by, 108)
+    gr.add_color_stop_rgba(0, min(1, c[0] + .2), min(1, c[1] + .25), min(1, c[2] + .25), 1); gr.add_color_stop_rgba(1, c[0] * .78, c[1] * .78, c[2] * .78, 1)
+    cr.arc(bx, by, 104, 0, 7); cr.set_source(gr); cr.fill()
+    cr.arc(bx - 34, by - 40, 27, 0, 7); cr.set_source_rgba(1, 1, 1, .45); cr.fill()
+    # the toy's moulded edge: a wide soft light rim, like thick clear plastic
+    R.rrect(cr, 0, 0, W, H, 90); cr.set_line_width(44); cr.set_source_rgba(1, 1, 1, .2); cr.stroke()
+    R.rrect(cr, 22, 22, W - 44, H - 44, 72); cr.set_line_width(4); cr.set_source_rgba(1, 1, 1, .45); cr.stroke()
     return to_img(surf)
 
 
 def water_scene(fr, t):
-    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, WH); cr = cairo.Context(surf)
+    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, WW, WH); cr = cairo.Context(surf)
     w = 2 * math.pi / R.IDLE
-    for k in range(7):                                                   # moving light ripples
-        y0 = 120 + k * 230; cr.move_to(0, y0)
-        for x in range(0, W + 40, 40):
-            cr.line_to(x, y0 + 22 * math.sin(x / 150 + w * t + k) + 10 * math.sin(x / 60 - 2 * w * t))
-        cr.set_line_width(46); cr.set_source_rgba(1, 1, 1, .045); cr.stroke()
     cr.scale(K, K)
     rings = []
     for (i, x, y, ang, spin, flat, caught, col) in fr['rings']:
         r = Ring(); r.i, r.x, r.y, r.ang, r.spin, r.flat, r.caught, r.col = i, x, y, ang, spin, flat, caught, col
-        if caught is None:                                               # drift a little in the water
-            ph = i * 1.7; r.x += 5 * math.sin(w * t + ph); r.y -= 4 * abs(math.sin(w * t * .5 + ph)); r.ang += .1 * math.sin(w * t + ph)
+        if caught is None:
+            ph = i * 1.7; r.x += 4 * math.sin(w * t + ph); r.y -= 3 * abs(math.sin(w * t * .5 + ph)); r.ang += .08 * math.sin(w * t + ph)
         rings.append(r)
     for r in rings: R.ring_half(cr, r, False)
     for p in S.POLES: R.rocket(cr, p)
     for r in rings: R.ring_half(cr, r, True)
     for b in fr['bubbles']:
         cr.arc(b[0], b[1], b[4] * .8, 0, 7); cr.set_source_rgba(1, 1, 1, max(0, .85 - b[5] * .3)); cr.set_line_width(1.2); cr.stroke()
-    rnd = random.Random(8)
-    for i in range(40):                                                  # tiny specks drifting up
-        x0, y0, sz = rnd.uniform(0, S.SW), rnd.uniform(0, S.SH), rnd.uniform(.8, 2)
-        y = (y0 - (t / R.IDLE) * S.SH * .15 * (1 + i % 3)) % S.SH
-        cr.arc(x0 + 3 * math.sin(w * t + i), y, sz, 0, 7); cr.set_source_rgba(1, 1, 1, .5); cr.fill()
     return to_img(surf)
 
 
@@ -155,13 +180,13 @@ def text_layer(t):
     key = tuple(round(min(1, max(0, (t - a) / .9)), 2) for a, _ in LINES)
     if key in _text_cache: return _text_cache[key]
     im = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    ys = {0: 330, 1: 470, 2: 545, 3: 690, 4: 765}
+    ys = {0: 430, 1: 560, 2: 632, 3: 760, 4: 832}
     for j, ((a, s), al) in enumerate(zip(LINES, key)):
         if al <= 0: continue
         f = ImageFont.truetype(SANS, 74 if j == 0 else 62)
         d.text((W / 2, ys[j] + (1 - al) * 18), s, font=f, fill=NAVY + (int(255 * al),), anchor='mm')
     glow = Image.new('RGBA', (W, H), (0, 0, 0, 0)); glow.putalpha(im.getchannel('A').filter(ImageFilter.GaussianBlur(14)).point(lambda v: int(v * .9)))
-    white = Image.new('RGBA', (W, H), (20, 24, 60, 0)); white.putalpha(glow.getchannel('A'))
+    white = Image.new('RGBA', (W, H), (14, 18, 46, 0)); white.putalpha(glow.getchannel('A'))
     out = Image.alpha_composite(white, im); _text_cache.clear(); _text_cache[key] = out
     return out
 
@@ -185,7 +210,7 @@ def main(out, stills=None):
     frames, ev = simulate(); bg = back(); fronts = {}
     def frame(i):
         fr = frames[i]; t = i / FPS
-        im = bg.copy(); im.alpha_composite(water_scene(fr, t), (0, 0))
+        im = bg.copy(); im.alpha_composite(water_scene(fr, t), (WX, WY))
         key = round(fr['press'] * 4)
         if key not in fronts: fronts[key] = front(key / 4)
         im.alpha_composite(fronts[key]); im.alpha_composite(text_layer(t))
