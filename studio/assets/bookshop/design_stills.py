@@ -17,6 +17,10 @@ def hexc(h, a=1.):
 def shade(c, k): return tuple(max(0, min(1, v * k)) for v in c[:3]) + (c[3] if len(c) > 3 else 1,)
 
 # ---------------- the cozy inside ----------------
+CLEAR = [10000, 10000]
+LAYERS = {}
+
+
 def interior(sabri=True, hog_xy=(760, 400), hog_h=470):
     im = Image.new('RGB', (W, H), (58, 36, 24))
     d = ImageDraw.Draw(im)
@@ -32,18 +36,23 @@ def interior(sabri=True, hog_xy=(760, 400), hog_h=470):
     im = im.convert('RGBA')
     rug = Image.open(S + 'assets/photocabin/rug.png').convert('RGBA').resize((900, 160)); im.alpha_composite(rug, (520, 930))
     lamp = Image.open(S + 'assets/photocabin/lamp.png').convert('RGBA'); lamp = lamp.resize((int(lamp.width * 640 / lamp.height), 640)); im.alpha_composite(lamp, (180, 390))
+    halo = Image.new('RGBA', (W, H), (0, 0, 0, 0)); ImageDraw.Draw(halo).ellipse((hog_xy[0] - 120, hog_xy[1] - 60, hog_xy[0] + int(hog_h * .76) + 120, hog_xy[1] + hog_h + 40), fill=(255, 214, 150, 120))
+    im.alpha_composite(halo.filter(ImageFilter.GaussianBlur(70)))
+    LAYERS['back'] = im.copy()
     if sabri:
         hog = Image.open('/tmp/side.png').convert('RGBA').crop((435, 123, 955, 804))
         hog = hog.resize((int(hog.width * hog_h / hog.height), hog_h), Image.LANCZOS)
         sh = Image.new('RGBA', hog.size, (0, 0, 0, 0)); sh.putalpha(hog.getchannel('A').point(lambda v: v // 3))
         im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(14)), (hog_xy[0] + 18, hog_xy[1] + 14)); im.alpha_composite(hog, hog_xy)
     # front display: a low table of book stacks and face-out books
+    fl = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H); cr = cairo.Context(surf); r = random.Random(3)
     cols = ['#8C3B2E', '#2F4A6B', '#C9A25A', '#5A7A55', '#B86B4B', '#3D3552', '#D9C6A3', '#7A2F3A', '#4E6E7E', '#E0B060']
     cr.rectangle(120, 860, 1340, 30); cr.set_source_rgba(*hexc('#5B3A24')); cr.fill()
     cr.rectangle(120, 885, 1340, 200); cr.set_source_rgba(*hexc('#3E2718')); cr.fill()
     x = 150
     while x < 1420:
+        if CLEAR[0] - 40 < x < CLEAR[1]: x = CLEAR[1] + 10; continue
         n = r.randint(3, 7); y = 860
         if r.random() < .3:                                   # a face-out book on a stand
             w_, h_ = r.randint(90, 120), r.randint(130, 160); c = hexc(r.choice(cols))
@@ -58,20 +67,21 @@ def interior(sabri=True, hog_xy=(760, 400), hog_h=470):
             cr.rectangle(x, y - th + 3, ww, 2); cr.set_source_rgba(1, 1, 1, .18); cr.fill(); y -= th
         x += w_ + 22
     # pendant lights
-    for px_ in (430, 800, 1170):
+    for px_ in (330, 1260):
         cr.move_to(px_, 0); cr.line_to(px_, 420); cr.set_source_rgba(.1, .08, .06, 1); cr.set_line_width(3); cr.stroke()
         cr.move_to(px_ - 46, 470); cr.curve_to(px_ - 40, 420, px_ + 40, 420, px_ + 46, 470); cr.close_path(); cr.set_source_rgba(*hexc('#2B3B5E')); cr.fill()
         cr.arc(px_, 474, 14, 0, 7); cr.set_source_rgba(1, .9, .6, 1); cr.fill()
     # fairy lights across the top of the window
     for k in range(60):
-        xx = 150 + k * 22; yy = 440 + 16 * math.sin(k * .45)
+        xx = 150 + k * 22; yy = 372 + 12 * math.sin(k * .45)
         cr.arc(xx, yy, 4, 0, 7); cr.set_source_rgba(1, .85, .5, 1); cr.fill()
-    im.alpha_composite(to_img(surf))
+    im.alpha_composite(to_img(surf)); fl.alpha_composite(to_img(surf))
     # warm light: glows from the lamps
     glow = Image.new('RGBA', (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(glow)
-    for (cx, cy, rr, a) in ((430, 480, 300, 90), (800, 480, 320, 90), (1170, 480, 300, 90), (300, 420, 260, 80), (1600, 500, 260, 60)):
+    for (cx, cy, rr, a) in ((330, 480, 300, 90), (1260, 480, 300, 90), (260, 420, 260, 80), (1600, 500, 260, 60)):
         g.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), fill=(255, 190, 110, a))
-    im.alpha_composite(glow.filter(ImageFilter.GaussianBlur(90)))
+    im.alpha_composite(glow.filter(ImageFilter.GaussianBlur(90))); fl.alpha_composite(glow.filter(ImageFilter.GaussianBlur(90)))
+    LAYERS['front'] = fl
     return im
 
 # ---------------- the shop fronts ----------------
@@ -112,6 +122,9 @@ def sign_text(im, box, text, sub=None, size=78, col=(226, 186, 108)):
     d.text(((x0 + x1) / 2, cy), text, font=f, fill=col, anchor='mm')
     if sub: d.text(((x0 + x1) / 2, y1 - 14), sub, font=ImageFont.truetype(FONT, 24), fill=col, anchor='mm')
 
+WIDE_BARS = []
+
+
 def front(variant, paint='#2C3566'):
     base = hexc(paint)
     surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H); cr = cairo.Context(surf)
@@ -137,11 +150,11 @@ def front(variant, paint='#2C3566'):
         cr.rectangle(x - 8, 950, w + 16, 40); cr.set_source_rgba(*shade(base, 1.2)); cr.fill()
     arches = []
     if variant == 1:        # one wide window, door on the right
-        win = (180, 420, 1230, 430); door = (1500, 340, 270, 410)
+        win = (180, 345, 1230, 505); door = (1500, 340, 270, 410)
         pil(70); pil(1420); pil(W - 140)
-        glass += [(win[0], 340, win[2], 64, (8, 1, base, 8))]
         frame_rect(cr, *win, shade(base, 1.05), 16)
-        glass += [win + (3, 1, shade(base, 1.05), 12)]
+        glass += [win]
+        WIDE_BARS.extend([(470, 345, 12, 505), (1110, 345, 12, 505)])
         panel(cr, 170, 860, 1250, 120, base); panel(cr, 180, 870, 600, 100, shade(base, .95)); panel(cr, 820, 870, 590, 100, shade(base, .95))
         frame_rect(cr, *door, shade(base, 1.05), 14); glass += [door]
         panel(cr, 1500, 760, 270, 220, base)
@@ -185,6 +198,9 @@ def front(variant, paint='#2C3566'):
     cr.set_operator(cairo.OPERATOR_OVER)
     for g_ in glass:
         if len(g_) > 4: bars(cr, *g_[:4], *(g_[4] if isinstance(g_[4], tuple) else g_[4:]))
+    for (x, y, w_, h_) in WIDE_BARS:
+        cr.rectangle(x, y, w_, h_); cr.set_source_rgba(*shade(base, 1.05)); cr.fill()
+    WIDE_BARS.clear()
     for p in (arches if variant == 3 else []):
         cr.append_path(p); cr.set_source_rgba(*shade(base, 1.05)); cr.fill()
     img = to_img(surf)
@@ -217,7 +233,7 @@ def finish(inside, fr, snow=True, seed=1):
     im.alpha_composite(spill.filter(ImageFilter.GaussianBlur(30)))
     # reflections on the glass
     ref = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(ref)
-    for x0, w_ in ((420, 140), (650, 40), (1250, 90), (1560, 60)):
+    for x0, w_ in ((560, 110), (700, 30), (1480, 90), (1700, 40)):
         d.polygon([(x0, 330), (x0 + w_, 330), (x0 + w_ - 260, 990), (x0 - 260, 990)], fill=(255, 255, 255, 18))
     alpha_glass = Image.fromarray(((np.array(fr.getchannel('A')) == 0) * 255).astype(np.uint8))
     ref.putalpha(Image.fromarray(np.minimum(np.array(ref.getchannel('A')), np.array(alpha_glass))))
@@ -234,5 +250,5 @@ def finish(inside, fr, snow=True, seed=1):
     return im.convert('RGB')
 
 if __name__ == '__main__':
-    for v, paint, xy, hh in ((1, '#28324F', (610, 420), 450), (2, '#1F2A45', (1180, 420), 450), (3, '#30335A', (498, 480), 380)):
-        finish(interior(hog_xy=xy, hog_h=hh), front(v, paint)).save(f'/tmp/shop/shop{v}.jpg', quality=90)
+    CLEAR[:] = [480, 1110]
+    finish(interior(hog_xy=(600, 345), hog_h=520), front(1, '#28324F')).save('/tmp/shop/shop1b.jpg', quality=90)
