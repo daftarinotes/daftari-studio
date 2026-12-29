@@ -14,8 +14,23 @@ W, H, FPS = 1080, 1920, 24
 HERE = Path(__file__).resolve().parent
 HAND = str(HERE / 'assets/fonts/DfHand.ttf')
 def FH(s): return ImageFont.truetype(HAND, s)
-PAPER, GRID, INK = (250, 245, 234), (196, 214, 226), (38, 52, 92)
-TERRA, SAGE, MUSTARD, PINK, MINT = (214, 112, 84), (126, 166, 128), (240, 200, 90), (244, 170, 170), (170, 214, 190)
+THEMES = {
+    # name: page colour, grid kind and colour, ink, highlighter/accent, hill, note colours, note ink, tapes, soft text
+    'notebook':  dict(paper=(250, 245, 234), grid='lines', gridc=(196, 214, 226), ink=(38, 52, 92), accent=(214, 112, 84), hill=(126, 166, 128),
+                      notes=[(240, 200, 90), (244, 170, 170), (170, 214, 190), (190, 200, 240)], nink=(38, 52, 92), tapes=[(240, 180, 170), (170, 214, 190)],
+                      soft=(110, 110, 120), margin=True),
+    'periwinkle': dict(paper=(196, 202, 248), grid='dots', gridc=(236, 238, 255), ink=(44, 40, 110), accent=(255, 150, 120), hill=(150, 120, 220),
+                      notes=[(255, 236, 150), (255, 196, 214), (196, 240, 220), (255, 255, 255)], nink=(44, 40, 110), tapes=[(255, 196, 214), (255, 236, 150)],
+                      soft=(80, 76, 150), margin=False),
+    'azure':     dict(paper=(16, 150, 235), grid='none', gridc=(255, 255, 255), ink=(255, 255, 255), accent=(255, 224, 60), hill=(255, 255, 255),
+                      notes=[(255, 224, 60), (255, 120, 150), (120, 255, 190), (255, 170, 60)], nink=(10, 40, 90), tapes=[(255, 224, 60), (255, 120, 150)],
+                      soft=(210, 240, 255), margin=False),
+    'nature':    dict(paper=(236, 240, 222), grid='none', gridc=(200, 214, 180), ink=(70, 52, 34), accent=(232, 150, 60), hill=(110, 160, 80),
+                      notes=[(222, 196, 150), (246, 214, 160), (200, 222, 170), (240, 230, 200)], nink=(70, 52, 34), tapes=[(200, 222, 170), (222, 196, 150)],
+                      soft=(110, 120, 90), margin=False),
+}
+TH = THEMES['notebook']
+PAPER, GRID, INK, TERRA, SAGE = TH['paper'], TH['gridc'], TH['ink'], TH['accent'], TH['hill']
 WEEKS, T, LINES, DUR, END = M.WEEKS, M.T, M.LINES, M.DUR, M.END
 T_PLAY, HOP, HOPS, T_SAD, T_ZOOM, T_ZOOMED = M.T_PLAY, M.HOP, M.HOPS, M.T_SAD, M.T_ZOOM, M.T_ZOOMED
 ACTS, T_ACT, T_HILL, T_LOOK, T_SMALL, PIECE_AT, T_END, LEN = M.ACTS, M.T_ACT, M.T_HILL, M.T_LOOK, M.T_SMALL, M.PIECE_AT, M.T_END, M.LEN
@@ -41,15 +56,34 @@ def rgb(c, a=1.): return (c[0] / 255, c[1] / 255, c[2] / 255, a)
 # ---------- the page (made once) ----------
 def page():
     im = Image.new('RGB', (W, H), PAPER); d = ImageDraw.Draw(im)
-    for x in range(30, W, 45): d.line((x, 0, x, H), fill=GRID, width=1)
-    for y in range(30, H, 45): d.line((0, y, W, y), fill=GRID, width=1)
-    d.line((80, 0, 80, H), fill=(232, 160, 160), width=3)                  # the notebook margin
+    if TH['grid'] == 'lines':
+        for x in range(30, W, 45): d.line((x, 0, x, H), fill=GRID, width=1)
+        for y in range(30, H, 45): d.line((0, y, W, y), fill=GRID, width=1)
+    elif TH['grid'] == 'dots':
+        for x in range(30, W, 45):
+            for y in range(30, H, 45): d.ellipse((x - 3, y - 3, x + 3, y + 3), fill=GRID)
+    if TH.get('margin'): d.line((80, 0, 80, H), fill=(232, 160, 160), width=3)
+    r = random.Random(11)
+    if THEME == 'azure':                                   # soft bubbles
+        for _ in range(26):
+            x, y, rr = r.uniform(0, W), r.uniform(0, H), r.uniform(20, 90)
+            d.ellipse((x - rr, y - rr, x + rr, y + rr), outline=(120, 200, 255), width=4)
+    if THEME == 'nature':                                  # a soft sky, a sun and leaves around the edges
+        top = Image.new('RGB', (W, 700), (200, 228, 240)); m = Image.linear_gradient('L').resize((W, 700)).point(lambda v: 255 - v)
+        im.paste(top, (0, 0), m); d = ImageDraw.Draw(im)
+        d.ellipse((W - 250, 360, W - 110, 500), fill=(250, 214, 120))
+        leaf = Image.open(HERE / 'assets/stickers/st_leaf.png').convert('RGBA')
+        for _ in range(9):
+            l = leaf.resize((r.randint(60, 110),) * 2).rotate(r.uniform(0, 360), expand=True)
+            x = r.choice([r.uniform(-20, 60), r.uniform(W - 120, W - 30)]); y = r.uniform(500, H - 200)
+            im.paste(l, (int(x), int(y)), l)
     try:
         gr = Image.open(HERE / 'assets/grain.png').convert('L').resize((W, H))
-        im = Image.composite(im, Image.new('RGB', (W, H), (236, 228, 210)), gr.point(lambda v: 255 - v // 6))
+        dark = tuple(max(0, c - 14) for c in PAPER)
+        im = Image.composite(im, Image.new('RGB', (W, H), dark), gr.point(lambda v: 255 - v // 6))
     except Exception: pass
     d = ImageDraw.Draw(im)
-    d.text((W - 40, H - 40), 'Daftari Notes', font=FH(34), fill=(150, 140, 120), anchor='rs')
+    d.text((W - 40, H - 40), 'Daftari Notes', font=FH(34), fill=TH['soft'], anchor='rs')
     return im.convert('RGBA')
 
 
@@ -123,7 +157,16 @@ def graph(cr, t, alpha=1.):
     if hill > 0:                                         # a watercolour hill under the trend
         cr.move_to(left + .5 * pw, GY1)
         for i in range(52): cr.line_to(left + (i + .5) * pw, GY1 - TREND[i] * lu - 8)
-        cr.line_to(left + 51.5 * pw, GY1); cr.close_path(); cr.set_source_rgba(*rgb(SAGE, .42 * hill * alpha)); cr.fill()
+        cr.line_to(left + 51.5 * pw, GY1); cr.close_path(); cr.set_source_rgba(*rgb(SAGE, (.7 if THEME == 'nature' else .4) * hill * alpha)); cr.fill()
+        if THEME == 'nature':                            # grass tufts and little flowers along the hill
+            rr = random.Random(2)
+            for i in range(0, 52, 2):
+                x = left + (i + .5) * pw; y = GY1 - TREND[i] * lu - 8
+                cr.set_source_rgba(.3, .5, .2, hill * alpha); cr.set_line_width(3)
+                for dx in (-6, 0, 6): cr.move_to(x + dx, y + 4); cr.line_to(x + dx * 1.6, y - 14 - rr.uniform(0, 8)); cr.stroke()
+                if i % 6 == 0:
+                    cr.arc(x + 10, y - 20, 7, 0, 7); cr.set_source_rgba(1, .85, .9, hill * alpha); cr.fill()
+                    cr.arc(x + 10, y - 20, 3, 0, 7); cr.set_source_rgba(.95, .75, .2, hill * alpha); cr.fill()
     cr.save(); cr.rectangle(GX0 + 4, 300, W, GY1 - 300 + 40); cr.clip()
     pts = [pt(i, pw, lu, left, z) for i in range(n)]
     f = shown_f - n
@@ -167,7 +210,7 @@ def marks(im, t, z, pw, lu, left, alpha=1.):
 
 # ---------- sticky notes and doodles ----------
 def doodle(cr, kind, cx, cy, s=1.):
-    cr.set_source_rgba(*rgb(INK)); cr.set_line_width(5); cr.set_line_join(cairo.LINE_JOIN_ROUND); cr.set_line_cap(cairo.LINE_CAP_ROUND)
+    cr.set_source_rgba(*rgb(TH['nink'])); cr.set_line_width(5); cr.set_line_join(cairo.LINE_JOIN_ROUND); cr.set_line_cap(cairo.LINE_CAP_ROUND)
     if kind == 'read':
         for sg in (-1, 1):
             cr.move_to(cx, cy - 30 * s); cr.curve_to(cx + sg * 30 * s, cy - 42 * s, cx + sg * 55 * s, cy - 36 * s, cx + sg * 62 * s, cy - 30 * s)
@@ -192,16 +235,19 @@ def note_img(w, h, col, kind=None, text=None, sub=None, size=54):
     cr.rectangle(6, 6, w, 26); cr.set_source_rgba(0, 0, 0, .05); cr.fill()
     if kind: doodle(cr, kind, 6 + w / 2, 6 + h * .36, w / 300)
     im = to_img(surf); d = ImageDraw.Draw(im)
-    if text: d.text((6 + w / 2, 6 + (h * .72 if kind else h * .5)), text, font=FH(size), fill=INK, anchor='mm')
-    if sub: d.text((6 + w / 2, 6 + h * .88), sub, font=FH(size - 14), fill=INK, anchor='mm')
+    if text: d.text((6 + w / 2, 6 + (h * .72 if kind else h * .5)), text, font=FH(size), fill=TH['nink'], anchor='mm')
+    if sub: d.text((6 + w / 2, 6 + h * .88), sub, font=FH(size - 14), fill=TH['nink'], anchor='mm')
     return im
 
 
-NOTES = {'read': note_img(300, 300, MUSTARD, 'read', 'times you read', 'a week', 44),
-         'lift': note_img(300, 300, PINK, 'lift', 'times you train', 'a week', 44),
-         'run': note_img(300, 300, MINT, 'run', 'times you run', 'a week', 44)}
+def make_notes():
+    global NOTES, PIECE_NOTES
+    c = TH['notes']
+    NOTES = {'read': note_img(300, 300, c[0], 'read', 'times you read', 'a week', 44),
+             'lift': note_img(300, 300, c[1], 'lift', 'times you train', 'a week', 44),
+             'run': note_img(300, 300, c[2], 'run', 'times you run', 'a week', 44)}
+    PIECE_NOTES = [note_img(230, 130, col, None, s_.replace('+ ', ''), None, 44) for col, s_ in zip(c, M.PIECES)]
 NOTE_AT = {'read': (240, 760, -6), 'lift': (540, 840, 4), 'run': (840, 760, -3)}
-PIECE_NOTES = [note_img(230, 130, c, None, s.replace('+ ', ''), None, 44) for c, s in zip((MUSTARD, PINK, MINT, (190, 200, 240)), M.PIECES)]
 
 
 def put_rot(im, src, cx, cy, ang, s=1., alpha=1.):
@@ -246,12 +292,13 @@ def end_card(im, t):
     if lt > 1.4: d.text((W / 2, 760), 'it smooths out over time.', font=FH(70), fill=INK, anchor='mm')
     if lt > 3.0: d.text((W / 2, 930), 'save this for 2027', font=FH(70), fill=TERRA, anchor='mm')
     if lt > 3.4: d.text((W / 2, 1020), 'what\u2019s your ONE goal?', font=FH(70), fill=TERRA, anchor='mm')
-    if lt > 4.0: d.text((W / 2, 1160), '3 hour study with me on my channel', font=FH(52), fill=(110, 110, 120), anchor='mm')
+    if lt > 4.0: d.text((W / 2, 1160), '3 hour study with me on my channel', font=FH(52), fill=TH['soft'], anchor='mm')
 
 
 # ---------- one frame ----------
 class Art:
     def __init__(self):
+        make_notes()
         self.page = page(); self.stk = sticker()
         n = int(LEN * FPS) + 2; sz = POL[2]
         self.desk = clip_frames('hedgehog-transparent', n, sz); self.sofa = clip_frames('break', n, sz)
@@ -267,7 +314,7 @@ def polaroid(im, art, t, i):
     sh = Image.new('RGBA', (pol.width + 30, pol.height + 30), (0, 0, 0, 0)); ImageDraw.Draw(sh).rectangle((18, 22, pol.width + 12, pol.height + 16), fill=(0, 0, 0, 60))
     sh = sh.filter(ImageFilter.GaussianBlur(8)); sh.alpha_composite(pol, (6, 6))
     r = sh.rotate(4, expand=True, resample=Image.BICUBIC); im.alpha_composite(r, (x - 40, y - 20))
-    tape(im, x + pol.width / 2 + 10, y + 4, 170, -8)
+    tape(im, x + pol.width / 2 + 10, y + 4, 170, -8, TH['tapes'][1])
 
 
 def sabri_on_graph(im, art, t, z, pw, lu, left):
@@ -324,7 +371,7 @@ def frame(art, t, i):
         put_rot(im, art.stk, x, y - 40, 0, .34)
     if t >= T_END: end_card(im, t)
     polaroid(im, art, t, i)
-    tape(im, 150, 40, 220, -6, (240, 180, 170)); tape(im, W - 160, 44, 200, 5, (170, 214, 190))
+    tape(im, 150, 40, 220, -6, TH['tapes'][0]); tape(im, W - 160, 44, 200, 5, TH['tapes'][1])
     subtitle(im, t)
     return im.convert('RGB')
 
@@ -366,7 +413,17 @@ def audio(out):
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes((mix * 32767).astype(np.int16).tobytes())
 
 
-def main(out, stills=None):
+THEME = 'notebook'
+
+
+def use_theme(name):
+    global THEME, TH, PAPER, GRID, INK, TERRA, SAGE
+    THEME = name; TH = THEMES[name]
+    PAPER, GRID, INK, TERRA, SAGE = TH['paper'], TH['gridc'], TH['ink'], TH['accent'], TH['hill']
+
+
+def main(out, stills=None, theme='notebook'):
+    use_theme(theme)
     art = Art()
     if stills:
         for t in stills: frame(art, t, int(t * FPS)).save(f'{out}_{t:.1f}.jpg', quality=88)
@@ -380,7 +437,7 @@ def main(out, stills=None):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) > 2 and sys.argv[2] == 'stills':
-        main(sys.argv[1], [float(x) for x in sys.argv[3].split(',')])
-    else:
-        main(sys.argv[1] if len(sys.argv) > 1 else 'short_paper.mp4')
+    import argparse
+    ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--theme', default='notebook'); ap.add_argument('--stills')
+    a = ap.parse_args()
+    main(a.out, [float(x) for x in a.stills.split(',')] if a.stills else None, a.theme)
