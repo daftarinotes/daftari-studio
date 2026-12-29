@@ -12,7 +12,7 @@ Planned with Soaad on 25 Dec.
 - Breaks: the grey LCD screen (ROUND n CLEAR!, a typed affirmation and an eye-rest tip, pixel stretches,
   GET READY). Soft fades between the greenhouse and the LCD.
 - Sound: soft rain and low brown noise, quiet bells.
-- The console picture was made with AI help (Gemini), recoloured to pine green by Claude.
+- The console picture was made with AI help (Gemini), recoloured to pine green by Claude. Look greenhouse-oat uses the oat recolour.
 """
 import json, math, os, random, tempfile
 from pathlib import Path
@@ -33,8 +33,9 @@ NS, LOOP = 18, 12.0
 FADE = 1.5
 
 
-def setup():
-    sp._frame = Image.open(HERE / 'assets/frames/console-pine.png').convert('RGBA')
+def setup(look='greenhouse'):
+    colour = look.split('-', 1)[1] if '-' in look else 'pine'        # greenhouse-oat: the oat console (Soaad, 29 Dec)
+    sp._frame = Image.open(HERE / f'assets/frames/console-{colour}.png').convert('RGBA')
     sp.A = A                                            # the loop lists point at the greenhouse loops
 
 
@@ -98,7 +99,7 @@ def plan_focus(r, rounds, F, rng):
 
 
 def render(a, out):
-    setup()
+    setup(a.look)
     rounds = a.rounds or 3
     last_break = not getattr(a, 'no_last_break', False)
     rng = random.Random(f'gh-{a.focus}-{a.brk}-{rounds}-{os.environ.get("GITHUB_RUN_ID", "")}')
