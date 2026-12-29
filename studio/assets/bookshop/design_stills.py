@@ -36,7 +36,6 @@ def interior(sabri=True, hog_xy=(760, 400), hog_h=470):
     d.rectangle((0, 1000, W, H), fill=(70, 44, 28))                                     # floor
     im = im.convert('RGBA')
     rug = Image.open(S + 'assets/photocabin/rug.png').convert('RGBA').resize((900, 160)); im.alpha_composite(rug, (520, 930))
-    lamp = Image.open(S + 'assets/photocabin/lamp.png').convert('RGBA'); lamp = lamp.resize((int(lamp.width * 640 / lamp.height), 640)); im.alpha_composite(lamp, (180, 390))
     halo = Image.new('RGBA', (W, H), (0, 0, 0, 0)); ImageDraw.Draw(halo).ellipse((hog_xy[0] - 120, hog_xy[1] - 60, hog_xy[0] + int(hog_h * .76) + 120, hog_xy[1] + hog_h + 40), fill=(255, 214, 150, 120))
     im.alpha_composite(halo.filter(ImageFilter.GaussianBlur(70)))
     LAYERS['back'] = im.copy()
@@ -79,7 +78,7 @@ def interior(sabri=True, hog_xy=(760, 400), hog_h=470):
     im.alpha_composite(to_img(surf)); fl.alpha_composite(to_img(surf))
     # warm light: glows from the lamps
     glow = Image.new('RGBA', (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(glow)
-    for (cx, cy, rr, a) in ((330, 480, 300, 90), (1260, 480, 300, 90), (260, 420, 260, 80), (1600, 500, 260, 60)):
+    for (cx, cy, rr, a) in ((330, 480, 300, 90), (1260, 480, 300, 90), (1600, 500, 260, 60)):
         g.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), fill=(255, 190, 110, a))
     im.alpha_composite(glow.filter(ImageFilter.GaussianBlur(90))); fl.alpha_composite(glow.filter(ImageFilter.GaussianBlur(90)))
     LAYERS['front'] = fl
