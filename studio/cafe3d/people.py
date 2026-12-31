@@ -99,7 +99,7 @@ class Person:
     def __init__(self, pos, face):
         N[0] += 1; self.id = N[0]; self.pos, self.face = pos, face
         self.root = bpy.data.objects.new(f'guest{self.id}', None); bpy.context.scene.collection.objects.link(self.root)
-        self.parts = {}; self.mats = {}
+        self.parts = {}; self.mats = {}; self.skinned = set()
     def _keep(self, name, mat, o):
         self.parts.setdefault(name, []).append(o); self.mats[name] = mat; return o
     def blob(self, name, mat, c, size, stiff=2.):
@@ -120,16 +120,29 @@ class Person:
         """a cuff or a collar"""
         bpy.ops.mesh.primitive_torus_add(major_radius=r, minor_radius=t, location=c, major_segments=32, minor_segments=10); o = bpy.context.object
         o.rotation_euler = Vector(axis).normalized().to_track_quat('Z', 'Y').to_euler(); return self._keep(name, mat, o)
+    def skin_part(self, name, mat, pts, edges, sub=2):
+        """a continuous body surface grown around a skeleton (Blender's Skin modifier, then smoothed):
+        pts = [(position, (radius_x, radius_y))], edges = [(i, j)], the first point is the root"""
+        me = bpy.data.meshes.new(f'sk{self.id}{name}'); me.from_pydata([p for p, r in pts], edges, [])
+        o = bpy.data.objects.new(f'sk{self.id}{name}', me); bpy.context.scene.collection.objects.link(o)
+        sk = o.modifiers.new('skin', 'SKIN'); sk.use_smooth_shade = True; sk.branch_smoothing = .6
+        for i, (p, r) in enumerate(pts): me.skin_vertices[0].data[i].radius = r if isinstance(r, tuple) else (r, r)
+        me.skin_vertices[0].data[0].use_root = True
+        ss = o.modifiers.new('smooth', 'SUBSURF'); ss.levels = sub; ss.render_levels = sub
+        self.skinned.add(name); return self._keep(name, mat, o)
     def solid(self, obj, mat):
         obj.data.materials.append(mat); obj.parent = self.root; return obj
     def finish(self):
         for name, objs in self.parts.items():
             bpy.ops.object.select_all(action='DESELECT')
             for o in objs: o.select_set(True)
+            for ob in objs:                       # bake skin/smooth so the pieces can be joined
+                bpy.context.view_layer.objects.active = ob
+                for md in list(ob.modifiers): bpy.ops.object.modifier_apply(modifier=md.name)
             bpy.context.view_layer.objects.active = objs[0]; bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
             if len(objs) > 1: bpy.ops.object.join()
             o = bpy.context.view_layer.objects.active; o.name = f'g{self.id}{name}'; o.data.materials.append(self.mats[name])
-            if name not in NOREMESH:
+            if name not in NOREMESH and name not in self.skinned:
                 rm = o.modifiers.new('melt', 'REMESH'); rm.mode = 'VOXEL'; rm.voxel_size = .0045 if name in ('skin', 'hat') else .006; rm.use_smooth_shade = True
                 sm = o.modifiers.new('soft', 'LAPLACIANSMOOTH'); sm.lambda_factor = .5; sm.iterations = 4; sm.use_volume_preserve = True
             bpy.ops.object.shade_smooth()
@@ -189,30 +202,37 @@ def make_head(p, c, skin, hair, style='short', glasses=False, wide=1.0, jaw=1.0,
             p.bone('frames', gm, c + Vector((.08, sd * .048, .015)), c + Vector((.0, sd * .07 * wide, .02)), .0022)
         p.bone('frames', gm, c + Vector((.087, -.009, .016)), c + Vector((.087, .009, .016)), .0022)
 
-def sweater(p, tp, z0, bw=1.0, lean=0., neck='crew'):
-    """an oversized knitted jumper: boxy, soft, dropped shoulders, a ribbed hem and a collar"""
+def sweater(p, tp, z0, bw=1.0, lean=0., neck='crew', arm_targets=None):
+    """an oversized jumper grown around the spine and arms as one surface: hips, waist, chest, sloping shoulders,
+    sleeves that are a little puffy at the elbow and gathered at a ribbed cuff"""
     lx = lean * .1
-    p.blob('top', tp, (0, 0, z0 + .16), (.11, .17 * bw, .1))
-    p.blob('top', tp, (lx * .5, 0, z0 + .3), (.115, .175 * bw, .12))
-    p.blob('top', tp, (lx + .005, 0, z0 + .44), (.11, .18 * bw, .1))
-    for sd in (-1, 1): p.blob('top', tp, (lx, sd * .17 * bw, z0 + .47), (.07, .07, .065))     # dropped, rounded shoulders
-    p.ring('top', tp, (0, 0, z0 + .08), .15 * bw, .028, (0, 0, 1))                             # ribbed hem
-    if neck == 'turtle': p.taper('top', tp, (lx, 0, z0 + .52), (lx, 0, z0 + .62), .045, .04)
-    else: p.ring('top', tp, (lx, 0, z0 + .545), .042, .016, (0, 0, 1))
-    return Vector((lx, 0, z0 + .47))
+    pts = [((0, 0, z0 + .12), (.12, .16 * bw)), ((lx * .4, 0, z0 + .26), (.11, .15 * bw)), ((lx * .8, 0, z0 + .4), (.115, .165 * bw)),
+           ((lx, 0, z0 + .5), (.085, .13 * bw)), ((lx, 0, z0 + .56), (.045, .045))]
+    edges = [(0, 1), (1, 2), (2, 3), (3, 4)]
+    for sd, (el, wr) in zip((-1, 1), arm_targets):
+        sh = Vector((lx, sd * .17 * bw, z0 + .49)); i = len(pts)
+        mid = sh.lerp(el, .5)
+        pts += [(sh, .055 * bw), (mid, .052 * bw), (el, .05 * bw), (el.lerp(wr, .5), .046), (wr, .04)]
+        edges += [(3, i), (i, i + 1), (i + 1, i + 2), (i + 2, i + 3), (i + 3, i + 4)]
+    p.skin_part('top', tp, pts, edges)
+    for sd, (el, wr) in zip((-1, 1), arm_targets): p.ring('top', tp, wr, .036, .011, (wr - el))   # ribbed cuffs
+    p.ring('top', tp, (0, 0, z0 + .1), .135 * bw, .022, (0, 0, 1))                                 # ribbed hem
+    if neck == 'turtle': p.skin_part('top', tp, [((lx, 0, z0 + .53), .045), ((lx, 0, z0 + .63), .04)], [(0, 1)], 1)
+    else: p.ring('top', tp, (lx, 0, z0 + .555), .042, .014, (0, 0, 1))
+    return Vector((lx, 0, z0 + .5))
 
-def arm(p, tp, sk, sh, el, hand, bw, sd):
-    """a puffy sleeve to a ribbed cuff, then a slim wrist and a simple hand with fingers"""
-    d = (hand - el).normalized(); cuff = hand - d * .065
-    p.taper('top', tp, sh, el, .058 * bw, .055 * bw); p.taper('top', tp, el, cuff, .055 * bw, .042)
-    p.ring('top', tp, cuff, .036, .012, d)
-    side = Vector((-d.y, d.x, 0)).normalized()
-    p.taper('skin', sk, cuff, hand, .018, .026)
-    p.blob('skin', sk, hand, (.036, .03, .013))
+def hand(p, sk, wr, d, sd, curl=0.):
+    """a slim wrist, a palm and four fingers and a thumb, grown as one smooth hand"""
+    d = Vector(d).normalized(); side = Vector((-d.y, d.x, 0)).normalized() * -sd; up = Vector((0, 0, 1))
+    palm = wr + d * .045
+    pts = [(wr, .02), (wr + d * .02, (.024, .02)), (palm, (.03, .014))]; edges = [(0, 1), (1, 2)]
     for k in range(4):
-        o = side * (.02 * (k - 1.5) / 1.5 * -sd)
-        p.taper('skin', sk, hand + d * .022 + o, hand + d * (.058 - .005 * abs(k - 1.5)) + o + Vector((0, 0, -.008)), .0085, .007)
-    p.taper('skin', sk, hand - side * sd * .026, hand - side * sd * .044 + d * .022, .01, .0075)
+        o = side * (.018 * (k - 1.5) / 1.5); ln = .045 - .006 * abs(k - 1.5)
+        base = palm + d * .02 + o; tip = base + d * ln * (1 - curl) - up * (.012 + ln * curl)
+        i = len(pts); pts += [(base, .0085), (base.lerp(tip, .5), .0078), (tip, .0068)]; edges += [(2, i), (i, i + 1), (i + 1, i + 2)]
+    tb = wr + d * .03 - side * .022; tt = tb + d * .03 - side * .012; i = len(pts)
+    pts += [(tb, .01), (tt, .008)]; edges += [(1, i), (i, i + 1)]
+    p.skin_part('skin', sk, pts, edges, 2)
 
 def sneakers(p, pos, col, sd):
     s = Vector(pos)
@@ -221,47 +241,66 @@ def sneakers(p, pos, col, sd):
     for k in range(3): p.bone('laces', material('plain', '#f4efe6'), s + Vector((.02 + .018 * k, -.022, .062)), s + Vector((.02 + .018 * k, .022, .062)), .003)
 
 def seated(pos, face, seat=.46, table=.76, top=None, legs=None, skin=None, hair='#3a2618', style='short', glasses=False,
-           arms='table', build=1.0, lean=.0, fem=False, hat=None, skirt=False, shoes='#2f5fa8', plaid=None, neck='crew', hatcol='#2f5fa8'):
+           arms='table', build=1.0, lean=.0, fem=False, hat=None, skirt=False, shoes='#2f5fa8', plaid=None, neck='crew', hatcol='#2f5fa8', hold=None):
     p = Person(pos, face); tp = material('knit', top or R.choice(TOPS))
     lk = ('plaid:' + plaid) if plaid else 'cloth'; lg = material(lk, legs or R.choice(LEGS))
     skin = skin or R.choice(SKIN); sk = material('skin', skin); bw = build; z0 = seat + .02
-    p.blob('legs', lg, (-.01, 0, z0 + .07), (.12, .16 * bw, .075))
+    # legs: one smooth surface from the seat down both legs (trousers), or a skirt with bare shins
+    if skirt:
+        p.skin_part('legs', lg, [((-.02, 0, z0 + .1), (.12, .17)), ((.2, 0, z0 + .09), (.12, .2)), ((.44, 0, z0 + .06), (.1, .22))], [(0, 1), (1, 2)])
+        for sd in (-1, 1): p.skin_part('skin', sk, [((.42, sd * .09, z0 + .02), .034), ((.45, sd * .09, .32), .03), ((.46, sd * .095, .1), .022)], [(0, 1), (1, 2)])
+    else:
+        pts = [((0, 0, z0 + .09), (.11, .15 * bw))]; edges = []
+        for sd in (-1, 1):
+            i = len(pts); pts += [((.02, sd * .085, z0 + .08), .075 * bw), ((.24, sd * .095, z0 + .085), .07 * bw), ((.43, sd * .1, z0 + .07), .06),
+                                  ((.45, sd * .1, .32), .056), ((.46, sd * .1, .13), .056)]
+            edges += [(0, i), (i, i + 1), (i + 1, i + 2), (i + 2, i + 3), (i + 3, i + 4)]
+        p.skin_part('legs', lg, pts, edges)
+        for sd in (-1, 1): p.ring('legs', lg, (.46, sd * .1, .14), .058, .015, (0, 0, 1))
     for sd in (-1, 1):
-        if skirt:
-            p.taper('legs', lg, (0, sd * .07, z0 + .08), (.44, sd * .12, z0 + .05), .1, .085)       # skirt over the knees
-            p.taper('skin', sk, (.44, sd * .1, z0 + .02), (.46, sd * .1, .1), .03, .025)           # bare shins
-        else:
-            p.taper('legs', lg, (0, sd * .085, z0 + .07), (.42, sd * .1, z0 + .07), .07 * bw, .062)  # wide straight trousers
-            p.taper('legs', lg, (.42, sd * .1, z0 + .06), (.45, sd * .1, .12), .06, .058)
-            p.ring('legs', lg, (.45, sd * .1, .13), .058, .016, (0, 0, 1))                         # rolled-up hem
-        p.taper('socks', material('knit', '#efe8dc'), (.46, sd * .1, .12), (.46, sd * .1, .06), .028, .028)
+        p.taper('socks', material('knit', '#efe8dc'), (.46, sd * .1, .13), (.46, sd * .1, .06), .026, .026)
         sneakers(p, (.47, sd * .1, 0), shoes, sd)
-    t = sweater(p, tp, z0, bw, lean, neck)
+    # arms: where the elbows and wrists go for this pose
+    tg = []
     for sd in (-1, 1):
-        sh = Vector((t.x, sd * .2 * bw, z0 + .45))
         if arms == 'chin' and sd == 1:
-            el = Vector((.3, sd * .15, table + .04)); hand = Vector((.16 + t.x, sd * .03, z0 + .62))
+            el = Vector((.3, sd * .15, table + .04)); wr = Vector((.2, sd * .05, z0 + .56))
         elif arms == 'cup' and sd == 1:
-            el = Vector((.16, sd * .24, table + .07)); hand = Vector((.4, sd * .13, table + .05))
+            el = Vector((.2, sd * .22, table + .05)); wr = Vector((.3, sd * .12, table + .12))
+        elif arms == 'read':
+            el = Vector((.22, sd * .2, table + .04)); wr = Vector((.36, sd * .1, table + .1))
         else:
-            el = Vector((.2, sd * .23 * bw, table + .05)); hand = Vector((.42, sd * .11, table + .02))
-        arm(p, tp, sk, sh, el, hand, bw, sd)
-    make_head(p, (.02 + t.x * 1.3, 0, z0 + .695), skin, hair, style, glasses, wide=.95 + .08 * bw, hat=hat, hatcol=hatcol)
+            el = Vector((.2, sd * .22 * bw, table + .04)); wr = Vector((.37, sd * .12, table + .03))
+        tg.append((el, wr))
+    t = sweater(p, tp, z0, bw, lean, neck, tg)
+    for sd, (el, wr) in zip((-1, 1), tg):
+        d = (wr - el) if not (arms == 'chin' and sd == 1) else Vector((-.05, 0, .1))
+        hand(p, sk, wr, d, sd, curl=.5 if (arms in ('cup', 'read') or (arms == 'chin' and sd == 1)) else .1)
+    if hold == 'book':                                                     # an open book held over the table
+        bm = material('plain', '#f2ece0'); bpy.ops.mesh.primitive_cube_add(size=1, location=(.42, 0, table + .14)); bk = p.solid(bpy.context.object, bm); bk.scale = (.15, .26, .012); bk.rotation_euler = (0, -.6, 0)
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(.425, 0, table + .135)); cv = p.solid(bpy.context.object, material('plain', '#9a3a2a')); cv.scale = (.155, .27, .006); cv.rotation_euler = (0, -.6, 0)
+    if hold == 'cup':                                                      # a takeaway cup in the right hand
+        cm = material('plain', '#f4efe6'); wr = tg[1][1]
+        bpy.ops.mesh.primitive_cylinder_add(radius=.035, depth=.11, location=wr + Vector((.05, -.02, .03))); p.solid(bpy.context.object, cm)
+        bpy.ops.mesh.primitive_cylinder_add(radius=.037, depth=.015, location=wr + Vector((.05, -.02, .09))); p.solid(bpy.context.object, material('plain', '#2a2420'))
+    if hold == 'tablet':
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(.4, 0, table + .12)); tb = p.solid(bpy.context.object, material('shiny', '#3a3633')); tb.scale = (.17, .24, .01); tb.rotation_euler = (0, -.9, 0)
+    make_head(p, (.02 + t.x * 1.3, 0, z0 + .7), skin, hair, style, glasses, wide=.95 + .08 * bw, hat=hat, hatcol=hatcol)
     p.finish(); return p
 
 def standing(pos, face, top='#e8e0d0', apron='#2e3a30', skin=None, hair='#6b4226', style='curlybun', glasses=False):
     p = Person(pos, face); tp = material('knit', top); ap = material('cloth', apron); lg = material('cloth', '#5a4a3e')
     skin = skin or R.choice(SKIN); sk = material('skin', skin)
+    pts = [((0, 0, .95), (.11, .15))]; edges = []
     for sd in (-1, 1):
-        p.taper('legs', lg, (0, sd * .085, .92), (0, sd * .085, .14), .068, .06); p.ring('legs', lg, (0, sd * .085, .15), .06, .016, (0, 0, 1))
-        sneakers(p, (.03, sd * .085, 0), '#d8a840', sd)
-    p.blob('legs', lg, (0, 0, .95), (.11, .16, .08))
-    t = sweater(p, tp, .82, 1.0, 0, 'turtle')
-    p.blob('apron', ap, (.075, 0, 1.0), (.04, .16, .22))
-    for sd in (-1, 1):
-        sh = Vector((0, sd * .2, 1.29)); el = Vector((.1, sd * .24, 1.06)); hand = Vector((.38, sd * .14, 1.17))
-        arm(p, tp, sk, sh, el, hand, 1.0, sd)
-    make_head(p, (.0, 0, 1.515), skin, hair, style, glasses)
+        i = len(pts); pts += [((0, sd * .085, .92), .072), ((0, sd * .088, .5), .058), ((0, sd * .09, .15), .056)]; edges += [(0, i), (i, i + 1), (i + 1, i + 2)]
+    p.skin_part('legs', lg, pts, edges)
+    for sd in (-1, 1): p.ring('legs', lg, (0, sd * .09, .16), .058, .015, (0, 0, 1)); sneakers(p, (.03, sd * .09, 0), '#d8a840', sd)
+    tg = [(Vector((.1, sd * .24, 1.06)), Vector((.32, sd * .14, 1.17))) for sd in (-1, 1)]
+    sweater(p, tp, .83, 1.0, 0, 'turtle', tg)
+    p.blob('apron', ap, (.075, 0, 1.0), (.035, .15, .2))
+    for sd, (el, wr) in zip((-1, 1), tg): hand(p, sk, wr, wr - el, sd, .2)
+    make_head(p, (.0, 0, 1.53), skin, hair, style, glasses)
     p.finish(); return p
 
 def place_all(W2, ROUND, tx, bx):
@@ -269,12 +308,12 @@ def place_all(W2, ROUND, tx, bx):
     seated((bq, -1.1, 0), 0, seat=.5, top='#d9706a', hair='#1e1612', style='long', skin='#d6a682', fem=True, skirt=True, legs='#d8a840', plaid='#f2e6c8', shoes='#d8a840')
     seated((tx + .78, -2.2, 0), math.pi, top='#2f5fa8', hair='#5a3a2a', style='short', glasses=True, skin='#f0d2b8', hat='fedora', legs='#5a4a3e', shoes='#f2ede4')
     seated((tx + .78, 2.15, 0), math.pi, arms='chin', top='#b8562e', hair='#a87a48', style='wavy', skin='#e9c4a4', fem=True, legs='#2f5fa8', plaid='#f2e6c8')
-    seated((bq, 3.2, 0), 0, seat=.5, top='#3d3d42', hair='#c8c2b8', style='bald', glasses=True, build=1.15, skin='#b98563', legs='#6b5a48', shoes='#2a201a')
-    seated((tx + .78, 3.2, 0), math.pi, top='#7a4a6a', hair='#1e1612', style='long', skin='#8d5a3c', arms='cup', fem=True, skirt=True, legs='#3d4a3a', neck='turtle')
+    seated((bq, 3.2, 0), 0, seat=.5, top='#3d3d42', hair='#c8c2b8', style='bald', glasses=True, skin='#b98563', legs='#6b5a48', shoes='#2a201a')
+    seated((tx + .78, 3.2, 0), math.pi, top='#7a4a6a', hair='#1e1612', style='long', skin='#8d5a3c', arms='read', fem=True, skirt=True, legs='#3d4a3a', neck='turtle', hold='book')
     looks = [dict(top='#e8a0a0', hair='#1e1612', style='short', skin='#6e4630', hat='beanie', hatcol='#2f5fa8', legs='#2f5fa8', plaid='#f2e6c8', shoes='#2f5fa8'),
-             dict(top='#efe6d6', hair='#6b4226', style='wavy', glasses=True, skin='#e9c4a4', arms='cup', fem=True, legs='#6b5a48'),
+             dict(top='#efe6d6', hair='#6b4226', style='wavy', glasses=True, skin='#e9c4a4', arms='cup', fem=True, legs='#6b5a48', hold='cup'),
              dict(top='#2f5fa8', hair='#5a3a26', style='curlybun', skin='#e9c4a4', fem=True, skirt=True, legs='#d8a840', plaid='#f2e6c8', neck='turtle', shoes='#d8a840'),
-             dict(top='#6e7b4a', hair='#c8c2b8', style='short', glasses=True, skin='#f0d2b8', build=1.1, legs='#3a3a4a', shoes='#f2ede4')]
+             dict(top='#6e7b4a', hair='#c8c2b8', style='short', glasses=True, skin='#f0d2b8', legs='#3a3a4a', shoes='#f2ede4', arms='read', hold='tablet')]
     k = 0
     for (rx, ry), who in zip(ROUND, ((0, 2.2), (2.2, 4.3))):
         for a in who:
