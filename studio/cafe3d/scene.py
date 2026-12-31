@@ -287,7 +287,7 @@ for k in range(6): cyl('glass', (bx + .15 + (k % 2) * .18, 1.4 + (k // 2) * .18,
 for k in range(6):
     box('wainscot', (W2 - .03, -2.6 + k * 1.3, 1.7), (.04, 1.1, .8), PANEL)
 box('rightrail', (W2 - .03, 1.0, 2.2), (.05, 16, .06), DARKWOOD)
-for i, yy in enumerate((3.0, .8, -1.4)):
+for i, yy in enumerate((3.0, -1.4)):          # the middle spot is the menu board now
     box('frame', (W2 - .05, yy, 3.0), (.05, .8, 1.0), mat('gilt2', srgb('#a07838'), .35, .8))
     plane('pic', (W2 - .085, yy, 3.0), (.66, .86), mat(f'picR{i}', (1, 1, 1), .6, img=os.path.join(TEX, f'pic{(i + 3) % 6}.png')), rot=(math.pi / 2, 0, math.pi / 2))
 # wall sconces and warm light
