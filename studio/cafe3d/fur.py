@@ -18,14 +18,14 @@ def srgb(h):
     h = h.lstrip('#'); c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
     return tuple(x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in c)
 
-def fur(body, length=.022, count=30000, children=8):
+def fur(body, length=.0045, count=60000, children=6):
     """soft hedgehog-plush fur that takes its colour from his painted body (so his markings stay)"""
     img = [n for n in body.data.materials[0].node_tree.nodes if n.type == 'TEX_IMAGE'][0].image
     m = bpy.data.materials.new('sabri_fur'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
     uv = node(nt, 'ShaderNodeUVMap', from_instancer=True); tx = node(nt, 'ShaderNodeTexImage', image=img)
     nt.links.new(uv.outputs['UV'], tx.inputs['Vector'])
     hi = node(nt, 'ShaderNodeHairInfo'); mix = node(nt, 'ShaderNodeMix', data_type='RGBA', blend_type='MULTIPLY')
-    rr = ramp(nt, [(0, (1.0, .95, .9)), (1, (1.35, 1.32, 1.28))])                 # roots a little darker, tips catch the light
+    rr = ramp(nt, [(0, (.97, .96, .95)), (1, (1.12, 1.1, 1.08))])                 # roots a little darker, tips catch the light
     nt.links.new(hi.outputs['Intercept'], rr.inputs['Fac']); mix.inputs['Factor'].default_value = 1
     nt.links.new(tx.outputs['Color'], mix.inputs['A']); nt.links.new(rr.outputs['Color'], mix.inputs['B'])
     nt.links.new(mix.outputs['Result'], b.inputs['Base Color'])
@@ -35,10 +35,10 @@ def fur(body, length=.022, count=30000, children=8):
     ps = body.modifiers.new('fur', 'PARTICLE_SYSTEM').particle_system; s = ps.settings
     s.type = 'HAIR'; s.count = count; s.hair_length = length; s.use_advanced_hair = True
     s.normal_factor = length; s.factor_random = length * .3; s.use_rotations = True
-    s.material = len(body.data.materials); s.root_radius = 1; s.tip_radius = 0; s.radius_scale = .0035
+    s.material = len(body.data.materials); s.root_radius = 1; s.tip_radius = 0; s.radius_scale = .0016
     s.child_type = 'INTERPOLATED'; s.rendered_child_count = children; s.child_length = .9; s.child_length_threshold = .4
-    s.roughness_1 = .012; s.roughness_endpoint = .01; s.clump_factor = .15
-    s.effector_weights.gravity = .15; s.display_step = 3; s.render_step = 3
+    s.roughness_1 = .002; s.roughness_endpoint = .002; s.clump_factor = 0
+    s.effector_weights.gravity = 0; s.display_step = 3; s.render_step = 3
     return ps
 
 def hood_material(hood, kind='chestnut'):
