@@ -44,6 +44,7 @@ BLACK = mat('black', srgb('#1e1d1f'), .5)
 BRASS = mat('brass', srgb('#c99a4e'), .28, 1.)
 COPPER = mat('copper', srgb('#c46a3a'), .25, 1.)
 REDLEATHER = mat('redleather', srgb('#7a1f24'), .38)
+GREENLEATHER = mat('greenleather', srgb('#2c5a3c'), .36)
 REDLAQ = mat('redlaq', srgb('#8e2a26'), .3)
 SOFA = mat('sofa', srgb('#8d7f68'), .85)
 TABLETOP = mat('tabletop', srgb('#26262a'), .35)
@@ -273,7 +274,7 @@ box('bar_rail', (bx - .22, 1.0, 1.13), (.05, 7.2, .07), BRASS)
 cyl('footrail', (bx - .3, 1.0, .22), .025, 7.0, BRASS, rot=(math.pi / 2, 0, 0))
 for k in range(7):
     sy = -2.0 + k * .95
-    cyl('stool_seat', (bx - .6, sy, .78), .22, .1, REDLEATHER, 40); cyl('stool_stem', (bx - .6, sy, .4), .03, .75, BRASS)
+    cyl('stool_seat', (bx - .6, sy, .78), .22, .1, GREENLEATHER, 40); cyl('stool_stem', (bx - .6, sy, .4), .03, .75, BRASS)
     cyl('stool_ring', (bx - .6, sy, .28), .16, .02, BRASS); cyl('stool_foot', (bx - .6, sy, .02), .2, .03, BRASS)
 # on the bar: a brass lamp, a copper urn, a tray of little glasses
 cyl('lamp_base', (bx + .35, 3.8, 1.2), .08, .06, BRASS); cyl('lamp_stem', (bx + .35, 3.8, 1.42), .015, .44, BRASS)
@@ -300,13 +301,82 @@ for (px_, py_) in (*ROUND, (-W2 + 1.45, 2.2)):
     bpy.ops.mesh.primitive_uv_sphere_add(radius=.26, location=(px_, py_, PH - 1.4)); o = bpy.context.object; o.scale[2] = .6
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True); o.data.materials.append(BRASS); bpy.ops.object.shade_smooth()
     bpy.ops.object.light_add(type='POINT', location=(px_, py_, PH - 1.62)); L = bpy.context.object; L.data.energy = 140; L.data.color = (1, .66, .36); L.data.shadow_soft_size = .15
+# ---------------- the café counter: a back counter behind the barista with a coffee machine, shelves of jars and cups,
+# and on the bar: cakes under a glass dome, croissants, a cookie jar and an old cash register
+STEEL = mat('steel', srgb('#c9c6c0'), .22, 1.)
+CREAM = mat('cream', srgb('#efe6d2'), .45)
+GLASS = bpy.data.materials.new('glass'); GLASS.use_nodes = True; _gb = GLASS.node_tree.nodes['Principled BSDF']
+_gb.inputs['Transmission Weight'].default_value = 1.; _gb.inputs['Roughness'].default_value = .03; _gb.inputs['IOR'].default_value = 1.45
+PASTRY = mat('pastry', srgb('#c9843a'), .55); PASTRY2 = mat('pastry2', srgb('#e0a860'), .6)
+BEANS = mat('beans', srgb('#3a2014'), .5)
+cx0 = W2 - .23
+box('backcounter', (cx0, 1.0, .45), (.46, 5.6, .9), DARKWOOD)
+box('backtop', (cx0 - .01, 1.0, .92), (.5, 5.7, .04), WOOD)
+for k in range(7): box('door_line', (W2 - .465, -1.4 + k * .8, .45), (.01, .01, .8), BLACK)
+# espresso machine with two group heads, steam wand and cups warming on top
+box('esp_body', (cx0, .5, 1.13), (.36, .6, .38), STEEL); box('esp_top', (cx0, .5, 1.33), (.38, .62, .03), STEEL)
+box('esp_front', (cx0 - .185, .5, 1.12), (.01, .5, .24), REDLAQ)
+for gy in (.35, .65):
+    cyl('group', (cx0 - .2, gy, 1.02), .035, .05, STEEL); cyl('portafilter', (cx0 - .24, gy, .99), .03, .03, BLACK)
+    box('handle', (cx0 - .32, gy, .99), (.14, .02, .02), BLACK)
+    cyl('shotcup', (cx0 - .22, gy, .97), .028, .06, CREAM)
+cyl('wand', (cx0 - .2, .86, 1.0), .006, .2, STEEL)
+for k in range(6): cyl('topcup', (cx0 - .05 + (k % 2) * .1, .3 + (k // 2) * .14, 1.385), .035, .07, CREAM)
+# grinder and a kettle
+cyl('grinder', (cx0, 1.2, 1.1), .07, .32, BLACK); bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=.05, radius2=.09, depth=.16, location=(cx0, 1.2, 1.34)); o = bpy.context.object; o.data.materials.append(GLASS)
+cyl('grinder_beans', (cx0, 1.2, 1.3), .055, .08, BEANS)
+cyl('kettle', (cx0, 1.6, 1.03), .07, .18, COPPER); cyl('kettle_lid', (cx0, 1.6, 1.13), .04, .02, BLACK)
+# stacks of cups and saucers
+for k, (yy) in enumerate((2.0, 2.2, 2.4)):
+    for j in range(4): cyl('stackcup', (cx0, yy, .97 + j * .055), .04, .05, CREAM)
+# shelves on the wall with jars of beans, tea tins, plates and bottles
+for zz in (1.55, 1.95):
+    box('shelf', (W2 - .12, 1.0, zz), (.24, 5.2, .03), WOOD)
+    for k in range(13):
+        yy = -1.4 + k * .4 + R.uniform(-.05, .05)
+        kind = k % 4
+        if kind == 0: cyl('jar', (W2 - .12, yy, zz + .1), .05, .17, GLASS); cyl('jarbeans', (W2 - .12, yy, zz + .07), .045, .11, BEANS); cyl('jarlid', (W2 - .12, yy, zz + .19), .052, .02, BRASS)
+        elif kind == 1: cyl('tin', (W2 - .12, yy, zz + .08), .045, .14, mat(f'tin{k}', srgb(['#b8562e', '#2c5a3c', '#2f4a6b', '#d8a840'][k % 4]), .4))
+        elif kind == 2: cyl('plate', (W2 - .2, yy, zz + .12), .09, .01, CREAM, rot=(0, math.pi / 2 - .15, 0))
+        else: cyl('bottle', (W2 - .12, yy, zz + .13), .03, .22, mat('bottleglass', srgb('#5a3a1a'), .1))
+# a chalk menu board above the shelves
+box('menuframe', (W2 - .04, 1.0, 2.55), (.04, 1.6, .7), WOOD); box('menu', (W2 - .065, 1.0, 2.55), (.01, 1.5, .6), mat('chalk', srgb('#24302a'), .9))
+for k in range(6): box('menuline', (W2 - .075, .55 + (k % 2) * .9 - (.2 if k % 2 else 0), 2.75 - (k // 2) * .17), (.005, .5 - (k % 3) * .1, .02), mat('chalkline', srgb('#d8d4c8'), .9))
+# on the bar: cake stand with a glass dome, croissants, a cookie jar, the register
+ty = bx + .32; tz = 1.165
+cyl('cakestand', (ty, .3, tz + .06), .16, .012, CREAM); cyl('cakestem', (ty, .3, tz + .03), .03, .06, CREAM)
+cyl('cake', (ty, .3, tz + .13), .12, .12, mat('cake', srgb('#f2e2c8'), .6)); cyl('cakelayer', (ty, .3, tz + .13), .122, .02, mat('jam', srgb('#9a2a2a'), .4))
+for k in range(6): bpy.ops.mesh.primitive_uv_sphere_add(radius=.015, location=(ty + .09 * math.cos(k), .3 + .09 * math.sin(k), tz + .2)); bpy.context.object.data.materials.append(mat('berry', srgb('#a01e2a'), .3))
+bpy.ops.mesh.primitive_uv_sphere_add(radius=.17, location=(ty, .3, tz + .07), segments=32, ring_count=16); dome = bpy.context.object; dome.scale = (1, 1, 1.3)
+bpy.ops.object.transform_apply(location=False, rotation=False, scale=True); dome.data.materials.append(GLASS); bpy.ops.object.shade_smooth()
+box('board', (ty, -.45, tz + .015), (.3, .55, .03), WOOD)
+def croissant(c, a):
+    for k in range(5):
+        t = (k - 2) / 2; p = Vector((c[0], c[1], 0)) + Vector((math.cos(a) * t * .085 - math.sin(a) * abs(t) * .045, math.sin(a) * t * .085 + math.cos(a) * abs(t) * .045, 0))
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=.048 - .014 * abs(t), location=(p.x, p.y, tz + .06)); o = bpy.context.object; o.scale = (1, 1, .7)
+        o.data.materials.append(PASTRY if k % 2 else PASTRY2); bpy.ops.object.shade_smooth()
+for k in range(4): croissant((ty - .06 + (k % 2) * .12, -.6 + (k // 2) * .2), .3 * k)
+cyl('cookiejar', (ty, -1.15, tz + .12), .09, .22, GLASS); cyl('cookielid', (ty, -1.15, tz + .245), .093, .03, BRASS)
+for k in range(7): cyl('cookie', (ty + R.uniform(-.03, .03), -1.15 + R.uniform(-.03, .03), tz + .03 + k * .022), .055, .014, PASTRY2, rot=(R.uniform(-.2, .2), R.uniform(-.2, .2), 0))
+# an old brass and cream cash register
+box('reg_body', (ty + .05, -2.0, tz + .1), (.32, .38, .2), CREAM); box('reg_drawer', (ty - .11, -2.0, tz + .05), (.02, .34, .07), BRASS)
+box('reg_keys', (ty - .02, -2.0, tz + .23), (.2, .36, .08), BRASS, rot=(0, .5, 0))
+for k in range(12): cyl('key', (ty - .07 + (k % 3) * .045, -2.12 + (k // 3) * .08, tz + .28 - (k % 3) * .02), .012, .015, CREAM)
+box('reg_screen', (ty + .12, -2.0, tz + .33), (.06, .22, .1), BRASS); box('reg_glass', (ty + .088, -2.0, tz + .335), (.005, .18, .06), mat('regsign', srgb('#1e1612'), .3))
 GREEN = mat('greenglass', srgb('#1f5a30'), .25, emit=srgb('#2f7a40'), estr=.6)
+GREEN_ON = mat('greenglass_on', srgb('#1f5a30'), .25, emit=srgb('#6aa040'), estr=2.2)     # lit: the green glass glows warm
+GREEN_OFF = mat('greenglass_off', srgb('#1f5a30'), .22)                                    # switched off
+BULB = mat('bulb', (1, 1, 1), .3, emit=(1, .72, .4), estr=25)
+LIT_LAMPS = (-2.2, 1.0, 3.2)                                                               # Sabri's lamp and two others
 for yy in (-2.2, -1.1, 1.0, 2.15, 3.2):
     tx = -W2 + 1.45
     lx, ly = (tx + .22, yy + .24) if yy == 1.0 else (tx - .2, yy - .2)
     cyl('glamp_base', (lx, ly, .78), .06, .03, BRASS); cyl('glamp_stem', (lx, ly, .9), .01, .22, BRASS)
-    bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=.11, radius2=.04, depth=.09, location=(lx, ly, 1.03)); o = bpy.context.object; o.data.materials.append(GREEN); bpy.ops.object.shade_smooth()
-    bpy.ops.object.light_add(type='POINT', location=(lx, ly, .96)); L = bpy.context.object; L.data.energy = 45; L.data.color = (1, .7, .4)
+    lit = yy in LIT_LAMPS
+    bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=.11, radius2=.04, depth=.09, location=(lx, ly, 1.03)); o = bpy.context.object; o.data.materials.append(GREEN_ON if lit else GREEN_OFF); bpy.ops.object.shade_smooth()
+    if lit:                                       # a warm bulb glowing under the shade
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=.025, location=(lx, ly, .985)); o = bpy.context.object; o.data.materials.append(BULB)
+        bpy.ops.object.light_add(type='POINT', location=(lx, ly, .95)); L = bpy.context.object; L.data.energy = 70; L.data.color = (1, .66, .34); L.data.shadow_soft_size = .03
 # plants
 POT = mat('pot', srgb('#7a4e34'), .7)
 LEAFM = mat('monstera', (1, 1, 1), .5, img=os.path.join(TEX, 'monstera.png')); lt = LEAFM.node_tree
@@ -339,6 +409,7 @@ CAMS = {
     'corner2':  dict(loc=(-1.00, -.9, 4.2), look=(-3.55, 1.0, .65), lens=28),     # high over the room, steep down
     'far':      dict(loc=(.2, -5.6, 4.95), look=(-.55, 2.1, .5), lens=21),     # like her photo: high at the front, the whole café below
     'guest':    dict(loc=(-1.9, -2.3, 1.45), look=(-3.55, -1.1, 1.05), lens=45),
+    'counter':  dict(loc=(-.2, -1.4, 2.0), look=(3.6, .3, 1.05), lens=28),
     'guests3':  dict(loc=(2.1, 1.0, 1.55), look=(.8, 3.0, .95), lens=40),
     'guests2':  dict(loc=(1.2, -1.5, 1.6), look=(-.15, .45, .95), lens=38),
     'face':     dict(loc=(-2.65, .2, 1.55), look=(-3.62, 1.0, 1.22), lens=42),
