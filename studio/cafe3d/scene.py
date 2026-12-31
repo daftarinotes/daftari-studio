@@ -90,7 +90,7 @@ for i, h in enumerate(pal):
 nt.links.new(oi.outputs['Random'], ramp.inputs['Fac']); nt.links.new(ramp.outputs['Color'], b.inputs['Base Color'])
 
 # ---------------- the room (x: left..right, y: front..back, z: up). Back wall at y=6
-W2, BACK, H = 5.6, 5.0, 5.5          # the ceiling is raised so a strip of windows fits above the bookcases
+W2, BACK, H = 4.3, 5.0, 5.5          # the ceiling is raised so a strip of windows fits above the bookcases
 PH = 4.4                              # where the pendant lamps hang from (as before)
 plane('floor', (0, 0, 0), (14, 16), FLOOR)
 plane('ceiling', (0, 0, H), (14, 16), PLASTER, rot=(math.pi, 0, 0))
@@ -104,8 +104,8 @@ def rugmat(n):
     t = [x for x in nt.nodes if x.type == 'TEX_IMAGE'][0]; nt.links.new(t.outputs['Alpha'], nt.nodes['Principled BSDF'].inputs['Alpha'])
     return m
 # layered rugs, the way the café in the photo has them, slightly overlapping and turned
-RUGS = [('tree', (.6, 1.4), (4.6, 7.2), 90, .008),           # the big red one in the middle of the room, under the round tables
-        ('sage', (-3.95, 1.0), (2.6, 7.6), 0, .010)]          # a long green one along the banquette, under Sabri's corner
+RUGS = [('tree', (.45, 1.3), (3.5, 5.5), 0, .008),           # the big red one in the middle of the room, under the round tables
+        ('sage', (-W2 + 1.65, 1.0), (2.6, 7.6), 0, .010)]          # a long green one along the banquette, under Sabri's corner
 for n, (x, y), (sw, sh), deg, z in RUGS:
     m = RUG if n == 'old' else rugmat(n)
     plane('rug_' + n, (x, y, z), (sw, sh), m, rot=(0, 0, math.radians(deg)))
@@ -113,7 +113,7 @@ for n, (x, y), (sw, sh), deg, z in RUGS:
 
 # ---------------- a strip of high windows: above the bookcases and along the top of the right wall
 SKY = mat('sky', (1, 1, 1), .5); st = SKY.node_tree; em = st.nodes.new('ShaderNodeEmission')
-em.inputs['Color'].default_value = (1, .9, .74, 1); em.inputs['Strength'].default_value = 3.2
+em.inputs['Color'].default_value = (1, .9, .74, 1); em.inputs['Strength'].default_value = 1.15; SKY_EM = em
 st.links.new(em.outputs[0], st.nodes['Material Output'].inputs['Surface'])
 FRAME = DARKWOOD
 WZ0, WZ1 = 4.3, 5.3
@@ -128,14 +128,16 @@ def window_strip(a, b, inward, n):
         p = a + d * (L * i / n)
         box('mullion', p + Vector((0, 0, zc)) + inw * .04, (.07, .1, WZ1 - WZ0), FRAME, rot=(0, 0, ang))
         if i < n: box('transom', p + d * (L / n / 2) + Vector((0, 0, WZ0 + (WZ1 - WZ0) * .62)) + inw * .04, (L / n, .06, .04), FRAME, rot=(0, 0, ang))
-    bpy.ops.object.light_add(type='AREA', location=mid + Vector((0, 0, zc)) + inw * .15); lt = bpy.context.object
-    lt.data.shape = 'RECTANGLE'; lt.data.size = L; lt.data.size_y = WZ1 - WZ0; lt.data.energy = 220 * L; lt.data.color = (1, .88, .7)
+    bpy.ops.object.light_add(type='AREA', location=mid + Vector((0, 0, zc)) + inw * .15); lt = bpy.context.object; lt.name = 'winlight'
+    lt.visible_camera = False; lt.visible_glossy = False; lt.data.shape = 'RECTANGLE'; lt.data.size = L; lt.data.size_y = WZ1 - WZ0; lt.data.energy = 220 * L; lt.data.color = (1, .88, .7)
     aim = (inw * .85 + Vector((0, 0, -.55))).normalized()
     lt.rotation_euler = aim.to_track_quat('-Z', 'Y').to_euler(); lt.rotation_euler.rotate_axis('Z', 0)
     # keep the long side of the light along the wall
     q = aim.to_track_quat('-Z', 'X'); lt.rotation_euler = q.to_euler()
-window_strip((-W2 + .1, BACK - .01), (W2 - .1, BACK - .01), (0, -1), 10)
-window_strip((W2 - .01, BACK - .2), (W2 - .01, -7.6), (-1, 0), 11)
+WINDOWS = os.environ.get('WINDOWS', 'back,right').split(',')      # which walls get the strip: back (above the library), right, left
+if 'back' in WINDOWS: window_strip((-W2 + .1, BACK - .01), (W2 - .1, BACK - .01), (0, -1), 10)
+if 'right' in WINDOWS: window_strip((W2 - .01, BACK - .2), (W2 - .01, -7.6), (-1, 0), 11)
+if 'left' in WINDOWS: window_strip((-W2 + .01, -7.6), (-W2 + .01, BACK - .2), (1, 0), 11)
 
 # tall bookcases on the back wall, with face-out books and books standing in rows
 def bookcase(x0, w=2.6, h=4.2, shelves=6, faceout=True):
@@ -168,7 +170,7 @@ def bookcase(x0, w=2.6, h=4.2, shelves=6, faceout=True):
     L.data.shape = 'RECTANGLE'; L.data.size = w * .7; L.data.size_y = .1; L.data.energy = 160; L.data.color = (1, .74, .45)
     L.rotation_euler = (math.radians(-35), 0, 0)
 
-for bxx in (-3.9, -1.3, 1.3, 3.9): bookcase(bxx, w=2.5, h=4.1, shelves=7, faceout=True)
+for bxx in (-2.55, 0, 2.55): bookcase(bxx, w=2.5, h=4.1, shelves=7, faceout=True)
 # dark wood panelling and a narrow bookcase on the left, framed pictures
 for z in (.6, 1.8, 3.0, 4.2):
     box('rail', (-W2 + .03, 0, z), (.05, 16, .05), DARKWOOD)
@@ -184,7 +186,7 @@ for k in range(4):
 # the banquette along the left with small dark tables and chairs
 box('banq_seat', (-W2 + .5, 1.2, .25), (.7, 6.5, .5), SOFA)
 box('banq_back', (-W2 + .18, 1.2, .75), (.2, 6.5, .9), SOFA)
-SPOT = (-4.95, 1.0)                                                # Sabri sits on the banquette here, facing into the room
+SPOT = (-W2 + .65, 1.0)                                                # Sabri sits on the banquette here, facing into the room
 SAB = 0.29                                                         # his size: his bottom lands on the banquette seat (0.5 m)
 # the small tables stand in one line along the banquette, close together, like the photo
 for i, yy in enumerate((-2.2, -1.1, 1.0, 2.15, 3.2)):
@@ -247,8 +249,9 @@ PAPER = mat('paper', srgb('#f3ead8'), .8)
 box('notebook', (-W2 + 1.45 - .26, .86, .765), (.26, .34, .012), PAPER, rot=(0, 0, -.26))
 box('nbcover', (-W2 + 1.45 - .26, .86, .758), (.28, .36, .006), mat('nbcover', srgb('#3f6b5a'), .6), rot=(0, 0, -.26))
 
+ROUND = ((1.0, 3.0), (-.05, .25))
 # round tables on the rug
-for (rx, ry) in ((1.0, 3.2), (-.4, .3)):
+for (rx, ry) in ROUND:
     cyl('rtop', (rx, ry, .74), .5, .04, TABLETOP, 48); cyl('rstem', (rx, ry, .37), .05, .72, WOOD); cyl('rfoot', (rx, ry, .03), .28, .05, WOOD)
     for a in (0, 2.2, 4.3):
         cx, cy = rx + math.cos(a) * .8, ry + math.sin(a) * .8
@@ -262,7 +265,7 @@ for (rx, ry) in ((1.0, 3.2), (-.4, .3)):
     cyl('cup', (rx + .1, ry, .8), .045, .08, WHITE); cyl('saucer', (rx + .1, ry, .765), .08, .01, WHITE)
 
 # the long bar on the right: red lacquer front, wooden top with brass edge, red leather stools
-bx = W2 - 1.1
+bx = W2 - 1.6          # room behind the bar for the barista
 box('bar_front', (bx, 1.0, .55), (.12, 7.0, 1.1), REDLAQ)
 box('bar_body', (bx + .4, 1.0, .55), (.7, 7.0, 1.1), DARKWOOD)
 box('bar_top', (bx + .3, 1.0, 1.13), (1.0, 7.2, .07), WOOD)
@@ -292,7 +295,7 @@ for (x, y, z) in ((-W2 + .1, 2.8, 3.1), (-W2 + .1, -.2, 3.1), (W2 - .1, 4.0, 3.2
     bpy.ops.object.light_add(type='POINT', location=(x + (.3 if x < 0 else -.3), y, z)); L = bpy.context.object; L.data.energy = 90; L.data.color = (1, .68, .38)
 bpy.ops.object.light_add(type='AREA', location=(0, 1.5, PH - .1)); L = bpy.context.object; L.data.size = 6; L.data.energy = 150; L.data.color = (1, .74, .5)
 # brass pendant domes over the round tables, and little green-shaded lamps on the small tables
-for (px_, py_) in ((1.0, 3.2), (-.4, .3), (-2.5, 2.2)):
+for (px_, py_) in (*ROUND, (-W2 + 1.45, 2.2)):
     cyl('cord', (px_, py_, (H + PH - 1.4) / 2), .008, H - (PH - 1.4), BLACK)
     bpy.ops.mesh.primitive_uv_sphere_add(radius=.26, location=(px_, py_, PH - 1.4)); o = bpy.context.object; o.scale[2] = .6
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True); o.data.materials.append(BRASS); bpy.ops.object.shade_smooth()
@@ -309,7 +312,7 @@ POT = mat('pot', srgb('#7a4e34'), .7)
 LEAFM = mat('monstera', (1, 1, 1), .5, img=os.path.join(TEX, 'monstera.png')); lt = LEAFM.node_tree
 lt.links.new([x for x in lt.nodes if x.type == 'TEX_IMAGE'][0].outputs['Alpha'], lt.nodes['Principled BSDF'].inputs['Alpha'])
 STEM = mat('stem', srgb('#4a6a3a'), .6)
-for (px_, py_, s_) in ((-W2 + .55, -2.9, 1.1), (W2 - .45, 4.3, 1.25), (-3.0, 4.55, 1.0)):
+for (px_, py_, s_) in ((-W2 + .55, -2.9, 1.1), (W2 - .35, 4.45, 1.1)):
     cyl('pot', (px_, py_, .28 * s_), .26 * s_, .56 * s_, POT); cyl('soil', (px_, py_, .55 * s_), .24 * s_, .02, mat('soil', srgb('#2a1c12'), .9))
     for k in range(9):
         a = k * 2.4 + R.uniform(-.3, .3); tilt = R.uniform(.35, .9); L = R.uniform(.7, 1.25) * s_
@@ -319,23 +322,26 @@ for (px_, py_, s_) in ((-W2 + .55, -2.9, 1.1), (W2 - .45, 4.3, 1.25), (-3.0, 4.5
         lw = R.uniform(.42, .6) * s_
         lf = plane('leaf', tip, (lw, lw * 1.1), LEAFM); lf.rotation_euler = (R.uniform(.6, 1.2), 0, a - math.pi / 2)
         lf.modifiers.new('bend', 'SIMPLE_DEFORM').deform_method = 'BEND'; lf.modifiers['bend'].angle = R.uniform(.3, .7)
+if os.environ.get('PEOPLE', '1') == '1':
+    import importlib.util as _ilu; _sp = _ilu.spec_from_file_location('people', os.path.join(HERE, 'people.py')); people = _ilu.module_from_spec(_sp); _sp.loader.exec_module(people)
+    people.place_all(W2, ROUND, -W2 + 1.45, bx)
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs['Color'].default_value = (.05, .03, .018, 1); w.node_tree.nodes['Background'].inputs['Strength'].default_value = 1
 
 # ---------------- cameras
 CAMS = {
     'overview': dict(loc=(2.6, -5.4, 3.9), look=(-.6, 2.4, .5), lens=22),     # from the balcony, looking down into the café
-    'focus':    dict(loc=(-1.2, -2.3, 1.3), look=(-4.4, 1.6, .95), lens=32),   # eye level towards Sabri's spot by the banquette
+    'focus':    dict(loc=(0.10, -2.3, 1.3), look=(-3.10, 1.6, .95), lens=32),   # eye level towards Sabri's spot by the banquette
     'bar':      dict(loc=(-1.4, -3.4, 1.5), look=(4.8, 2.6, 1.1), lens=28),    # along the bar with the red stools
     'shelves':  dict(loc=(0.2, -1.8, 1.55), look=(0.0, 6.0, 1.9), lens=32),    # straight at the bookcases over the rug
-    'photo':    dict(loc=(-1.7, -1.3, 3.1), look=(-4.4, 1.45, .6), lens=30),     # like the photo: from above, onto Sabri's corner
-    'sabdbg':   dict(loc=(-3.6, .3, 1.3), look=(-4.95, 1.0, 1.0), lens=40),
-    'corner':   dict(loc=(-5.35, -1.5, 4.15), look=(-4.55, 1.15, .55), lens=24),   # up in the corner by the ceiling
-    'corner2':  dict(loc=(-2.3, -.9, 4.2), look=(-4.85, 1.0, .65), lens=28),     # high over the room, steep down
-    'far':      dict(loc=(.4, -7.5, 5.15), look=(-.8, 2.6, .9), lens=19),     # like her photo: high at the front, the whole café below
-    'face':     dict(loc=(-3.95, .2, 1.55), look=(-4.92, 1.0, 1.22), lens=42),
-    'portrait': dict(loc=(-3.0, -.55, 1.7), look=(-4.95, 1.0, .85), lens=36),
+    'photo':    dict(loc=(-0.40, -1.3, 3.1), look=(-3.10, 1.45, .6), lens=30),     # like the photo: from above, onto Sabri's corner
+    'sabdbg':   dict(loc=(-2.30, .3, 1.3), look=(-3.65, 1.0, 1.0), lens=40),
+    'corner':   dict(loc=(-4.05, -1.5, 4.15), look=(-3.25, 1.15, .55), lens=24),   # up in the corner by the ceiling
+    'corner2':  dict(loc=(-1.00, -.9, 4.2), look=(-3.55, 1.0, .65), lens=28),     # high over the room, steep down
+    'far':      dict(loc=(.2, -5.6, 4.95), look=(-.55, 2.1, .5), lens=21),     # like her photo: high at the front, the whole café below
+    'face':     dict(loc=(-2.65, .2, 1.55), look=(-3.62, 1.0, 1.22), lens=42),
+    'portrait': dict(loc=(-1.70, -.55, 1.7), look=(-3.65, 1.0, .85), lens=36),
     'sitcom':   dict(loc=(-1.0, .45, 1.45), look=(-4.95, 1.1, .95), lens=30),   # 90s sitcom: straight on at the banquette, like the couch shot
-    'close':    dict(loc=(-1.6, 3.9, 1.35), look=(-4.3, .4, .9), lens=30),     # from the back, towards Sabri's spot, the other side
+    'close':    dict(loc=(-0.30, 3.9, 1.35), look=(-3.00, .4, .9), lens=30),     # from the back, towards Sabri's spot, the other side
 }
 
 def camera(name):
@@ -363,6 +369,32 @@ def area(loc, target, energy, color, size):
     L.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
     L.data.energy = energy; L.data.color = color; L.data.size = size; return L
 
+
+TIMES = {   # sky colour, sky brightness, daylight colour, daylight strength, lamps strength, room ambience
+    'morning':   ((.55, .75, 1.0), 1.3, (.85, .93, 1.0), 2.4, .35, (.05, .06, .075)),
+    'afternoon': ((1.0, .86, .66), 1.15, (1.0, .88, .70), 1.0, 1.0, (.05, .03, .018)),
+    'golden':    ((1.0, .55, .22), 1.3, (1.0, .55, .24), 2.2, .7, (.06, .03, .012)),
+    'night':     ((.02, .04, .13), .35, (.25, .35, .8), .03, 1.35, (.008, .009, .018)),
+    'rainy':     ((.50, .57, .65), .75, (.68, .76, .88), .7, 1.15, (.03, .033, .04)),
+}
+def apply_time(name):
+    """time of day: the window sky, the daylight coming in, and how bright the lamps are"""
+    sky, skys, day, days, lamps, amb = TIMES[name]
+    SKY_EM.inputs['Color'].default_value = (*sky, 1); SKY_EM.inputs['Strength'].default_value = skys
+    if name == 'rainy':        # streaks of rain running down the glass
+        nt = SKY.node_tree; tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (60, 60, 2)
+        nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 1.5; nz.inputs['Detail'].default_value = 4
+        cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].position = .45; cr.color_ramp.elements[0].color = (*sky, 1)
+        cr.color_ramp.elements[1].position = .62; cr.color_ramp.elements[1].color = (sky[0] * .6, sky[1] * .65, sky[2] * .7, 1)
+        nt.links.new(tc.outputs['Object'], mp.inputs['Vector']); nt.links.new(mp.outputs['Vector'], nz.inputs['Vector'])
+        nt.links.new(nz.outputs['Fac'], cr.inputs['Fac']); nt.links.new(cr.outputs['Color'], SKY_EM.inputs['Color'])
+    for o in bpy.data.objects:
+        if o.type != 'LIGHT': continue
+        if o.name.startswith('winlight'): o.data.color = day; o.data.energy *= days
+        else: o.data.energy *= lamps
+    w = bpy.context.scene.world
+    if w and w.use_nodes and 'Background' in w.node_tree.nodes: w.node_tree.nodes['Background'].inputs['Color'].default_value = (*amb, 1)
+
 def apply_look(look):
     """cozy: the lamps only. sitcom: a bright, even TV-studio light from the front, like a 90s show.
     disney: a warm golden key, a cool fill, a glowing rim on Sabri and a soft background (depth of field)."""
@@ -385,7 +417,7 @@ if __name__ == '__main__' and sys.argv[1] == 'project':
     import json; print('PROJ', json.dumps({c: project(c, [(SPOT[0], SPOT[1], 0), (SPOT[0], SPOT[1], 1.75), (SPOT[0], SPOT[1] - .6, 0), (SPOT[0], SPOT[1] + .6, 0)]) for c in CAMS}))
 elif __name__ == '__main__':
     name, out = sys.argv[1], sys.argv[2]; samples = int(sys.argv[3]) if len(sys.argv) > 3 else 64; pct = int(sys.argv[4]) if len(sys.argv) > 4 else 100
-    camera(name); apply_look(os.environ.get('LOOK', 'cozy'))
+    camera(name); apply_look(os.environ.get('LOOK', 'cozy')); apply_time(os.environ.get('TIME', 'afternoon'))
     sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = samples; sc.cycles.use_denoising = True
     sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 1920, 1080, pct
     sc.view_settings.view_transform = 'AgX'
