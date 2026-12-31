@@ -1,0 +1,47 @@
+name: Café clip, join only
+
+run-name: "Café clip join ${{ inputs.name }} (frames from run ${{ inputs.run_id }})"
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "The café clip run whose rendered frames to use"
+        required: true
+      name:
+        description: "File name for the video"
+        required: true
+        default: sabri-cafe-walk-in
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    env:
+      HAS_DRIVE: ${{ secrets.GDRIVE_REFRESH_TOKEN != '' && 'yes' || 'no' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "frames-*", merge-multiple: true, path: all, run-id: "${{ inputs.run_id }}", github-token: "${{ github.token }}" }
+      - name: Make the videos
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          ls all/frames | wc -l
+          ffmpeg -v error -y -framerate 30 -pattern_type glob -i 'all/frames/*.png' -c:v libx264 -crf 18 -preset veryfast -pix_fmt yuv420p "${{ inputs.name }}-cozy.mp4"
+          ffmpeg -v error -y -framerate 30 -pattern_type glob -i 'all/romcom/*.jpg' -c:v libx264 -crf 18 -preset veryfast -pix_fmt yuv420p "${{ inputs.name }}-90s-romcom.mp4"
+          ls -la *.mp4
+      - name: Save to Google Drive
+        if: env.HAS_DRIVE == 'yes'
+        run: |
+          pip install -q requests
+          python studio/drive_upload.py "${{ inputs.name }}-cozy.mp4"
+          python studio/drive_upload.py "${{ inputs.name }}-90s-romcom.mp4"
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        with: { name: videos, path: "*.mp4", retention-days: 7 }
