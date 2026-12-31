@@ -90,7 +90,8 @@ for i, h in enumerate(pal):
 nt.links.new(oi.outputs['Random'], ramp.inputs['Fac']); nt.links.new(ramp.outputs['Color'], b.inputs['Base Color'])
 
 # ---------------- the room (x: left..right, y: front..back, z: up). Back wall at y=6
-W2, BACK, H = 5.6, 5.0, 4.4
+W2, BACK, H = 5.6, 5.0, 5.5          # the ceiling is raised so a strip of windows fits above the bookcases
+PH = 4.4                              # where the pendant lamps hang from (as before)
 plane('floor', (0, 0, 0), (14, 16), FLOOR)
 plane('ceiling', (0, 0, H), (14, 16), PLASTER, rot=(math.pi, 0, 0))
 plane('backwall', (0, BACK, H / 2), (14, H), WALL, rot=(math.pi / 2, 0, 0))
@@ -108,6 +109,33 @@ RUGS = [('tree', (.6, 1.4), (4.6, 7.2), 90, .008),           # the big red one i
 for n, (x, y), (sw, sh), deg, z in RUGS:
     m = RUG if n == 'old' else rugmat(n)
     plane('rug_' + n, (x, y, z), (sw, sh), m, rot=(0, 0, math.radians(deg)))
+
+
+# ---------------- a strip of high windows: above the bookcases and along the top of the right wall
+SKY = mat('sky', (1, 1, 1), .5); st = SKY.node_tree; em = st.nodes.new('ShaderNodeEmission')
+em.inputs['Color'].default_value = (1, .9, .74, 1); em.inputs['Strength'].default_value = 3.2
+st.links.new(em.outputs[0], st.nodes['Material Output'].inputs['Surface'])
+FRAME = DARKWOOD
+WZ0, WZ1 = 4.3, 5.3
+def window_strip(a, b, inward, n):
+    """panes between points a and b (on the wall, x/y), a sky glow behind, wood frames, and daylight shining in and down"""
+    a, b = Vector((*a, 0)), Vector((*b, 0)); d = (b - a); L = d.length; d.normalize(); ang = math.atan2(d.y, d.x)
+    inw = Vector((*inward, 0)); mid = (a + b) / 2; zc = (WZ0 + WZ1) / 2
+    glass = plane('windowsky', mid + Vector((0, 0, zc)) - inw * .005, (L, WZ1 - WZ0), SKY, rot=(math.pi / 2, 0, ang))
+    for z in (WZ0, WZ1): box('wframe', mid + Vector((0, 0, z)) + inw * .04, (L, .1, .08), FRAME, rot=(0, 0, ang))
+    box('wsill', mid + Vector((0, 0, WZ0 - .06)) + inw * .1, (L, .22, .04), FRAME, rot=(0, 0, ang))
+    for i in range(n + 1):
+        p = a + d * (L * i / n)
+        box('mullion', p + Vector((0, 0, zc)) + inw * .04, (.07, .1, WZ1 - WZ0), FRAME, rot=(0, 0, ang))
+        if i < n: box('transom', p + d * (L / n / 2) + Vector((0, 0, WZ0 + (WZ1 - WZ0) * .62)) + inw * .04, (L / n, .06, .04), FRAME, rot=(0, 0, ang))
+    bpy.ops.object.light_add(type='AREA', location=mid + Vector((0, 0, zc)) + inw * .15); lt = bpy.context.object
+    lt.data.shape = 'RECTANGLE'; lt.data.size = L; lt.data.size_y = WZ1 - WZ0; lt.data.energy = 220 * L; lt.data.color = (1, .88, .7)
+    aim = (inw * .85 + Vector((0, 0, -.55))).normalized()
+    lt.rotation_euler = aim.to_track_quat('-Z', 'Y').to_euler(); lt.rotation_euler.rotate_axis('Z', 0)
+    # keep the long side of the light along the wall
+    q = aim.to_track_quat('-Z', 'X'); lt.rotation_euler = q.to_euler()
+window_strip((-W2 + .1, BACK - .01), (W2 - .1, BACK - .01), (0, -1), 10)
+window_strip((W2 - .01, BACK - .2), (W2 - .01, -7.6), (-1, 0), 11)
 
 # tall bookcases on the back wall, with face-out books and books standing in rows
 def bookcase(x0, w=2.6, h=4.2, shelves=6, faceout=True):
@@ -262,13 +290,13 @@ for i, yy in enumerate((3.0, .8, -1.4)):
 for (x, y, z) in ((-W2 + .1, 2.8, 3.1), (-W2 + .1, -.2, 3.1), (W2 - .1, 4.0, 3.2), (W2 - .1, 0.0, 3.2)):
     cyl('sconce', (x, y, z), .07, .18, BRASS, rot=(0, math.pi / 2, 0))
     bpy.ops.object.light_add(type='POINT', location=(x + (.3 if x < 0 else -.3), y, z)); L = bpy.context.object; L.data.energy = 90; L.data.color = (1, .68, .38)
-bpy.ops.object.light_add(type='AREA', location=(0, 1.5, H - .1)); L = bpy.context.object; L.data.size = 6; L.data.energy = 150; L.data.color = (1, .74, .5)
+bpy.ops.object.light_add(type='AREA', location=(0, 1.5, PH - .1)); L = bpy.context.object; L.data.size = 6; L.data.energy = 150; L.data.color = (1, .74, .5)
 # brass pendant domes over the round tables, and little green-shaded lamps on the small tables
 for (px_, py_) in ((1.0, 3.2), (-.4, .3), (-2.5, 2.2)):
-    cyl('cord', (px_, py_, H - .7), .008, 1.4, BLACK)
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=.26, location=(px_, py_, H - 1.4)); o = bpy.context.object; o.scale[2] = .6
+    cyl('cord', (px_, py_, (H + PH - 1.4) / 2), .008, H - (PH - 1.4), BLACK)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=.26, location=(px_, py_, PH - 1.4)); o = bpy.context.object; o.scale[2] = .6
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True); o.data.materials.append(BRASS); bpy.ops.object.shade_smooth()
-    bpy.ops.object.light_add(type='POINT', location=(px_, py_, H - 1.62)); L = bpy.context.object; L.data.energy = 140; L.data.color = (1, .66, .36); L.data.shadow_soft_size = .15
+    bpy.ops.object.light_add(type='POINT', location=(px_, py_, PH - 1.62)); L = bpy.context.object; L.data.energy = 140; L.data.color = (1, .66, .36); L.data.shadow_soft_size = .15
 GREEN = mat('greenglass', srgb('#1f5a30'), .25, emit=srgb('#2f7a40'), estr=.6)
 for yy in (-2.2, -1.1, 1.0, 2.15, 3.2):
     tx = -W2 + 1.45
@@ -303,7 +331,7 @@ CAMS = {
     'sabdbg':   dict(loc=(-3.6, .3, 1.3), look=(-4.95, 1.0, 1.0), lens=40),
     'corner':   dict(loc=(-5.35, -1.5, 4.15), look=(-4.55, 1.15, .55), lens=24),   # up in the corner by the ceiling
     'corner2':  dict(loc=(-2.3, -.9, 4.2), look=(-4.85, 1.0, .65), lens=28),     # high over the room, steep down
-    'far':      dict(loc=(.4, -6.6, 4.25), look=(-.9, 1.7, .0), lens=21),     # like her photo: high at the front, the whole café below
+    'far':      dict(loc=(.4, -7.5, 5.15), look=(-.8, 2.6, .9), lens=19),     # like her photo: high at the front, the whole café below
     'face':     dict(loc=(-3.95, .2, 1.55), look=(-4.92, 1.0, 1.22), lens=42),
     'portrait': dict(loc=(-3.0, -.55, 1.7), look=(-4.95, 1.0, .85), lens=36),
     'sitcom':   dict(loc=(-1.0, .45, 1.45), look=(-4.95, 1.1, .95), lens=30),   # 90s sitcom: straight on at the banquette, like the couch shot
