@@ -156,8 +156,10 @@ for k in range(4):
 # the banquette along the left with small dark tables and chairs
 box('banq_seat', (-W2 + .5, 1.2, .25), (.7, 6.5, .5), SOFA)
 box('banq_back', (-W2 + .18, 1.2, .75), (.2, 6.5, .9), SOFA)
-SPOT = (-4.2, 1.0)                                                 # Sabri's spot: her own desk comes from the video
-for i, yy in enumerate((3.6, -.7, -1.9)):
+SPOT = (-4.95, 1.0)                                                # Sabri sits on the banquette here, facing into the room
+SAB = 0.29                                                         # his size: his bottom lands on the banquette seat (0.5 m)
+# the small tables stand in one line along the banquette, close together, like the photo
+for i, yy in enumerate((-2.2, -1.1, 2.15, 3.2)):
     tx = -W2 + 1.45
     box('ttop', (tx, yy, .74), (.7, .7, .04), TABLETOP); box('tedge', (tx, yy, .715), (.72, .72, .02), WOOD)
     for dx in (-.3, .3):
@@ -169,6 +171,25 @@ for i, yy in enumerate((3.6, -.7, -1.9)):
         for dy in (-.18, .18): box('cleg', (tx + .75 + dx, yy + dy, .23), (.035, .035, .46), WOOD)
     cyl('cup', (tx - .1, yy + .15, .8), .045, .08, WHITE); cyl('saucer', (tx - .1, yy + .15, .765), .08, .01, WHITE)
     box('tent', (tx + .15, yy - .1, .82), (.08, .04, .14), REDLAQ, rot=(0, 0, .3))
+
+# Sabri in 3D: the model from her Sabri in 3D page (website/sabri3d.html), sitting and writing at his own desk
+def add_sabri(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sabri.glb')):
+    before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=path)
+    new = [o for o in bpy.data.objects if o not in before]
+    rig = bpy.data.objects.new('sabri', None); sc.collection.objects.link(rig)
+    for o in new:
+        if o.parent is None: o.parent = rig
+    seat = 1.72                                                    # where he sits in the model's own units
+    rig.scale = (SAB, SAB, SAB); rig.rotation_euler = (0, 0, math.pi / 2)   # he faces +x, into the room
+    rig.location = (SPOT[0], SPOT[1], .5 - seat * SAB)
+    for o in new:                                                  # flat "painted" parts read too bright in a dim room
+        for m in (o.data.materials if o.type == 'MESH' else []):
+            if m and m.use_nodes:
+                for n in m.node_tree.nodes:
+                    if n.type == 'BSDF_PRINCIPLED': n.inputs['Roughness'].default_value = .65
+    return rig
+add_sabri()
+
 # round tables on the rug
 for (rx, ry) in ((1.0, 3.2), (-.4, .3)):
     cyl('rtop', (rx, ry, .74), .5, .04, TABLETOP, 48); cyl('rstem', (rx, ry, .37), .05, .72, WOOD); cyl('rfoot', (rx, ry, .03), .28, .05, WOOD)
@@ -248,7 +269,8 @@ CAMS = {
     'focus':    dict(loc=(-1.2, -2.3, 1.3), look=(-4.4, 1.6, .95), lens=32),   # eye level towards Sabri's spot by the banquette
     'bar':      dict(loc=(-1.4, -3.4, 1.5), look=(4.8, 2.6, 1.1), lens=28),    # along the bar with the red stools
     'shelves':  dict(loc=(0.2, -1.8, 1.55), look=(0.0, 6.0, 1.9), lens=32),    # straight at the bookcases over the rug
-    'photo':    dict(loc=(-1.2, -1.6, 3.3), look=(-3.8, 1.5, .55), lens=30),     # like the photo: from above, onto Sabri's corner
+    'photo':    dict(loc=(-1.7, -1.3, 3.1), look=(-4.4, 1.45, .6), lens=30),     # like the photo: from above, onto Sabri's corner
+    'sabdbg':   dict(loc=(-3.6, .3, 1.3), look=(-4.95, 1.0, 1.0), lens=40),
     'close':    dict(loc=(-1.6, 3.9, 1.35), look=(-4.3, .4, .9), lens=30),     # from the back, towards Sabri's spot, the other side
 }
 
@@ -268,7 +290,7 @@ def project(name, pts):
 
 
 if __name__ == '__main__' and sys.argv[1] == 'project':
-    import json; print('PROJ', json.dumps({c: project(c, [(SPOT[0], SPOT[1], 0), (SPOT[0], SPOT[1], 1.65), (SPOT[0], SPOT[1] - .6, 0), (SPOT[0], SPOT[1] + .6, 0)]) for c in CAMS}))
+    import json; print('PROJ', json.dumps({c: project(c, [(SPOT[0], SPOT[1], 0), (SPOT[0], SPOT[1], 1.75), (SPOT[0], SPOT[1] - .6, 0), (SPOT[0], SPOT[1] + .6, 0)]) for c in CAMS}))
 elif __name__ == '__main__':
     name, out = sys.argv[1], sys.argv[2]; samples = int(sys.argv[3]) if len(sys.argv) > 3 else 64; pct = int(sys.argv[4]) if len(sys.argv) > 4 else 100
     camera(name)
