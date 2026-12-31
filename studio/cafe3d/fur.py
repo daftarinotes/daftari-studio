@@ -18,12 +18,15 @@ def srgb(h):
     h = h.lstrip('#'); c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
     return tuple(x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in c)
 
-def fur(body, length=.0045, count=60000, children=6):
-    """soft hedgehog-plush fur that takes its colour from his painted body (so his markings stay)"""
-    img = [n for n in body.data.materials[0].node_tree.nodes if n.type == 'TEX_IMAGE'][0].image
-    m = bpy.data.materials.new('sabri_fur'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
-    uv = node(nt, 'ShaderNodeUVMap', from_instancer=True); tx = node(nt, 'ShaderNodeTexImage', image=img)
-    nt.links.new(uv.outputs['UV'], tx.inputs['Vector'])
+def fur(body, length=.0045, count=60000, children=6, group=None):
+    """soft peach fuzz that takes its colour from the part it grows on (so his markings stay)"""
+    src = body.data.materials[0]; imgs = [n for n in src.node_tree.nodes if n.type == 'TEX_IMAGE']
+    m = bpy.data.materials.new('fuzz_' + body.name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    if imgs:
+        uv = node(nt, 'ShaderNodeUVMap', from_instancer=True); tx = node(nt, 'ShaderNodeTexImage', image=imgs[0].image)
+        nt.links.new(uv.outputs['UV'], tx.inputs['Vector'])
+    else:
+        tx = node(nt, 'ShaderNodeRGB'); tx.outputs[0].default_value = src.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value
     hi = node(nt, 'ShaderNodeHairInfo'); mix = node(nt, 'ShaderNodeMix', data_type='RGBA', blend_type='MULTIPLY')
     rr = ramp(nt, [(0, (.97, .96, .95)), (1, (1.12, 1.1, 1.08))])                 # roots a little darker, tips catch the light
     nt.links.new(hi.outputs['Intercept'], rr.inputs['Fac']); mix.inputs['Factor'].default_value = 1
@@ -39,6 +42,7 @@ def fur(body, length=.0045, count=60000, children=6):
     s.child_type = 'INTERPOLATED'; s.rendered_child_count = children; s.child_length = .9; s.child_length_threshold = .4
     s.roughness_1 = .002; s.roughness_endpoint = .002; s.clump_factor = 0
     s.effector_weights.gravity = 0; s.display_step = 3; s.render_step = 3
+    if group: ps.vertex_group_density = group
     return ps
 
 def hood_material(hood, kind='chestnut'):
@@ -75,8 +79,26 @@ def hood_material(hood, kind='chestnut'):
         bp = node(nt, 'ShaderNodeBump', Strength=.08); nt.links.new(wv.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
     hood.data.materials[0] = m
 
+def white_group(face, thr=.86):
+    """a vertex group on the face that is 1 on the white parts of the painted face and 0 on the mask, eyes and lines"""
+    img = [n for n in face.data.materials[0].node_tree.nodes if n.type == 'TEX_IMAGE'][0].image
+    w, h = img.size; px = img.pixels[:]; uvl = face.data.uv_layers.active.data
+    best = {}
+    for poly in face.data.polygons:
+        for li in poly.loop_indices:
+            u, v = uvl[li].uv; x = min(w - 1, max(0, int(u * w))); y = min(h - 1, max(0, int(v * h))); i = (y * w + x) * 4
+            r, g, bb = px[i], px[i + 1], px[i + 2]
+            white = 1.0 if (min(r, g, bb) > thr and max(r, g, bb) - min(r, g, bb) < .12) else 0.0
+            vi = face.data.loops[li].vertex_index; best[vi] = min(best.get(vi, 1.0), white)
+    vg = face.vertex_groups.new(name='white')
+    for vi, wt in best.items(): vg.add([vi], wt, 'REPLACE')
+    return vg.name
+
 def dress(objs, hood_kind='chestnut', fur_on=True):
-    """objs: Sabri's imported objects. Body = Mesh_0, hood = Mesh_28 (names from the glTF)."""
+    """objs: Sabri's imported objects. Body = Mesh_0, hood = Mesh_28, face = Mesh_29, ears = Mesh_30 / Mesh_32 (names from the glTF)."""
     by = {o.name.split('.')[0]: o for o in objs if o.type == 'MESH'}
-    if fur_on: fur(by['Mesh_0'])
+    if fur_on:
+        fur(by['Mesh_0'])
+        fur(by['Mesh_29'], length=.0028, count=14000, children=5, group=white_group(by['Mesh_29']))   # the white of his face, not the mask
+        for e in ('Mesh_30', 'Mesh_32'): fur(by[e], length=.0025, count=1500, children=5)            # the white outer ears
     if hood_kind: hood_material(by['Mesh_28'], hood_kind)
