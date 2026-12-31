@@ -1,0 +1,63 @@
+name: Café study, re-edit
+
+run-name: "Café re-edit ${{ inputs.name }}"
+
+# Builds a new study video from loops that are already rendered (no new rendering):
+# a game-show opening that picks between two spots, then the angles alternate.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "The café study run whose loop frames to use"
+        required: true
+      name:
+        description: "File name for the video"
+        required: true
+        default: study-with-sabri-cafe-1h-pick
+      minutes:
+        description: "Length in minutes"
+        required: true
+        default: "60"
+      angles:
+        description: "Angles in order (each gets an equal share)"
+        required: true
+        default: "photo,far,photo,far,photo,far"
+      pick:
+        description: "Opening: the spot that gets picked, and the other one"
+        required: true
+        default: "photo,far"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  edit:
+    runs-on: ubuntu-latest
+    env:
+      HAS_DRIVE: ${{ secrets.GDRIVE_REFRESH_TOKEN != '' && 'yes' || 'no' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q numpy scipy requests pillow
+      - uses: actions/download-artifact@v4
+        with: { pattern: "loopframes-*", merge-multiple: true, path: all, run-id: "${{ inputs.run_id }}", github-token: "${{ github.token }}" }
+      - name: Make the opening and the video
+        run: |
+          P=$(echo "${{ inputs.pick }}" | cut -d, -f1); O=$(echo "${{ inputs.pick }}" | cut -d, -f2)
+          python studio/cafe3d/intro.py all intro.mp4 intro.json "$P" "$O"
+          INTRO=intro.mp4 INTRO_EVENTS=intro.json python studio/cafe3d/assemble.py all "${{ inputs.name }}.mp4" "${{ inputs.minutes }}" "${{ inputs.angles }}"
+          ffmpeg -v error -y -i "${{ inputs.name }}.mp4" -t 40 -c copy "${{ inputs.name }}-opening.mp4"
+          ls -la *.mp4
+      - name: Save to Google Drive
+        if: env.HAS_DRIVE == 'yes'
+        run: |
+          python studio/drive_upload.py "${{ inputs.name }}.mp4"
+          python studio/drive_upload.py "${{ inputs.name }}-opening.mp4"
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
