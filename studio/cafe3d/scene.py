@@ -338,6 +338,8 @@ CAMS = {
     'corner':   dict(loc=(-4.05, -1.5, 4.15), look=(-3.25, 1.15, .55), lens=24),   # up in the corner by the ceiling
     'corner2':  dict(loc=(-1.00, -.9, 4.2), look=(-3.55, 1.0, .65), lens=28),     # high over the room, steep down
     'far':      dict(loc=(.2, -5.6, 4.95), look=(-.55, 2.1, .5), lens=21),     # like her photo: high at the front, the whole café below
+    'guest':    dict(loc=(-1.9, -2.3, 1.45), look=(-3.55, -1.1, 1.05), lens=45),
+    'guests2':  dict(loc=(1.2, -1.5, 1.6), look=(-.15, .45, .95), lens=38),
     'face':     dict(loc=(-2.65, .2, 1.55), look=(-3.62, 1.0, 1.22), lens=42),
     'portrait': dict(loc=(-1.70, -.55, 1.7), look=(-3.65, 1.0, .85), lens=36),
     'sitcom':   dict(loc=(-1.0, .45, 1.45), look=(-4.95, 1.1, .95), lens=30),   # 90s sitcom: straight on at the banquette, like the couch shot
