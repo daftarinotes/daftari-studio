@@ -9,7 +9,8 @@ frames, out, evout = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
 pick = sys.argv[4] if len(sys.argv) > 4 else 'photo'; other = sys.argv[5] if len(sys.argv) > 5 else 'far'
 FONTS = Path(__file__).resolve().parent.parent / 'assets/fonts'
 def font(s, n='ZenKakuGothicNew-Bold.ttf'): return ImageFont.truetype(str(FONTS / n), s)
-W, H, FPS, LOOPN = 1920, 1080, 24, 144
+import os
+W, H, FPS = 1920, 1080, int(os.environ.get('FPS', 24)); LOOPN = int(FPS * float(os.environ.get('LOOP', 6)))
 LABEL = {'photo': "Sabri's corner", 'far': 'the whole café', 'portrait': 'up close with Sabri'}
 CREAM, GOLD = (246, 236, 218), (236, 192, 104)
 # the order the selector visits: starts fast, slows down, ends on the picked spot (left panel = A)
@@ -59,9 +60,7 @@ for i in range(NI):
         d.rounded_rectangle((px - 14, py - 14, px + PW + 13, py + PH + 13), 34, outline=(*GOLD, 255), width=wdt)
         if tt >= LAND:
             s = 1 + .25 * max(0, 1 - (tt - LAND) * 3)
-            f = font(int(50 * s)); cx, cy = px + PW // 2, py + 52
-            d.rounded_rectangle((cx - 120 * s, cy - 38 * s, cx + 120 * s, cy + 38 * s), int(36 * s), fill=(30, 18, 10, 215))
-            d.text((cx, cy), 'picked!', font=f, fill=(*GOLD, 255), anchor='mm')
+            d.text((px + PW // 2, py - 70), 'picked!', font=font(int(56 * s)), fill=(*GOLD, 255), anchor='mm')
     im.save(tmp / f'i{i:04d}.jpg', quality=92)
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', str(FPS), '-i', str(tmp / 'i%04d.jpg'), '-c:v', 'libx264', '-crf', '18', '-maxrate', '3M', '-bufsize', '6M',
                 '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-r', str(FPS), str(out)], check=True)

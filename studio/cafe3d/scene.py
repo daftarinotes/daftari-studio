@@ -395,6 +395,8 @@ for (px_, py_, s_) in ((-W2 + .55, -2.9, 1.1), (W2 - .35, 4.45, 1.1)):
 if os.environ.get('PEOPLE', '1') == '1':
     import importlib.util as _ilu; _sp = _ilu.spec_from_file_location('people', os.path.join(HERE, 'people.py')); people = _ilu.module_from_spec(_sp); _sp.loader.exec_module(people)
     people.place_all(W2, ROUND, -W2 + 1.45, bx)
+else:
+    people = None
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs['Color'].default_value = (.05, .03, .018, 1); w.node_tree.nodes['Background'].inputs['Strength'].default_value = 1
 
 # ---------------- cameras
@@ -409,7 +411,9 @@ CAMS = {
     'corner2':  dict(loc=(-1.00, -.9, 4.2), look=(-3.55, 1.0, .65), lens=28),     # high over the room, steep down
     'far':      dict(loc=(.2, -5.6, 4.95), look=(-.55, 2.1, .5), lens=21),     # like her photo: high at the front, the whole café below
     'guest':    dict(loc=(-1.9, -2.3, 1.45), look=(-3.55, -1.1, 1.05), lens=45),
+    'thumb':    dict(loc=(-1.75, -.35, 1.55), look=(-3.45, 1.15, .95), lens=34),   # thumbnail: Sabri big, café soft behind
     'solo':     dict(loc=(-.9, -3.4, 2.1), look=(-3.0, -1.4, .8), lens=30),
+    'hairdbg':  dict(loc=(-1.25, 1.45, 1.45), look=(-2.15, 2.15, 1.05), lens=40),
     'counter':  dict(loc=(-.2, -1.4, 2.0), look=(3.6, .3, 1.05), lens=28),
     'guests3':  dict(loc=(2.1, 1.0, 1.55), look=(.8, 3.0, .95), lens=40),
     'guests2':  dict(loc=(1.2, -1.5, 1.6), look=(-.15, .45, .95), lens=38),

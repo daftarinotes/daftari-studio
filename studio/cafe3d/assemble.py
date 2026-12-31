@@ -2,14 +2,14 @@
 python assemble.py <frames_dir> <out.mp4> [minutes] [angles]
 Each angle gets an equal share of the time (60 min, 3 angles: 20 min each), with a soft 1.5 s crossfade between
 angles, a fade in and out, café ambience for the whole length, and a bell at the start and at the end."""
-import json, subprocess, sys, tempfile
+import json, os, subprocess, sys, tempfile
 from pathlib import Path
 import numpy as np
 HERE = Path(__file__).resolve().parent; STUDIO = HERE.parent
 sys.path.insert(0, str(STUDIO)); import mixer, join
 frames, out = Path(sys.argv[1]), Path(sys.argv[2])
 minutes = float(sys.argv[3]) if len(sys.argv) > 3 else 60; angles = (sys.argv[4] if len(sys.argv) > 4 else 'photo,portrait,far').split(',')
-FPS, LOOP, XF = 24, 6.0, 1.5
+FPS, LOOP, XF = int(os.environ.get('FPS', 24)), float(os.environ.get('LOOP', 6.0)), 1.5
 ENC = ['-c:v', 'libx264', '-crf', '18', '-maxrate', '3M', '-bufsize', '6M', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-r', str(FPS)]   # capped at 3 Mb/s so Drive does not fill
 tmp = Path(tempfile.mkdtemp())
 def run(*a): subprocess.run(['ffmpeg', '-v', 'error', '-y', *a], check=True)
