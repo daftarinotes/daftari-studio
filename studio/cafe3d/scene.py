@@ -414,6 +414,7 @@ CAMS = {
     'thumb':    dict(loc=(-1.75, -.35, 1.55), look=(-3.45, 1.15, .95), lens=34),   # thumbnail: Sabri big, café soft behind
     'solo':     dict(loc=(-.9, -3.4, 2.1), look=(-3.0, -1.4, .8), lens=30),
     'hairdbg':  dict(loc=(-1.25, 1.45, 1.45), look=(-2.15, 2.15, 1.05), lens=40),
+    'legs':     dict(loc=(-1.0, -.05, 1.0), look=(-.05, .25, .55), lens=40),
     'counter':  dict(loc=(-.2, -1.4, 2.0), look=(3.6, .3, 1.05), lens=28),
     'guests3':  dict(loc=(2.1, 1.0, 1.55), look=(.8, 3.0, .95), lens=40),
     'guests2':  dict(loc=(1.2, -1.5, 1.6), look=(-.15, .45, .95), lens=38),

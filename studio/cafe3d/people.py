@@ -91,7 +91,7 @@ def fuzz(o, mat):
     hb.inputs['Roughness'].default_value = .7
     o.data.materials.append(hm)
     ps = o.modifiers.new('fuzz', 'PARTICLE_SYSTEM').particle_system; st = ps.settings
-    area = sum(f.area for f in o.data.polygons); st.type = 'HAIR'; st.count = max(300, int(area * 11000)); st.hair_length = .003; st.use_advanced_hair = True; st.normal_factor = .003; st.factor_random = .0015
+    area = sum(f.area for f in o.data.polygons); st.type = 'HAIR'; st.count = max(300, int(area * 11000)); st.hair_length = .002; st.use_advanced_hair = True; st.normal_factor = .002; st.factor_random = .001
     st.material = len(o.data.materials); st.root_radius = 1; st.tip_radius = 0; st.radius_scale = .00045
     st.child_type = 'INTERPOLATED'; st.rendered_child_count = 5; st.roughness_1 = .003; st.render_step = 2; st.display_step = 2
 class Person:
@@ -156,7 +156,7 @@ class Person:
             o = bpy.context.view_layer.objects.active; o.name = f'g{self.id}{grp}{name}'; o.data.materials.append(self.mats[(grp, name)])
             if name not in NOREMESH and (grp, name) not in self.skinned:
                 rm = o.modifiers.new('melt', 'REMESH'); rm.mode = 'VOXEL'; rm.voxel_size = .0045 if name in ('skin', 'hat') else .006; rm.use_smooth_shade = True
-                sm = o.modifiers.new('soft', 'LAPLACIANSMOOTH'); sm.lambda_factor = .5; sm.iterations = 4; sm.use_volume_preserve = True
+                sm = o.modifiers.new('soft', 'LAPLACIANSMOOTH'); sm.lambda_factor = .5; sm.iterations = 8 if name == 'legs' else 4; sm.use_volume_preserve = True
             bpy.ops.object.shade_smooth()
             if name in FUZZY:                     # a wool fuzz on knitted things, like a real jumper
                 for md in list(o.modifiers): bpy.ops.object.modifier_apply(modifier=md.name)
@@ -221,13 +221,12 @@ def make_head(p, c, skin, hair, style='short', glasses=False, wide=1.0, jaw=1.0,
 def sweater(p, tp, z0, bw=1.0, lean=0., neck='crew'):
     """an oversized jumper over the torso: hips, waist, chest, round dropped shoulders, ribbed hem resting on the lap"""
     lx = lean * .1
-    pts = [((0, 0, z0 + .14), (.115, .15 * bw)), ((lx * .4, 0, z0 + .27), (.108, .148 * bw)), ((lx * .8, 0, z0 + .4), (.112, .162 * bw)),
+    pts = [((0, 0, z0 + .15), (.122, .168 * bw)), ((lx * .4, 0, z0 + .27), (.11, .15 * bw)), ((lx * .8, 0, z0 + .4), (.112, .162 * bw)),
            ((lx, 0, z0 + .5), (.085, .13 * bw)), ((lx, 0, z0 + .56), (.045, .045))]
     edges = [(0, 1), (1, 2), (2, 3), (3, 4)]
     for sd in (-1, 1):
         i = len(pts); pts.append(((lx, sd * .17 * bw, z0 + .48), .06 * bw)); edges.append((3, i))
     p.skin_part('top', tp, pts, edges)
-    p.ring('top', tp, (.01, 0, z0 + .13), .125 * bw, .02, (0, 0, 1))                               # ribbed hem, on the lap
     if neck == 'turtle': p.skin_part('top', tp, [((lx, 0, z0 + .53), .045), ((lx, 0, z0 + .63), .04)], [(0, 1)], 1)
     else: p.ring('top', tp, (lx, 0, z0 + .555), .042, .014, (0, 0, 1))
     return Vector((lx, 0, z0 + .5))
@@ -334,16 +333,18 @@ def seated(pos, face, seat=.46, table=.76, top=None, legs=None, skin=None, hair=
     p = Person(pos, face); tp = material('knit', top or R.choice(TOPS))
     lk = ('plaid:' + plaid) if plaid else 'cloth'; lg = material(lk, legs or R.choice(LEGS))
     skin = skin or R.choice(SKIN); sk = material('skin', skin); bw = build; z0 = seat + .02
-    if skirt:
-        p.skin_part('legs', lg, [((-.02, 0, z0 + .1), (.11, .16)), ((.2, 0, z0 + .09), (.11, .19)), ((.44, 0, z0 + .06), (.095, .2))], [(0, 1), (1, 2)])
-        for sd in (-1, 1): p.skin_part('skin', sk, [((.42, sd * .09, z0 + .02), .034), ((.45, sd * .09, .32), .03), ((.46, sd * .095, .1), .022)], [(0, 1), (1, 2)])
-    else:
-        pts = [((0, 0, z0 + .085), (.1, .14 * bw))]; edges = []
+    if skirt:                                                # a skirt over the lap, falling a little over the knees; bare shins
+        p.blob('legs', lg, (-.005, 0, z0 + .085), (.12, .17, .085))
+        for k, x in enumerate((.1, .2, .3, .39)): p.blob('legs', lg, (x, 0, z0 + .085 - .006 * k), (.08, .175 + .006 * k, .066))
+        p.blob('legs', lg, (.445, 0, z0 + .02), (.028, .185, .085))                         # the hem falling over the knees
+        for sd in (-1, 1): p.taper('legskin', sk, (.43, sd * .095, z0 + .0), (.46, sd * .1, .1), .034, .026)
+    else:                                                    # trousers: a rounded seat and two legs, melted into one smooth surface
+        p.blob('legs', lg, (-.005, 0, z0 + .085), (.12, .165 * bw, .085))
         for sd in (-1, 1):
-            i = len(pts); pts += [((.02, sd * .085, z0 + .075), .07 * bw), ((.24, sd * .095, z0 + .08), .066 * bw), ((.43, sd * .1, z0 + .065), .058),
-                                  ((.45, sd * .1, .32), .054), ((.46, sd * .1, .13), .054)]
-            edges += [(0, i), (i, i + 1), (i + 1, i + 2), (i + 2, i + 3), (i + 3, i + 4)]
-        p.skin_part('legs', lg, pts, edges)
+            p.blob('legs', lg, (.04, sd * .085, z0 + .08), (.1, .085 * bw, .075))              # the round of the hip into the thigh
+            p.taper('legs', lg, (.05, sd * .088, z0 + .08), (.42, sd * .1, z0 + .07), .074 * bw, .058)
+            p.blob('legs', lg, (.43, sd * .1, z0 + .062), (.062, .06, .06))                   # knee
+            p.taper('legs', lg, (.44, sd * .1, z0 + .04), (.46, sd * .1, .14), .055, .052)
         for sd in (-1, 1): p.ring('legs', lg, (.46, sd * .1, .14), .056, .014, (0, 0, 1))
     for sd in (-1, 1):
         p.taper('socks', material('knit', '#efe8dc'), (.46, sd * .1, .13), (.46, sd * .1, .06), .026, .026)
