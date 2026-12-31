@@ -303,6 +303,7 @@ CAMS = {
     'sabdbg':   dict(loc=(-3.6, .3, 1.3), look=(-4.95, 1.0, 1.0), lens=40),
     'corner':   dict(loc=(-5.35, -1.5, 4.15), look=(-4.55, 1.15, .55), lens=24),   # up in the corner by the ceiling
     'corner2':  dict(loc=(-2.3, -.9, 4.2), look=(-4.85, 1.0, .65), lens=28),     # high over the room, steep down
+    'far':      dict(loc=(.4, -6.6, 4.25), look=(-.9, 1.7, .0), lens=21),     # like her photo: high at the front, the whole café below
     'face':     dict(loc=(-3.95, .2, 1.55), look=(-4.92, 1.0, 1.22), lens=42),
     'portrait': dict(loc=(-3.0, -.55, 1.7), look=(-4.95, 1.0, .85), lens=36),
     'sitcom':   dict(loc=(-1.0, .45, 1.45), look=(-4.95, 1.1, .95), lens=30),   # 90s sitcom: straight on at the banquette, like the couch shot
