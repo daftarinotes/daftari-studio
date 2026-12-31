@@ -18,7 +18,7 @@ def material(kind, hexcol):
     tc = nt.nodes.new('ShaderNodeTexCoord'); bp = nt.nodes.new('ShaderNodeBump'); nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
     if kind == 'knit':          # chunky knit: little vertical stitches
         b.inputs['Roughness'].default_value = .85
-        if 'Sheen Weight' in b.inputs: b.inputs['Sheen Weight'].default_value = .5
+        if 'Sheen Weight' in b.inputs: b.inputs['Sheen Weight'].default_value = .5; b.inputs['Sheen Roughness'].default_value = .5
         mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1, 1, 1)
         w = nt.nodes.new('ShaderNodeTexWave'); w.wave_type = 'BANDS'; w.bands_direction = 'X'; w.inputs['Scale'].default_value = 60; w.inputs['Distortion'].default_value = 1.5
         v = nt.nodes.new('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value = 120
@@ -52,9 +52,10 @@ def material(kind, hexcol):
         mixc = nt.nodes.new('ShaderNodeMix'); mixc.data_type = 'RGBA'; mixc.blend_type = 'OVERLAY'; mixc.inputs['Factor'].default_value = .15
         mixc.inputs['A'].default_value = (*_srgb(hexcol), 1); mixc.inputs['B'].default_value = (.9, .35, .3, 1)
         nt.links.new(cv.outputs['Fac'], mixc.inputs['Factor']); nt.links.new(mixc.outputs['Result'], b.inputs['Base Color'])
-    elif kind == 'hair':        # strands combed back from the face
-        b.inputs['Roughness'].default_value = .45
-        w = nt.nodes.new('ShaderNodeTexWave'); w.wave_type = 'BANDS'; w.bands_direction = 'Y'; w.inputs['Scale'].default_value = 90; w.inputs['Distortion'].default_value = 4
+    elif kind == 'hair':        # carved hair: fine grooves running down from the crown, like strands, and a soft sheen
+        b.inputs['Roughness'].default_value = .38
+        if 'Sheen Weight' in b.inputs: b.inputs['Sheen Weight'].default_value = .3
+        w = nt.nodes.new('ShaderNodeTexWave'); w.wave_type = 'RINGS'; w.rings_direction = 'Z'; w.inputs['Scale'].default_value = 140; w.inputs['Distortion'].default_value = 3; w.inputs['Detail'].default_value = 4
         nt.links.new(tc.outputs['Object'], w.inputs['Vector']); nt.links.new(w.outputs['Fac'], bp.inputs['Height']); bp.inputs['Strength'].default_value = .3
     elif kind.startswith('plaid'):   # gingham / tartan wool: two sets of bands crossing, soft woollen fibres
         base = _srgb(hexcol); stripe = _srgb(kind.split(':')[1]) if ':' in kind else (.95, .93, .88)
@@ -84,7 +85,7 @@ def material(kind, hexcol):
 N = [0]
 PEOPLE = []
 NOREMESH = {'brow', 'frames', 'laces'}
-FUZZY = {'top', 'hat'}
+FUZZY = set()          # the knit texture and sheen give the wool look; real fibres shimmered in motion
 def fuzz(o, mat):
     hm = bpy.data.materials.new('fuzz' + mat.name); hm.use_nodes = True; hb = hm.node_tree.nodes['Principled BSDF']
     hb.inputs['Base Color'].default_value = mat.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value[:]
@@ -173,7 +174,7 @@ LEGS = ['#2a2a30', '#3a3a4a', '#5a4a3a', '#232a3a']
 
 def make_head(p, c, skin, hair, style='short', glasses=False, wide=1.0, jaw=1.0, hat=None, hatcol='#2f5fa8'):
     """a simple, friendly head: a smooth egg shape, a small round nose, round ears, two dark dot eyes, rosy cheeks"""
-    sk = material('skin', skin); c = Vector(c); hk = 'curly' if style in ('curlybun', 'afro') else 'hair'; hr = material(hk, hair)
+    sk = material('skin', skin); c = Vector(c); hk = 'curly' if style in ('curlybun', 'afro', 'curlylong') else 'hair'; hr = material(hk, hair)
     p.blob('skin', sk, c, (.08, .068 * wide, .092))                                            # head
     p.blob('skin', sk, c + Vector((.02, 0, -.05)), (.06, .056 * wide, .05))                    # soft jaw
     for sd in (-1, 1): p.blob('skin', sk, c + Vector((-.004, sd * .07 * wide, -.01)), (.016, .014, .022))   # ears
@@ -185,6 +186,7 @@ def make_head(p, c, skin, hair, style='short', glasses=False, wide=1.0, jaw=1.0,
         bpy.ops.mesh.primitive_uv_sphere_add(radius=.016, location=c + Vector((.066, sd * .04, -.018)), segments=12, ring_count=8)
         bl = p.solid(bpy.context.object, material('plain', '#e89a8a')); bl.scale = (.3, 1, .7)            # rosy cheeks
     if style == 'cap': p.blob('hair', hr, c + Vector((-.012, 0, .022)), (.084, .072 * wide, .08))      # under the real strands
+    if style == 'curlylong': style = 'long'
     if style in ('short', 'bun', 'bob', 'long', 'wavy', 'pony', 'curlybun'):
         p.blob('hair', hr, c + Vector((-.012, 0, .024)), (.086, .074 * wide, .082))
         p.blob('hair', hr, c + Vector((.04, 0, .062)), (.045, .068 * wide, .026))
@@ -381,8 +383,8 @@ def seated(pos, face, seat=.46, table=.76, top=None, legs=None, skin=None, hair=
         bpy.ops.mesh.primitive_cube_add(size=1, location=(.4, 0, table + .12)); tb = p.solid(bpy.context.object, material('shiny', '#3a3633')); tb.scale = (.17, .24, .01); tb.rotation_euler = (0, -.9, 0)
     hc = Vector((.02 + t.x * 1.3, 0, z0 + .7))
     p.group('head', Vector((t.x, 0, z0 + .56)))
-    make_head(p, hc, skin, hair, 'cap' if strands else style, glasses, wide=.95 + .08 * bw, hat=hat, hatcol=hatcol)
-    if strands: strand_hair(p, hc, .95 + .08 * bw, strands, hair, .2 if strands != 'curly' else .15)
+    if strands: style = {'straight': 'long', 'wavy': 'wavy', 'curly': 'curlylong'}[strands]
+    make_head(p, hc, skin, hair, style, glasses, wide=.95 + .08 * bw, hat=hat, hatcol=hatcol)
     p.cur = 'root'; p.act = act or 'still'; p.finish(); return p
 
 def standing(pos, face, top='#e8e0d0', apron='#2e3a30', skin=None, hair='#6b4226', style='curlybun', glasses=False):
