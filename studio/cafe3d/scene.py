@@ -187,6 +187,27 @@ def add_sabri(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sab
             if m and m.use_nodes:
                 for n in m.node_tree.nodes:
                     if n.type == 'BSDF_PRINCIPLED': n.inputs['Roughness'].default_value = .65
+    # his desk gets the same look as the café tables: the dark top with a wood edge, wood legs
+    bpy.context.view_layer.update()
+    def in_body(o):
+        while o:
+            if o.name == 'hips': return True
+            o = o.parent
+        return False
+    parts = []
+    for o in new:
+        if o.type != 'MESH' or in_body(o): continue
+        bb = [o.matrix_world @ Vector(c) for c in o.bound_box]
+        parts.append((o, max(v.x for v in bb) - min(v.x for v in bb), max(v.y for v in bb) - min(v.y for v in bb),
+                      min(v.z for v in bb), max(v.z for v in bb)))
+    flat = [p for p in parts if p[4] - p[3] < .08]
+    top = max(flat, key=lambda p: p[1] * p[2]) if flat else None    # the desk top: the biggest flat piece
+    for (o, sx, sy, z0, z1) in parts:
+        if top and o is top[0]: m = TABLETOP
+        elif z1 - z0 > .4 and max(sx, sy) < .1: m = WOOD                                 # legs
+        elif top and z1 <= top[3] + .01 and (sx > .4 or sy > .3): m = WOOD              # the frame under the top
+        else: continue                                                                  # notebook, pencil, mug stay as they are
+        o.data.materials.clear(); o.data.materials.append(m)
     return rig
 add_sabri()
 
@@ -241,7 +262,7 @@ for (px_, py_) in ((1.0, 3.2), (-.4, .3), (-2.5, 2.2)):
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True); o.data.materials.append(BRASS); bpy.ops.object.shade_smooth()
     bpy.ops.object.light_add(type='POINT', location=(px_, py_, H - 1.62)); L = bpy.context.object; L.data.energy = 140; L.data.color = (1, .66, .36); L.data.shadow_soft_size = .15
 GREEN = mat('greenglass', srgb('#1f5a30'), .25, emit=srgb('#2f7a40'), estr=.6)
-for yy in (3.6, -.7, -1.9):
+for yy in (-2.2, -1.1, 2.15, 3.2):
     tx = -W2 + 1.45
     cyl('glamp_base', (tx - .2, yy - .2, .78), .06, .03, BRASS); cyl('glamp_stem', (tx - .2, yy - .2, .9), .01, .22, BRASS)
     bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=.11, radius2=.04, depth=.09, location=(tx - .2, yy - .2, 1.03)); o = bpy.context.object; o.data.materials.append(GREEN); bpy.ops.object.shade_smooth()
@@ -271,6 +292,7 @@ CAMS = {
     'shelves':  dict(loc=(0.2, -1.8, 1.55), look=(0.0, 6.0, 1.9), lens=32),    # straight at the bookcases over the rug
     'photo':    dict(loc=(-1.7, -1.3, 3.1), look=(-4.4, 1.45, .6), lens=30),     # like the photo: from above, onto Sabri's corner
     'sabdbg':   dict(loc=(-3.6, .3, 1.3), look=(-4.95, 1.0, 1.0), lens=40),
+    'sitcom':   dict(loc=(-1.0, .45, 1.45), look=(-4.95, 1.1, .95), lens=30),   # 90s sitcom: straight on at the banquette, like the couch shot
     'close':    dict(loc=(-1.6, 3.9, 1.35), look=(-4.3, .4, .9), lens=30),     # from the back, towards Sabri's spot, the other side
 }
 
@@ -288,14 +310,45 @@ def project(name, pts):
         v = world_to_camera_view(sc, sc.camera, Vector(p)); out.append((round(v.x * 1920), round((1 - v.y) * 1080)))
     return out
 
+def spot(loc, target, energy, color, size=.4, angle=60):
+    bpy.ops.object.light_add(type='SPOT', location=loc); L = bpy.context.object
+    L.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
+    L.data.energy = energy; L.data.color = color; L.data.shadow_soft_size = size; L.data.spot_size = math.radians(angle); L.data.spot_blend = .8
+    return L
+
+def area(loc, target, energy, color, size):
+    bpy.ops.object.light_add(type='AREA', location=loc); L = bpy.context.object
+    L.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
+    L.data.energy = energy; L.data.color = color; L.data.size = size; return L
+
+def apply_look(look):
+    """cozy: the lamps only. sitcom: a bright, even TV-studio light from the front, like a 90s show.
+    disney: a warm golden key, a cool fill, a glowing rim on Sabri and a soft background (depth of field)."""
+    sab = Vector((SPOT[0], SPOT[1], 1.0)); cam = sc.camera
+    if look == 'sitcom':
+        for L in [o for o in bpy.data.objects if o.type == 'LIGHT']: L.data.energy *= .6          # the lamps glow, but don't light the set
+        area(cam.location + Vector((.8, -.6, 2.2)), sab, 380, (1, .86, .7), 3.0)                # the big soft key from the lighting grid
+        area(cam.location + Vector((.6, 2.2, 1.6)), sab, 160, (1, .9, .8), 3.0)               # the fill from the other side
+        area(Vector((-2.4, 1.0, H - .2)), sab, 140, (1, .85, .68), 4.0)                         # a top light over the whole set
+        w = sc.world.node_tree.nodes['Background']; w.inputs['Color'].default_value = (.08, .06, .045, 1)
+    elif look == 'disney':
+        for L in [o for o in bpy.data.objects if o.type == 'LIGHT']: L.data.energy *= .75
+        spot(Vector((-1.2, 4.2, 3.6)), sab, 6000, (1, .7, .38), .25, 30)                     # golden key, like late sun through a window
+        area(cam.location + Vector((-.5, .5, .5)), sab, 120, (.55, .66, 1), 2.5)               # a cool blue fill from the camera side
+        spot(Vector((-5.35, 1.9, 2.3)), sab + Vector((0, 0, .3)), 2200, (1, .8, .5), .1, 40)  # the rim light behind him, a glowing edge
+        cam.data.dof.use_dof = True; cam.data.dof.focus_distance = (sab - cam.location).length; cam.data.dof.aperture_fstop = 1.4
+
 
 if __name__ == '__main__' and sys.argv[1] == 'project':
     import json; print('PROJ', json.dumps({c: project(c, [(SPOT[0], SPOT[1], 0), (SPOT[0], SPOT[1], 1.75), (SPOT[0], SPOT[1] - .6, 0), (SPOT[0], SPOT[1] + .6, 0)]) for c in CAMS}))
 elif __name__ == '__main__':
     name, out = sys.argv[1], sys.argv[2]; samples = int(sys.argv[3]) if len(sys.argv) > 3 else 64; pct = int(sys.argv[4]) if len(sys.argv) > 4 else 100
-    camera(name)
+    camera(name); apply_look(os.environ.get('LOOK', 'cozy'))
     sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = samples; sc.cycles.use_denoising = True
     sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 1920, 1080, pct
-    sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Punchy' if 'AgX - Punchy' in [i.identifier for i in sc.view_settings.bl_rna.properties['look'].enum_items] else 'AgX - Medium High Contrast' if 'AgX - Medium High Contrast' in [i.identifier for i in sc.view_settings.bl_rna.properties['look'].enum_items] else 'None'
+    sc.view_settings.view_transform = 'AgX'
+    for lk in (['AgX - Base Contrast', 'AgX - Medium Contrast'] if os.environ.get('LOOK') == 'sitcom' else ['AgX - Punchy', 'AgX - Medium High Contrast']):
+        try: sc.view_settings.look = lk; break
+        except TypeError: pass
     sc.render.filepath = out; bpy.ops.render.render(write_still=True)
 

@@ -1,6 +1,6 @@
 import asyncio, base64, json, sys
 from playwright.async_api import async_playwright
-POSE = dict(stance='sit', yaw=int(sys.argv[2]) if len(sys.argv)>2 else 0, lean=8, hyaw=0, hpitch=2, rhand='write', lhand='mug', shawl='', phones='off', outline=False,
+POSE = dict(stance='sit', yaw=int(sys.argv[2]) if len(sys.argv)>2 else 0, lean=8, hyaw=0, hpitch=2, rhand='write', lhand='mug', shawl='off', phones='off', outline=False,
             seat='none', seatWood='walnut', table='desk', deskWood='walnut', things=['notebook', 'pencil', 'mug'], deskFollows=True,
             dyaw=0, ddist=1.05, dside=0, dh=2.6, dw=3.2, layer=sys.argv[1] if len(sys.argv)>1 else 'all')
 async def main():
