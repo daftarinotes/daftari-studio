@@ -209,6 +209,9 @@ def add_sabri(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sab
         elif top and z1 <= top[3] + .01 and (sx > .4 or sy > .3): m = WOOD              # the frame under the top
         else: continue                                                                  # notebook, pencil, mug stay as they are
         o.data.materials.clear(); o.data.materials.append(m)
+    if os.environ.get('SABRI_FUR', '0') == '1' or os.environ.get('HOOD'):
+        import importlib.util; spec = importlib.util.spec_from_file_location('fur', os.path.join(HERE, 'fur.py')); fur = importlib.util.module_from_spec(spec); spec.loader.exec_module(fur)
+        fur.dress(new, os.environ.get('HOOD') or None, os.environ.get('SABRI_FUR', '0') == '1')
     return rig
 if os.environ.get('NO_SABRI') != '1': add_sabri(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sit.glb'))
 # his notebook on his table, open, facing him
@@ -298,6 +301,7 @@ CAMS = {
     'shelves':  dict(loc=(0.2, -1.8, 1.55), look=(0.0, 6.0, 1.9), lens=32),    # straight at the bookcases over the rug
     'photo':    dict(loc=(-1.7, -1.3, 3.1), look=(-4.4, 1.45, .6), lens=30),     # like the photo: from above, onto Sabri's corner
     'sabdbg':   dict(loc=(-3.6, .3, 1.3), look=(-4.95, 1.0, 1.0), lens=40),
+    'portrait': dict(loc=(-3.0, -.55, 1.7), look=(-4.95, 1.0, .85), lens=36),
     'sitcom':   dict(loc=(-1.0, .45, 1.45), look=(-4.95, 1.1, .95), lens=30),   # 90s sitcom: straight on at the banquette, like the couch shot
     'close':    dict(loc=(-1.6, 3.9, 1.35), look=(-4.3, .4, .9), lens=30),     # from the back, towards Sabri's spot, the other side
 }
