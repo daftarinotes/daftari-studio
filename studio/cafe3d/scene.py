@@ -23,7 +23,7 @@ def srgb(h):
 
 def box(name, loc, size, m, rot=(0, 0, 0)):
     bpy.ops.mesh.primitive_cube_add(size=1, location=loc, rotation=rot); o = bpy.context.object; o.name = name
-    o.scale = size; bpy.ops.object.transform_apply(scale=True); o.data.materials.append(m)
+    o.scale = size; bpy.ops.object.transform_apply(location=False, rotation=False, scale=True); o.data.materials.append(m)
     bev = o.modifiers.new('b', 'BEVEL'); bev.width = min(.012, min(size) / 3); bev.segments = 2
     return o
 
@@ -33,7 +33,7 @@ def cyl(name, loc, r, h, m, verts=32, rot=(0, 0, 0)):
 
 def plane(name, loc, size, m, rot=(0, 0, 0)):
     bpy.ops.mesh.primitive_plane_add(size=1, location=loc, rotation=rot); o = bpy.context.object; o.name = name
-    o.scale = (size[0], size[1], 1); bpy.ops.object.transform_apply(scale=True); o.data.materials.append(m); return o
+    o.scale = (size[0], size[1], 1); bpy.ops.object.transform_apply(location=False, rotation=False, scale=True); o.data.materials.append(m); return o
 
 # ---------------- materials
 WALL = mat('wall', srgb('#b89a74'), .9)
@@ -53,6 +53,27 @@ RUG = mat('rug', (1, 1, 1), .95, img=os.path.join(TEX, 'rug.png'))
 SHADE = mat('shade', srgb('#e8d6a8'), .6, emit=srgb('#ffd59a'), estr=6)
 PLASTER = mat('ceiling', srgb('#cbb894'), .9)
 
+def grain(m, c1, c2, scale=6., bump=.15):
+    """wood grain: a stretched wave texture between two browns, with a little bump"""
+    nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1, 1, 14)
+    wv = nt.nodes.new('ShaderNodeTexWave'); wv.inputs['Scale'].default_value = scale; wv.inputs['Distortion'].default_value = 6; wv.inputs['Detail'].default_value = 3
+    cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].color = (*srgb(c1), 1); cr.color_ramp.elements[1].color = (*srgb(c2), 1)
+    nt.links.new(tc.outputs['Object'], mp.inputs['Vector']); nt.links.new(mp.outputs['Vector'], wv.inputs['Vector'])
+    nt.links.new(wv.outputs['Fac'], cr.inputs['Fac']); nt.links.new(cr.outputs['Color'], b.inputs['Base Color'])
+    bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = bump; nt.links.new(wv.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
+
+def plaster(m, c1, c2):
+    nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 3; nz.inputs['Detail'].default_value = 8
+    cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].color = (*srgb(c1), 1); cr.color_ramp.elements[1].color = (*srgb(c2), 1)
+    nt.links.new(nz.outputs['Fac'], cr.inputs['Fac']); nt.links.new(cr.outputs['Color'], b.inputs['Base Color'])
+    nz2 = nt.nodes.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value = 40; bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = .06
+    nt.links.new(nz2.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
+
+grain(WOOD, '#5a3620', '#7a4c2c'); grain(DARKWOOD, '#2a180e', '#43281a', 5); grain(PANEL, '#3a2014', '#52301c', 4, .08)
+plaster(WALL, '#a88560', '#c4a27a'); plaster(PLASTER, '#a58a66', '#bba07c')
+# rugs: a soft woven bump
 # a wood floor with planks: a brick texture drives the colour
 nt = FLOOR.node_tree; b = nt.nodes['Principled BSDF']
 br = nt.nodes.new('ShaderNodeTexBrick'); br.inputs['Color1'].default_value = (*srgb('#4a2e1a'), 1); br.inputs['Color2'].default_value = (*srgb('#3a2414'), 1)
@@ -82,8 +103,8 @@ def rugmat(n):
     t = [x for x in nt.nodes if x.type == 'TEX_IMAGE'][0]; nt.links.new(t.outputs['Alpha'], nt.nodes['Principled BSDF'].inputs['Alpha'])
     return m
 # layered rugs, the way the café in the photo has them, slightly overlapping and turned
-RUGS = [('tree', (.3, 1.3), (3.7, 5.8), 92, .010), ('sage', (-3.7, 1.5), (2.9, 4.1), 3, .006), ('navy', (1.7, 3.8), (3.0, 4.2), 86, .007),
-        ('runner', (3.9, .9), (.95, 4.2), 0, .006), ('old', (-.6, -1.6), (3.9, 2.9), -5, .012), ('sage', (2.5, -1.7), (2.4, 3.4), 80, .009)]
+RUGS = [('tree', (.6, 1.4), (4.6, 7.2), 90, .008),           # the big red one in the middle of the room, under the round tables
+        ('sage', (-3.95, 1.0), (2.6, 7.6), 0, .010)]          # a long green one along the banquette, under Sabri's corner
 for n, (x, y), (sw, sh), deg, z in RUGS:
     m = RUG if n == 'old' else rugmat(n)
     plane('rug_' + n, (x, y, z), (sw, sh), m, rot=(0, 0, math.radians(deg)))
@@ -154,6 +175,9 @@ for (rx, ry) in ((1.0, 3.2), (-.4, .3)):
     for a in (0, 2.2, 4.3):
         cx, cy = rx + math.cos(a) * .8, ry + math.sin(a) * .8
         box('chair_seat', (cx, cy, .46), (.45, .45, .05), WOOD, rot=(0, 0, a))
+        for lx in (-.18, .18):
+            for ly in (-.18, .18):
+                box('cleg', (cx + math.cos(a) * lx - math.sin(a) * ly, cy + math.sin(a) * lx + math.cos(a) * ly, .23), (.035, .035, .46), WOOD)
         bxp, byp = rx + math.cos(a) * 1.0, ry + math.sin(a) * 1.0
         for sgn in (-1, 1): box('chair_post', (bxp - math.sin(a) * .18 * sgn, byp + math.cos(a) * .18 * sgn, .72), (.04, .04, .5), WOOD)
         box('chair_rail', (bxp, byp, .92), (.04, .42, .12), WOOD, rot=(0, 0, a))
@@ -188,28 +212,35 @@ for i, yy in enumerate((3.0, .8, -1.4)):
 for (x, y, z) in ((-W2 + .1, 2.8, 3.1), (-W2 + .1, -.2, 3.1), (W2 - .1, 4.0, 3.2), (W2 - .1, 0.0, 3.2)):
     cyl('sconce', (x, y, z), .07, .18, BRASS, rot=(0, math.pi / 2, 0))
     bpy.ops.object.light_add(type='POINT', location=(x + (.3 if x < 0 else -.3), y, z)); L = bpy.context.object; L.data.energy = 90; L.data.color = (1, .68, .38)
-bpy.ops.object.light_add(type='AREA', location=(0, 1.5, H - .1)); L = bpy.context.object; L.data.size = 6; L.data.energy = 260; L.data.color = (1, .8, .58)
+bpy.ops.object.light_add(type='AREA', location=(0, 1.5, H - .1)); L = bpy.context.object; L.data.size = 6; L.data.energy = 150; L.data.color = (1, .74, .5)
 # brass pendant domes over the round tables, and little green-shaded lamps on the small tables
 for (px_, py_) in ((1.0, 3.2), (-.4, .3), (-2.5, 2.2)):
     cyl('cord', (px_, py_, H - .7), .008, 1.4, BLACK)
     bpy.ops.mesh.primitive_uv_sphere_add(radius=.26, location=(px_, py_, H - 1.4)); o = bpy.context.object; o.scale[2] = .6
-    bpy.ops.object.transform_apply(scale=True); o.data.materials.append(BRASS); bpy.ops.object.shade_smooth()
-    bpy.ops.object.light_add(type='POINT', location=(px_, py_, H - 1.62)); L = bpy.context.object; L.data.energy = 90; L.data.color = (1, .72, .42); L.data.shadow_soft_size = .15
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True); o.data.materials.append(BRASS); bpy.ops.object.shade_smooth()
+    bpy.ops.object.light_add(type='POINT', location=(px_, py_, H - 1.62)); L = bpy.context.object; L.data.energy = 140; L.data.color = (1, .66, .36); L.data.shadow_soft_size = .15
 GREEN = mat('greenglass', srgb('#1f5a30'), .25, emit=srgb('#2f7a40'), estr=.6)
 for yy in (3.6, -.7, -1.9):
     tx = -W2 + 1.45
     cyl('glamp_base', (tx - .2, yy - .2, .78), .06, .03, BRASS); cyl('glamp_stem', (tx - .2, yy - .2, .9), .01, .22, BRASS)
     bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=.11, radius2=.04, depth=.09, location=(tx - .2, yy - .2, 1.03)); o = bpy.context.object; o.data.materials.append(GREEN); bpy.ops.object.shade_smooth()
-    bpy.ops.object.light_add(type='POINT', location=(tx - .2, yy - .2, .96)); L = bpy.context.object; L.data.energy = 25; L.data.color = (1, .78, .5)
+    bpy.ops.object.light_add(type='POINT', location=(tx - .2, yy - .2, .96)); L = bpy.context.object; L.data.energy = 45; L.data.color = (1, .7, .4)
 # plants
-POT = mat('pot', srgb('#8a5a3c'), .7); LEAF = mat('leaf', srgb('#3d5a32'), .6)
-for (px_, py_, s_) in ((-W2 + .5, -2.6, 1.0), (W2 - .4, 4.4, 1.2), (-4.8, 4.5, .8)):
-    cyl('pot', (px_, py_, .25 * s_), .22 * s_, .5 * s_, POT)
-    for k in range(14):
-        a = k * 2.4; rr = R.uniform(.05, .3) * s_
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=R.uniform(.12, .2) * s_, location=(px_ + math.cos(a) * rr, py_ + math.sin(a) * rr, (.6 + R.uniform(0, .9)) * s_))
-        o = bpy.context.object; o.scale = (1, .45, 1.6); o.rotation_euler = (R.uniform(-.6, .6), R.uniform(-.6, .6), a); o.data.materials.append(LEAF); bpy.ops.object.shade_smooth()
-w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs['Color'].default_value = (.03, .025, .02, 1); w.node_tree.nodes['Background'].inputs['Strength'].default_value = 1
+POT = mat('pot', srgb('#7a4e34'), .7)
+LEAFM = mat('monstera', (1, 1, 1), .5, img=os.path.join(TEX, 'monstera.png')); lt = LEAFM.node_tree
+lt.links.new([x for x in lt.nodes if x.type == 'TEX_IMAGE'][0].outputs['Alpha'], lt.nodes['Principled BSDF'].inputs['Alpha'])
+STEM = mat('stem', srgb('#4a6a3a'), .6)
+for (px_, py_, s_) in ((-W2 + .55, -2.9, 1.1), (W2 - .45, 4.3, 1.25), (-3.0, 4.55, 1.0)):
+    cyl('pot', (px_, py_, .28 * s_), .26 * s_, .56 * s_, POT); cyl('soil', (px_, py_, .55 * s_), .24 * s_, .02, mat('soil', srgb('#2a1c12'), .9))
+    for k in range(9):
+        a = k * 2.4 + R.uniform(-.3, .3); tilt = R.uniform(.35, .9); L = R.uniform(.7, 1.25) * s_
+        tip = (px_ + math.cos(a) * math.sin(tilt) * L, py_ + math.sin(a) * math.sin(tilt) * L, .55 * s_ + math.cos(tilt) * L)
+        mid = ((px_ + tip[0]) / 2, (py_ + tip[1]) / 2, (.55 * s_ + tip[2]) / 2)
+        st = cyl('stem', mid, .012 * s_, L, STEM, 8); st.rotation_euler = (0, tilt, a)
+        lw = R.uniform(.42, .6) * s_
+        lf = plane('leaf', tip, (lw, lw * 1.1), LEAFM); lf.rotation_euler = (R.uniform(.6, 1.2), 0, a - math.pi / 2)
+        lf.modifiers.new('bend', 'SIMPLE_DEFORM').deform_method = 'BEND'; lf.modifiers['bend'].angle = R.uniform(.3, .7)
+w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs['Color'].default_value = (.05, .03, .018, 1); w.node_tree.nodes['Background'].inputs['Strength'].default_value = 1
 
 # ---------------- cameras
 CAMS = {
@@ -217,6 +248,7 @@ CAMS = {
     'focus':    dict(loc=(-1.2, -2.3, 1.3), look=(-4.4, 1.6, .95), lens=32),   # eye level towards Sabri's spot by the banquette
     'bar':      dict(loc=(-1.4, -3.4, 1.5), look=(4.8, 2.6, 1.1), lens=28),    # along the bar with the red stools
     'shelves':  dict(loc=(0.2, -1.8, 1.55), look=(0.0, 6.0, 1.9), lens=32),    # straight at the bookcases over the rug
+    'photo':    dict(loc=(-1.2, -1.6, 3.3), look=(-3.8, 1.5, .55), lens=30),     # like the photo: from above, onto Sabri's corner
     'close':    dict(loc=(-1.6, 3.9, 1.35), look=(-4.3, .4, .9), lens=30),     # from the back, towards Sabri's spot, the other side
 }
 
@@ -236,12 +268,12 @@ def project(name, pts):
 
 
 if __name__ == '__main__' and sys.argv[1] == 'project':
-    import json; print('PROJ', json.dumps({c: project(c, [(SPOT[0], SPOT[1], 0), (SPOT[0], SPOT[1], 1.3), (SPOT[0], SPOT[1] - .6, 0), (SPOT[0], SPOT[1] + .6, 0)]) for c in CAMS}))
+    import json; print('PROJ', json.dumps({c: project(c, [(SPOT[0], SPOT[1], 0), (SPOT[0], SPOT[1], 1.65), (SPOT[0], SPOT[1] - .6, 0), (SPOT[0], SPOT[1] + .6, 0)]) for c in CAMS}))
 elif __name__ == '__main__':
     name, out = sys.argv[1], sys.argv[2]; samples = int(sys.argv[3]) if len(sys.argv) > 3 else 64; pct = int(sys.argv[4]) if len(sys.argv) > 4 else 100
     camera(name)
     sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = samples; sc.cycles.use_denoising = True
     sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 1920, 1080, pct
-    sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast' if 'AgX - Medium High Contrast' in [i.identifier for i in sc.view_settings.bl_rna.properties['look'].enum_items] else 'None'
+    sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Punchy' if 'AgX - Punchy' in [i.identifier for i in sc.view_settings.bl_rna.properties['look'].enum_items] else 'AgX - Medium High Contrast' if 'AgX - Medium High Contrast' in [i.identifier for i in sc.view_settings.bl_rna.properties['look'].enum_items] else 'None'
     sc.render.filepath = out; bpy.ops.render.render(write_still=True)
 
