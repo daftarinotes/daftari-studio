@@ -267,6 +267,10 @@ def seated(pos, face, seat=.46, table=.76, top=None, legs=None, skin=None, hair=
             el = Vector((.3, sd * .15, table + .04)); wr = Vector((.2, sd * .05, z0 + .56))
         elif arms == 'cup' and sd == 1:
             el = Vector((.2, sd * .22, table + .05)); wr = Vector((.3, sd * .12, table + .12))
+        elif arms == 'write':
+            el = Vector((.2, sd * .22, table + .04)); wr = Vector((.36, sd * (.06 if sd == 1 else .14), table + .03))
+        elif arms == 'type':
+            el = Vector((.2, sd * .21, table + .04)); wr = Vector((.36, sd * .09, table + .035))
         elif arms == 'read':
             el = Vector((.22, sd * .2, table + .04)); wr = Vector((.36, sd * .1, table + .1))
         else:
@@ -283,6 +287,17 @@ def seated(pos, face, seat=.46, table=.76, top=None, legs=None, skin=None, hair=
         cm = material('plain', '#f4efe6'); wr = tg[1][1]
         bpy.ops.mesh.primitive_cylinder_add(radius=.035, depth=.11, location=wr + Vector((.05, -.02, .03))); p.solid(bpy.context.object, cm)
         bpy.ops.mesh.primitive_cylinder_add(radius=.037, depth=.015, location=wr + Vector((.05, -.02, .09))); p.solid(bpy.context.object, material('plain', '#2a2420'))
+    if hold == 'notebook':                                                 # an open notebook and a pencil in the writing hand
+        pm = material('plain', '#f4eee2'); bpy.ops.mesh.primitive_cube_add(size=1, location=(.4, 0, table + .008)); nb = p.solid(bpy.context.object, pm); nb.scale = (.2, .3, .01)
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(.4, 0, table + .003)); cv = p.solid(bpy.context.object, material('plain', '#2f5fa8')); cv.scale = (.21, .31, .005)
+        for k in range(5):
+            bpy.ops.mesh.primitive_cube_add(size=1, location=(.33 + k * .03, -.04, table + .014)); ln = p.solid(bpy.context.object, material('plain', '#9a948a')); ln.scale = (.003, .1, .001)
+        wr = tg[1][1]; bpy.ops.mesh.primitive_cylinder_add(radius=.005, depth=.15, location=wr + Vector((.06, -.03, .02))); pc = p.solid(bpy.context.object, material('plain', '#d8a840')); pc.rotation_euler = (.5, .7, 0)
+    if hold == 'laptop':                                                   # an open laptop, hands on the keys
+        lm = material('shiny', '#b8b6b2'); bpy.ops.mesh.primitive_cube_add(size=1, location=(.42, 0, table + .01)); lb = p.solid(bpy.context.object, lm); lb.scale = (.22, .32, .015)
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(.54, 0, table + .12)); ls = p.solid(bpy.context.object, lm); ls.scale = (.012, .32, .21); ls.rotation_euler = (0, -.25, 0)
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(.533, 0, table + .12)); sc_ = p.solid(bpy.context.object, material('plain', '#cfe0e8')); sc_.scale = (.004, .29, .18); sc_.rotation_euler = (0, -.25, 0)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=.012, location=(.56, 0, table + .2)); p.solid(bpy.context.object, material('plain', '#e8e6e2'))   # a little sticker on the lid
     if hold == 'tablet':
         bpy.ops.mesh.primitive_cube_add(size=1, location=(.4, 0, table + .12)); tb = p.solid(bpy.context.object, material('shiny', '#3a3633')); tb.scale = (.17, .24, .01); tb.rotation_euler = (0, -.9, 0)
     make_head(p, (.02 + t.x * 1.3, 0, z0 + .7), skin, hair, style, glasses, wide=.95 + .08 * bw, hat=hat, hatcol=hatcol)
@@ -305,8 +320,8 @@ def standing(pos, face, top='#e8e0d0', apron='#2e3a30', skin=None, hair='#6b4226
 
 def place_all(W2, ROUND, tx, bx):
     bq = -W2 + .62
-    seated((bq, -1.1, 0), 0, seat=.5, top='#d9706a', hair='#1e1612', style='long', skin='#d6a682', fem=True, skirt=True, legs='#d8a840', plaid='#f2e6c8', shoes='#d8a840')
-    seated((tx + .78, -2.2, 0), math.pi, top='#2f5fa8', hair='#5a3a2a', style='short', glasses=True, skin='#f0d2b8', hat='fedora', legs='#5a4a3e', shoes='#f2ede4')
+    seated((bq, -1.1, 0), 0, seat=.5, top='#d9706a', hair='#1e1612', style='long', skin='#d6a682', fem=True, skirt=True, legs='#d8a840', plaid='#f2e6c8', shoes='#d8a840', arms='write', hold='notebook', lean=.4)
+    seated((tx + .78, -2.2, 0), math.pi, top='#2f5fa8', hair='#5a3a2a', style='short', glasses=True, skin='#f0d2b8', hat='fedora', legs='#5a4a3e', shoes='#f2ede4', arms='type', hold='laptop')
     seated((tx + .78, 2.15, 0), math.pi, arms='chin', top='#b8562e', hair='#a87a48', style='wavy', skin='#e9c4a4', fem=True, legs='#2f5fa8', plaid='#f2e6c8')
     seated((bq, 3.2, 0), 0, seat=.5, top='#3d3d42', hair='#c8c2b8', style='bald', glasses=True, skin='#b98563', legs='#6b5a48', shoes='#2a201a')
     seated((tx + .78, 3.2, 0), math.pi, top='#7a4a6a', hair='#1e1612', style='long', skin='#8d5a3c', arms='read', fem=True, skirt=True, legs='#3d4a3a', neck='turtle', hold='book')

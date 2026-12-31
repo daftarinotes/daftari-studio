@@ -187,7 +187,7 @@ for k in range(4):
 # the banquette along the left with small dark tables and chairs
 box('banq_seat', (-W2 + .5, 1.2, .25), (.7, 6.5, .5), SOFA)
 box('banq_back', (-W2 + .18, 1.2, .75), (.2, 6.5, .9), SOFA)
-SPOT = (-W2 + .65, 1.0)                                                # Sabri sits on the banquette here, facing into the room
+SPOT = (-W2 + .74, 1.0)   # at the front of the seat, leaning in to his notebook                                                # Sabri sits on the banquette here, facing into the room
 SAB = 0.29                                                         # his size: his bottom lands on the banquette seat (0.5 m)
 # the small tables stand in one line along the banquette, close together, like the photo
 for i, yy in enumerate((-2.2, -1.1, 1.0, 2.15, 3.2)):
@@ -247,8 +247,8 @@ def add_sabri(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sab
 if os.environ.get('NO_SABRI') != '1': add_sabri(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sit.glb'))
 # his notebook on his table, open, facing him
 PAPER = mat('paper', srgb('#f3ead8'), .8)
-box('notebook', (-W2 + 1.45 - .26, .86, .765), (.26, .34, .012), PAPER, rot=(0, 0, -.26))
-box('nbcover', (-W2 + 1.45 - .26, .86, .758), (.28, .36, .006), mat('nbcover', srgb('#3f6b5a'), .6), rot=(0, 0, -.26))
+box('notebook', (-W2 + 1.45 - .2, 1.0, .765), (.26, .34, .012), PAPER, rot=(0, 0, -.1))
+box('nbcover', (-W2 + 1.45 - .2, 1.0, .758), (.28, .36, .006), mat('nbcover', srgb('#3f6b5a'), .6), rot=(0, 0, -.1))
 
 ROUND = ((1.0, 3.0), (-.05, .25))
 # round tables on the rug
@@ -409,6 +409,7 @@ CAMS = {
     'corner2':  dict(loc=(-1.00, -.9, 4.2), look=(-3.55, 1.0, .65), lens=28),     # high over the room, steep down
     'far':      dict(loc=(.2, -5.6, 4.95), look=(-.55, 2.1, .5), lens=21),     # like her photo: high at the front, the whole café below
     'guest':    dict(loc=(-1.9, -2.3, 1.45), look=(-3.55, -1.1, 1.05), lens=45),
+    'solo':     dict(loc=(-.9, -3.4, 2.1), look=(-3.0, -1.4, .8), lens=30),
     'counter':  dict(loc=(-.2, -1.4, 2.0), look=(3.6, .3, 1.05), lens=28),
     'guests3':  dict(loc=(2.1, 1.0, 1.55), look=(.8, 3.0, .95), lens=40),
     'guests2':  dict(loc=(1.2, -1.5, 1.6), look=(-.15, .45, .95), lens=38),
