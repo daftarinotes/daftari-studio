@@ -159,7 +159,7 @@ box('banq_back', (-W2 + .18, 1.2, .75), (.2, 6.5, .9), SOFA)
 SPOT = (-4.95, 1.0)                                                # Sabri sits on the banquette here, facing into the room
 SAB = 0.29                                                         # his size: his bottom lands on the banquette seat (0.5 m)
 # the small tables stand in one line along the banquette, close together, like the photo
-for i, yy in enumerate((-2.2, -1.1, 2.15, 3.2)):
+for i, yy in enumerate((-2.2, -1.1, 1.0, 2.15, 3.2)):
     tx = -W2 + 1.45
     box('ttop', (tx, yy, .74), (.7, .7, .04), TABLETOP); box('tedge', (tx, yy, .715), (.72, .72, .02), WOOD)
     for dx in (-.3, .3):
@@ -169,8 +169,9 @@ for i, yy in enumerate((-2.2, -1.1, 2.15, 3.2)):
     box('chair_rail', (tx + .96, yy, .92), (.04, .42, .12), WOOD); box('chair_rail', (tx + .96, yy, .72), (.03, .36, .04), WOOD)
     for dx in (-.18, .18):
         for dy in (-.18, .18): box('cleg', (tx + .75 + dx, yy + dy, .23), (.035, .035, .46), WOOD)
-    cyl('cup', (tx - .1, yy + .15, .8), .045, .08, WHITE); cyl('saucer', (tx - .1, yy + .15, .765), .08, .01, WHITE)
-    box('tent', (tx + .15, yy - .1, .82), (.08, .04, .14), REDLAQ, rot=(0, 0, .3))
+    cx_, cy_ = (tx + .2, yy - .18) if yy == 1.0 else (tx - .1, yy + .15)     # on his table the cup moves aside for the notebook
+    cyl('cup', (cx_, cy_, .8), .045, .08, WHITE); cyl('saucer', (cx_, cy_, .765), .08, .01, WHITE)
+    box('tent', (tx + .22 if yy == 1.0 else tx + .15, yy + .05 if yy == 1.0 else yy - .1, .82), (.08, .04, .14), REDLAQ, rot=(0, 0, .3))
 
 # Sabri in 3D: the model from her Sabri in 3D page (website/sabri3d.html), sitting and writing at his own desk
 def add_sabri(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sabri.glb')):
@@ -209,7 +210,11 @@ def add_sabri(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sab
         else: continue                                                                  # notebook, pencil, mug stay as they are
         o.data.materials.clear(); o.data.materials.append(m)
     return rig
-add_sabri()
+if os.environ.get('NO_SABRI') != '1': add_sabri(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sit.glb'))
+# his notebook on his table, open, facing him
+PAPER = mat('paper', srgb('#f3ead8'), .8)
+box('notebook', (-W2 + 1.45 - .26, .86, .765), (.26, .34, .012), PAPER, rot=(0, 0, -.26))
+box('nbcover', (-W2 + 1.45 - .26, .86, .758), (.28, .36, .006), mat('nbcover', srgb('#3f6b5a'), .6), rot=(0, 0, -.26))
 
 # round tables on the rug
 for (rx, ry) in ((1.0, 3.2), (-.4, .3)):
@@ -262,11 +267,12 @@ for (px_, py_) in ((1.0, 3.2), (-.4, .3), (-2.5, 2.2)):
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True); o.data.materials.append(BRASS); bpy.ops.object.shade_smooth()
     bpy.ops.object.light_add(type='POINT', location=(px_, py_, H - 1.62)); L = bpy.context.object; L.data.energy = 140; L.data.color = (1, .66, .36); L.data.shadow_soft_size = .15
 GREEN = mat('greenglass', srgb('#1f5a30'), .25, emit=srgb('#2f7a40'), estr=.6)
-for yy in (-2.2, -1.1, 2.15, 3.2):
+for yy in (-2.2, -1.1, 1.0, 2.15, 3.2):
     tx = -W2 + 1.45
-    cyl('glamp_base', (tx - .2, yy - .2, .78), .06, .03, BRASS); cyl('glamp_stem', (tx - .2, yy - .2, .9), .01, .22, BRASS)
-    bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=.11, radius2=.04, depth=.09, location=(tx - .2, yy - .2, 1.03)); o = bpy.context.object; o.data.materials.append(GREEN); bpy.ops.object.shade_smooth()
-    bpy.ops.object.light_add(type='POINT', location=(tx - .2, yy - .2, .96)); L = bpy.context.object; L.data.energy = 45; L.data.color = (1, .7, .4)
+    lx, ly = (tx + .22, yy + .24) if yy == 1.0 else (tx - .2, yy - .2)
+    cyl('glamp_base', (lx, ly, .78), .06, .03, BRASS); cyl('glamp_stem', (lx, ly, .9), .01, .22, BRASS)
+    bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=.11, radius2=.04, depth=.09, location=(lx, ly, 1.03)); o = bpy.context.object; o.data.materials.append(GREEN); bpy.ops.object.shade_smooth()
+    bpy.ops.object.light_add(type='POINT', location=(lx, ly, .96)); L = bpy.context.object; L.data.energy = 45; L.data.color = (1, .7, .4)
 # plants
 POT = mat('pot', srgb('#7a4e34'), .7)
 LEAFM = mat('monstera', (1, 1, 1), .5, img=os.path.join(TEX, 'monstera.png')); lt = LEAFM.node_tree

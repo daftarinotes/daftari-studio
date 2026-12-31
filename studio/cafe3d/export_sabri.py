@@ -1,6 +1,6 @@
 import asyncio, base64, json, sys
 from playwright.async_api import async_playwright
-POSE = dict(stance='sit', yaw=int(sys.argv[2]) if len(sys.argv)>2 else 0, lean=8, hyaw=0, hpitch=2, rhand='write', lhand='mug', shawl='off', phones='off', outline=False,
+POSE = dict(stance=sys.argv[3] if len(sys.argv)>3 else 'sit', yaw=int(sys.argv[2]) if len(sys.argv)>2 else 0, lean=8, hyaw=0, hpitch=2, rhand=('write' if (len(sys.argv)<4 or sys.argv[3]=='sit') else 'lap'), lhand=('desk' if (len(sys.argv)<4 or sys.argv[3]=='sit') else 'lap'), shawl='off', phones='off', outline=False,
             seat='none', seatWood='walnut', table='desk', deskWood='walnut', things=['notebook', 'pencil', 'mug'], deskFollows=True,
             dyaw=0, ddist=1.05, dside=0, dh=2.6, dw=3.2, layer=sys.argv[1] if len(sys.argv)>1 else 'all')
 async def main():
@@ -20,5 +20,5 @@ async def main():
             m.map = t; m.alphaMap = null; m.needsUpdate = true; console.log('baked hole') }) }''')
         await pg.screenshot(path='/tmp/sabri/pose.png')
         data = await pg.evaluate('''() => new Promise(r => sabriGLB(bl => { const f = new FileReader(); f.onload = () => r(f.result.split(',')[1]); f.readAsDataURL(bl) }))''')
-        open(f'/tmp/sabri/sabri-{POSE["layer"]}.glb', 'wb').write(base64.b64decode(data)); await b.close()
+        open((sys.argv[4] if len(sys.argv)>4 else f'/tmp/sabri/sabri-{POSE["layer"]}.glb'), 'wb').write(base64.b64decode(data)); await b.close()
 asyncio.run(main())
