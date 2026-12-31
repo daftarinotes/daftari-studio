@@ -31,6 +31,32 @@ def disney(im):
     return vignette(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)), .4, (25, 15, 30))
 def cozy(im):
     return vignette(im, .55)
+
+def romcom(im):
+    """a 90s romcom on 35mm film: warm and golden, a soft glow around every light (like a mist filter),
+    creamy highlights, gently lifted warm shadows, slightly softer greens, and fine film grain."""
+    w, h = im.size
+    a = np.asarray(im).astype(np.float32) / 255
+    # halation: a wide soft glow from the bright parts, tinted warm, like a Pro-Mist filter on the lens
+    L = a.max(2, keepdims=True); hi = np.clip((L - .55) / .45, 0, 1) * a
+    hiI = Image.fromarray((hi * 255).astype(np.uint8))
+    g = np.asarray(hiI.filter(ImageFilter.GaussianBlur(w * .012))).astype(np.float32) / 255
+    g2 = np.asarray(hiI.filter(ImageFilter.GaussianBlur(w * .04))).astype(np.float32) / 255
+    glow = (g * .7 + g2 * .6) * np.array([1.0, .78, .55])
+    a = 1 - (1 - a) * (1 - glow * .7)
+    a = a * .9 + np.asarray(im.filter(ImageFilter.GaussianBlur(w * .006))).astype(np.float32) / 255 * .1   # a touch of diffusion
+    lum = a.mean(2, keepdims=True)
+    a = a + (1 - lum) ** 3 * np.array([.06, .035, .0])          # shadows lifted toward warm brown, never black
+    a = a * np.array([1.05, 1.0, .88])                           # golden tungsten warmth
+    hsv_green = (a[..., 1] > a[..., 0]) & (a[..., 1] > a[..., 2])
+    lum = a.mean(2, keepdims=True); sat = np.where(hsv_green[..., None], .8, 1.05)
+    a = lum + (a - lum) * sat                                    # greens a little softer, skin and reds a little richer
+    a = 1 - np.exp(-a * 1.15) * 1.0; a = a / (1 - np.exp(-1.15))  # soft film shoulder: highlights roll off creamy
+    rng = np.random.default_rng(3)
+    grain = np.asarray(Image.fromarray((rng.normal(128, 40, (h // 2, w // 2))).clip(0, 255).astype(np.uint8)).resize((w, h), Image.BILINEAR)).astype(np.float32) / 255 - .5
+    a = a + grain[..., None] * .05 * (1 - np.abs(lum - .5))       # film grain, strongest in the mid tones
+    return vignette(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)), .35, (40, 22, 10))
+
 if __name__ == '__main__':
     src, look, out = sys.argv[1:4]
     globals()[look](Image.open(src).convert('RGB')).save(out, quality=92)
